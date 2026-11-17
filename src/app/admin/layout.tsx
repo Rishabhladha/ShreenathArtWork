@@ -24,7 +24,7 @@ export default async function AdminLayout({
 
   if (!session || !session.user || (session.user.role !== 'OWNER' && session.user.role !== 'STAFF')) {
     return (
-      <div className="min-h-screen bg-[#FAF6EF] text-[#262320] flex flex-col antialiased">
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col antialiased">
         <main className="flex-1">
           {children}
         </main>
@@ -33,7 +33,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF6EF] text-[#262320] flex flex-col antialiased">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col antialiased">
       <AdminHeader user={session.user} />
       <div className="flex-1 flex overflow-hidden">
         <AdminSidebar role={session.user.role} />

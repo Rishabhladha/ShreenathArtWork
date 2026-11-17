@@ -79,47 +79,47 @@ function AdminLoginForm() {
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 bg-[#262320] text-[#FAF6EF] rounded-sm flex items-center justify-center mx-auto shadow-xs">
-            <Shield className="w-6 h-6 text-[#DEC99C]" />
+          <div className="w-12 h-12 bg-[#0B132B] text-white rounded-md flex items-center justify-center mx-auto shadow-xs border border-[#172347]">
+            <Shield className="w-6 h-6 text-[#D4AF37]" />
           </div>
-          <span className="text-[10px] uppercase tracking-widest text-[#8A8175] font-sans font-semibold">
+          <span className="text-[10px] uppercase tracking-widest text-[#D4AF37] font-sans font-semibold">
             Gallery Management
           </span>
-          <h1 className="font-serif text-2xl font-bold text-[#262320]">
+          <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
             Administrator Portal
           </h1>
-          <p className="text-xs text-[#5C554C]">
+          <p className="text-xs text-slate-500">
             SHREENATH ART WORK, Nathdwara
           </p>
         </div>
 
-        <div className="p-6 sm:p-8 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-5 shadow-sm">
+        <div className="admin-card p-6 sm:p-8 space-y-5 shadow-sm">
           {/* Active Customer Session Notice */}
           {isCustomerLoggedIn && (
-            <div className="p-3.5 bg-[#FAF1E8] border border-[#DEC99C] rounded-sm text-xs text-[#7A4B1A] space-y-2">
+            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-800 space-y-2">
               <div className="flex items-start gap-2">
-                <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#A85A32]" />
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
                 <div>
-                  <p className="font-semibold text-[#262320]">
+                  <p className="font-semibold text-[#0F172A]">
                     Signed in as Customer ({session.user.email})
                   </p>
-                  <p className="text-[11px] text-[#5C554C] mt-0.5">
+                  <p className="text-[11px] text-slate-600 mt-0.5">
                     To access backoffice management, please sign in with an authorized OWNER or STAFF account below.
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#DEC99C]/60 flex items-center justify-between text-[11px]">
+              <div className="pt-2 border-t border-amber-200/60 flex items-center justify-between text-[11px]">
                 <Link
                   href={PATHS.account.profile}
-                  className="text-[#A85A32] hover:underline font-medium"
+                  className="text-amber-800 hover:underline font-semibold"
                 >
                   Go to Customer Account
                 </Link>
                 <button
                   type="button"
                   onClick={() => signOut({ redirect: false })}
-                  className="text-[#8C2B2B] hover:underline font-medium flex items-center gap-1"
+                  className="text-rose-700 hover:underline font-semibold flex items-center gap-1"
                 >
                   <LogOut className="w-3 h-3" />
                   <span>Sign Out</span>
@@ -129,21 +129,21 @@ function AdminLoginForm() {
           )}
 
           {error && (
-            <div className="p-3.5 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#5C554C]">Admin Email Address</label>
+              <label className="block text-xs font-medium text-slate-600">Admin Email Address</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
                 placeholder="owner@shreenathartwork.com"
               />
             </div>
@@ -159,20 +159,20 @@ function AdminLoginForm() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full btn-primary text-xs py-3 flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
+              className="w-full admin-btn-primary text-xs py-2.5 flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
             >
-              <Lock className="w-3.5 h-3.5 text-[#DEC99C]" />
+              <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>{submitting ? 'Authenticating Privileges...' : 'Sign In to Management'}</span>
             </button>
           </form>
 
-          <div className="pt-3 border-t border-[#ECE5DA] text-center text-[11px] text-[#7A7165]">
+          <div className="pt-3 border-t border-[#F1F5F9] text-center text-[11px] text-slate-500">
             <span>Need customer support or tracking? </span>
-            <Link href={PATHS.trackOrder()} className="text-[#A85A32] underline hover:text-[#8F4824]">
+            <Link href={PATHS.trackOrder()} className="text-[#D4AF37] underline hover:text-[#B45309] font-medium">
               Track an order
             </Link>
             <span> • </span>
-            <Link href={PATHS.account.login()} className="text-[#A85A32] underline hover:text-[#8F4824]">
+            <Link href={PATHS.account.login()} className="text-[#D4AF37] underline hover:text-[#B45309] font-medium">
               Customer login
             </Link>
           </div>

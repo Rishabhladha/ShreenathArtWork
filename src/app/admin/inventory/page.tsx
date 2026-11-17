@@ -25,11 +25,11 @@ export default async function AdminInventoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
           Inventory & Stock Management
         </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
+        <p className="text-xs text-slate-500 mt-0.5">
           Real database stock levels. Adjust counts with recorded audit reasons.
         </p>
       </div>

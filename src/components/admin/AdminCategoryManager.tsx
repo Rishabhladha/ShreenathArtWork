@@ -86,27 +86,27 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Categories List */}
       <div className="lg:col-span-2 space-y-3">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
+        <h2 className="font-serif text-base font-semibold text-[#0F172A]">
           Existing Traditions
         </h2>
 
-        <div className="bg-[#FAF7F2] border border-[#E2DACD] rounded-sm divide-y divide-[#ECE5DA]">
+        <div className="admin-card divide-y divide-[#F1F5F9] overflow-hidden">
           {categories.map((c) => (
-            <div key={c.id} className="p-4 flex items-center justify-between gap-4 text-xs">
+            <div key={c.id} className="p-4 flex items-center justify-between gap-4 text-xs hover:bg-[#F8FAFC] transition-colors">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-sm text-[#262320]">{c.name}</span>
-                  <span className="text-[10px] text-[#8A8175] font-mono">/catalog?category={c.slug}</span>
+                  <span className="font-semibold text-sm text-[#0F172A]">{c.name}</span>
+                  <span className="text-[10px] text-slate-400 font-mono">/catalog?category={c.slug}</span>
                 </div>
-                {c.description && <p className="text-[#5C554C]">{c.description}</p>}
-                <p className="text-[11px] text-[#8A8175]">
+                {c.description && <p className="text-slate-600">{c.description}</p>}
+                <p className="text-[11px] text-slate-400">
                   Order: {c.displayOrder} | {c._count.products} painting(s) cataloged
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleDelete(c.id, c.name)}
-                className="p-1.5 text-[#8A8175] hover:text-[#8C2B2B] hover:bg-[#FAF0F0] rounded-sm transition-colors"
+                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
                 title="Delete category"
                 aria-label={`Delete category ${c.name}`}
               >
@@ -118,70 +118,70 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
       </div>
 
       {/* Add Category Form */}
-      <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
+      <div className="admin-card p-6 space-y-4">
+        <h2 className="font-serif text-base font-semibold text-[#0F172A]">
           Add New Category
         </h2>
 
         {error && (
-          <div className="p-2.5 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800 flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleCreate} className="space-y-3 text-xs">
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">Category Name *</label>
+            <label className="block text-slate-600 font-medium">Category Name *</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="e.g. Pichwai"
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320]"
+              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">URL Slug *</label>
+            <label className="block text-slate-600 font-medium">URL Slug *</label>
             <input
               type="text"
               required
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="pichwai"
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320] font-mono"
+              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] font-mono focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">Description</label>
+            <label className="block text-slate-600 font-medium">Description</label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief summary of this art form..."
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320]"
+              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">Display Order</label>
+            <label className="block text-slate-600 font-medium">Display Order</label>
             <input
               type="number"
               value={displayOrder}
               onChange={(e) => setDisplayOrder(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320]"
+              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary text-xs py-2.5 flex items-center justify-center gap-1.5 disabled:opacity-60"
+            className="w-full admin-btn-primary text-xs py-2 flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
             <span>{loading ? 'Creating...' : 'Create Category'}</span>
           </button>
         </form>

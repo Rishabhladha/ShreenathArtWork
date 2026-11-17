@@ -17,11 +17,11 @@ export default async function AdminCouponsPage() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
           Discount Coupons ({coupons.length})
         </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
+        <p className="text-xs text-slate-500 mt-0.5">
           Create promotional percentage discounts or flat INR deductions with order value conditions.
         </p>
       </div>

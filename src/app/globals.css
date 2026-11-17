@@ -56,6 +56,19 @@
     --text-charcoal: #231C10;
     --accent-saffron: #B8860B;
     --accent-gold: #C59B27;
+
+    /* Admin Gallery Suite Tokens: Sacred Lapis, Marble & Gilded Gold */
+    --admin-bg: #F8FAFC;
+    --admin-surface: #FFFFFF;
+    --admin-border: #E2E8F0;
+    --admin-sidebar: #0B132B;
+    --admin-sidebar-surface: #1E293B;
+    --admin-sidebar-border: #1E293B;
+    --admin-gold: #D4AF37;
+    --admin-gold-hover: #C5A059;
+    --admin-text-main: #0F172A;
+    --admin-text-sub: #475569;
+    --admin-text-muted: #94A3B8;
   }
 
   body {
@@ -301,4 +314,86 @@
 .btn-ghost:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Admin Gallery Suite Components (Crisp, High-Contrast Luxury Atelier)
+   ========================================================================== */
+.admin-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.admin-card:hover {
+  border-color: #CBD5E1;
+}
+
+.admin-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: #0B132B;
+  color: #FFFFFF;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  border: 1px solid #0B132B;
+  box-shadow: 0 1px 2px 0 rgba(11, 19, 43, 0.12);
+  transition: all 150ms ease-out;
+  cursor: pointer;
+}
+.admin-btn-primary:hover:not(:disabled) {
+  background-color: #1E293B;
+  border-color: #1E293B;
+  transform: translateY(-0.5px);
+}
+.admin-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.admin-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: #FFFFFF;
+  color: #1E293B;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+  transition: all 150ms ease-out;
+  cursor: pointer;
+}
+.admin-btn-secondary:hover:not(:disabled) {
+  background-color: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+.admin-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: #D4AF37;
+  color: #0B132B;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  border: 1px solid #D4AF37;
+  box-shadow: 0 1px 2px 0 rgba(212, 175, 55, 0.2);
+  transition: all 150ms ease-out;
+  cursor: pointer;
+}
+.admin-btn-gold:hover:not(:disabled) {
+  background-color: #C5A059;
+  border-color: #C5A059;
 }

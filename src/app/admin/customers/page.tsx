@@ -25,18 +25,18 @@ export default async function AdminCustomersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
           Registered Customers ({customers.length})
         </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
+        <p className="text-xs text-slate-500 mt-0.5">
           Collector accounts, lifetime spend, and account access status.
         </p>
       </div>
 
-      <div className="bg-[#FAF7F2] border border-[#E2DACD] rounded-sm overflow-hidden">
+      <div className="admin-card overflow-hidden">
         <table className="w-full text-xs text-left">
-          <thead className="bg-[#F4EFE6] text-[#262320] border-b border-[#E2DACD]">
+          <thead className="bg-[#F8FAFC] text-slate-500 border-b border-[#E2E8F0] font-semibold text-[11px] uppercase tracking-wider">
             <tr>
               <th className="py-2.5 px-3 font-semibold">Collector</th>
               <th className="py-2.5 px-3 font-semibold">Phone</th>
@@ -46,10 +46,10 @@ export default async function AdminCustomersPage() {
               <th className="py-2.5 px-3 font-semibold text-right">Status / Access</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#ECE5DA]">
+          <tbody className="divide-y divide-[#F1F5F9]">
             {customers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-[#8A8175]">
+                <td colSpan={6} className="py-8 text-center text-slate-400">
                   No registered customers yet.
                 </td>
               </tr>
@@ -58,23 +58,23 @@ export default async function AdminCustomersPage() {
                 const lifetimeSpend = c.orders.reduce((acc, o) => acc + o.total, 0);
 
                 return (
-                  <tr key={c.id} className="hover:bg-[#FAF6EF]">
+                  <tr key={c.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="py-2.5 px-3">
-                      <p className="font-medium text-[#262320]">{c.name || 'Anonymous Collector'}</p>
-                      <p className="text-[11px] text-[#8A8175]">{c.email}</p>
+                      <p className="font-medium text-[#0F172A]">{c.name || 'Anonymous Collector'}</p>
+                      <p className="text-[11px] text-slate-400">{c.email}</p>
                     </td>
-                    <td className="py-2.5 px-3 text-[#5C554C]">{c.phone || 'N/A'}</td>
-                    <td className="py-2.5 px-3 text-[#8A8175]">
+                    <td className="py-2.5 px-3 text-slate-600 font-mono">{c.phone || 'N/A'}</td>
+                    <td className="py-2.5 px-3 text-slate-500">
                       {new Date(c.createdAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
                       })}
                     </td>
-                    <td className="py-2.5 px-3 text-center text-[#5C554C]">
+                    <td className="py-2.5 px-3 text-center text-slate-600 font-mono">
                       {c._count.orders}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-medium text-[#262320]">
+                    <td className="py-2.5 px-3 text-right font-medium text-[#0F172A] font-mono">
                       {formatPrice(lifetimeSpend)}
                     </td>
                     <td className="py-2.5 px-3 text-right">

@@ -20,22 +20,29 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
   }
 
   return (
-    <aside className="w-[240px] bg-[#1A1613] text-[#FBF8F3] border-r border-[#2D2722] flex flex-col shrink-0 overflow-y-auto hidden md:flex select-none">
-      <div className="p-4 border-b border-[#2D2722]">
+    <aside className="w-[248px] bg-[#0B132B] text-[#F8FAFC] border-r border-[#172347] flex flex-col shrink-0 overflow-y-auto hidden md:flex select-none">
+      <div className="p-4 border-b border-[#172347]">
         <Link href={PATHS.admin.dashboard} className="block group">
-          <span className="font-serif text-base font-bold tracking-wider text-[#FBF8F3] group-hover:text-[#B58A3C] transition-colors block">
-            SHREENATH ART WORK
-          </span>
-          <span className="text-[10px] tracking-widest text-[#B58A3C] uppercase font-mono block mt-0.5">
-            Gallery Curator Backoffice
-          </span>
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-xs bg-[#D4AF37] flex items-center justify-center text-[#0B132B] font-serif font-black text-xs shadow-xs">
+              S
+            </div>
+            <div>
+              <span className="font-serif text-sm font-bold tracking-wider text-white group-hover:text-[#D4AF37] transition-colors block leading-tight">
+                SHREENATH ART
+              </span>
+              <span className="text-[9px] tracking-widest text-[#D4AF37] uppercase font-mono block font-semibold">
+                Nathdwara Atelier
+              </span>
+            </div>
+          </div>
         </Link>
       </div>
 
       <div className="p-3 space-y-5 flex-1">
         {ADMIN_NAV_SECTIONS.map((section) => (
           <div key={section.title} className="space-y-1">
-            <h3 className="px-3 text-[10px] font-mono font-bold uppercase tracking-widest text-[#8A8175]">
+            <h3 className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-[#94A3B8]">
               {section.title}
             </h3>
             <div className="space-y-0.5 pt-0.5">
@@ -47,22 +54,22 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium rounded-gallery transition-all duration-150 ${
+                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium rounded-md transition-all duration-150 ${
                       isActive
-                        ? 'bg-[#2D2722] text-[#FBF8F3] border-l-2 border-[#B58A3C] font-semibold'
-                        : 'text-[#D9CDB8] hover:text-[#FBF8F3] hover:bg-[#2D2722]/60'
+                        ? 'bg-[#162244] text-white border-l-2 border-[#D4AF37] font-semibold shadow-xs'
+                        : 'text-[#94A3B8] hover:text-white hover:bg-[#162244]/60'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 truncate">
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-colors ${
-                          isActive ? 'text-[#B58A3C]' : 'text-[#8A8175]'
+                          isActive ? 'text-[#D4AF37]' : 'text-[#64748B]'
                         }`}
                       />
                       <span className="truncate">{item.label}</span>
                     </div>
                     {item.badge && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#2D2722] text-[#B58A3C] font-semibold">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[#162244] text-[#E5C158] font-semibold border border-[#233566]">
                         {item.badge}
                       </span>
                     )}
@@ -74,14 +81,14 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
         ))}
       </div>
 
-      <div className="p-3 border-t border-[#2D2722] bg-[#15120F]">
-        <div className="flex items-center justify-between text-[11px] text-[#8A8175]">
+      <div className="p-3.5 border-t border-[#172347] bg-[#060B1A]">
+        <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
           <div>
-            <p className="font-medium text-[#D9CDB8]">Temple Sanctum Art</p>
-            <p className="text-[10px] text-[#8A8175]">Nathdwara, Rajasthan</p>
+            <p className="font-semibold text-white">Temple Sanctum</p>
+            <p className="text-[10px] text-[#64748B]">Nathdwara, Rajasthan</p>
           </div>
           {role && (
-            <span className="px-2 py-0.5 rounded-gallery text-[10px] font-mono font-bold bg-[#B58A3C] text-[#1A1613]">
+            <span className="px-2 py-0.5 rounded-xs text-[10px] font-mono font-bold bg-[#D4AF37] text-[#0B132B] shadow-xs">
               {role}
             </span>
           )}

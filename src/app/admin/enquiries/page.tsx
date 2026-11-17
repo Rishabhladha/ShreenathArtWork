@@ -17,11 +17,11 @@ export default async function AdminEnquiriesPage() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
           Inquiries & Commission Requests
         </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
+        <p className="text-xs text-slate-500 mt-0.5">
           General collector messages and bespoke made-to-order painting commissions.
         </p>
       </div>

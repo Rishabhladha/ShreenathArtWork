@@ -435,19 +435,19 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
-      <div className="flex items-center justify-between border-b border-[#E2DACD] pb-4">
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
         <div className="flex items-center gap-3">
           <Link
             href={PATHS.admin.products}
-            className="p-1.5 text-[#8A8175] hover:text-[#262320] border border-[#E2DACD] rounded-sm"
+            className="p-1.5 text-slate-500 hover:text-slate-900 border border-[#E2E8F0] bg-white rounded-md transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="font-serif text-2xl font-bold text-[#262320]">
+            <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
               {isEditing && initialProduct ? `Edit: ${initialProduct.title}` : 'Add New Devotional Artwork'}
             </h1>
-            <p className="text-xs text-[#5C554C]">
+            <p className="text-xs text-slate-500 mt-0.5">
               Specify artwork details, stone pigments, dimensions, and sizes.
             </p>
           </div>
@@ -458,7 +458,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
             <button
               type="button"
               onClick={handleDelete}
-              className="btn-secondary text-xs py-2 px-3 text-[#8C2B2B] hover:bg-[#FAF0F0]"
+              className="admin-btn-secondary text-xs py-2 px-3 text-rose-700 hover:bg-rose-50 border-rose-200"
             >
               Delete Painting
             </button>
@@ -466,7 +466,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="btn-primary text-xs py-2 px-4 disabled:opacity-60"
+            className="admin-btn-primary text-xs py-2 px-4 disabled:opacity-60"
           >
             {submitting ? 'Saving...' : 'Save Painting'}
           </button>
@@ -474,15 +474,15 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
       </div>
 
       {error && (
-        <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-[#EAE2D5] border border-[#D1C6B4] rounded-sm text-xs text-[#2A5C38] flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md text-xs text-emerald-800 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
           <span>{successMsg}</span>
         </div>
       )}
@@ -490,41 +490,41 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Details (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
+          <div className="admin-card p-6 space-y-4">
+            <h2 className="font-serif text-base font-semibold text-[#0F172A]">
               Painting Details
             </h2>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Painting Title *</label>
+              <label className="block text-xs font-medium text-slate-600">Painting Title *</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
                 placeholder="e.g. Shreenathji Kamal Talai Pichwai"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">URL Slug *</label>
+              <label className="block text-xs font-medium text-slate-600">URL Slug *</label>
               <input
                 type="text"
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320] font-mono"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A] font-mono"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Category *</label>
+                <label className="block text-xs font-medium text-slate-600">Category *</label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -535,70 +535,70 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Dimensions *</label>
+                <label className="block text-xs font-medium text-slate-600">Dimensions *</label>
                 <input
                   type="text"
                   required
                   value={dimensions}
                   onChange={(e) => setDimensions(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
                   placeholder="e.g. 24 x 36 inches / 60 x 90 cm"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Medium and Materials *</label>
+              <label className="block text-xs font-medium text-slate-600">Medium and Materials *</label>
               <input
                 type="text"
                 required
                 value={medium}
                 onChange={(e) => setMedium(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
                 placeholder="e.g. Natural stone pigments on cotton cloth"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Description and Iconography *</label>
+              <label className="block text-xs font-medium text-slate-600">Description and Iconography *</label>
               <textarea
                 rows={4}
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Care & Preservation</label>
+              <label className="block text-xs font-medium text-slate-600">Care & Preservation</label>
               <input
                 type="text"
                 value={careInstructions}
                 onChange={(e) => setCareInstructions(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
                 placeholder="e.g. Keep away from moisture. Dust gently with dry cloth."
               />
             </div>
           </div>
 
           {/* Variants Table (Size, Frame, Price in INR, MRP, SKU, Stock) */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
+          <div className="admin-card p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="font-serif text-base font-semibold text-[#262320]">
+                <h2 className="font-serif text-base font-semibold text-[#0F172A]">
                   Size and Framing Variants ({variants.length})
                 </h2>
-                <p className="text-[11px] text-[#8A8175]">
+                <p className="text-[11px] text-slate-500">
                   Each variant has its own price, stock count, and SKU.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={addVariant}
-                className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"
+                className="admin-btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span>Add Variant</span>
               </button>
             </div>
@@ -607,11 +607,11 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               {variants.map((v, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm space-y-3 text-xs"
+                  className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md space-y-3 text-xs"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-7 gap-2.5 items-end">
                     <div className="space-y-0.5 sm:col-span-1">
-                      <span className="text-[10px] font-medium text-[#8A8175]">Size</span>
+                      <span className="text-[10px] font-medium text-slate-500">Size</span>
                       <input
                         type="text"
                         value={v.size}
@@ -621,12 +621,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].size = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5 sm:col-span-1">
-                      <span className="text-[10px] font-medium text-[#8A8175]">Framing</span>
+                      <span className="text-[10px] font-medium text-slate-500">Framing</span>
                       <input
                         type="text"
                         value={v.frame}
@@ -636,12 +636,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].frame = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-[#8A8175]">Price (₹)</span>
+                      <span className="text-[10px] font-medium text-slate-500">Price (₹)</span>
                       <input
                         type="number"
                         value={v.priceRupees}
@@ -650,12 +650,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].priceRupees = parseInt(e.target.value || '0', 10);
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320] font-medium"
+                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-medium font-mono focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-[#8A8175]">MRP (₹)</span>
+                      <span className="text-[10px] font-medium text-slate-500">MRP (₹)</span>
                       <input
                         type="number"
                         value={v.mrpRupees || ''}
@@ -665,14 +665,14 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].mrpRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-medium text-[#B58A3C]">Cost (₹)</span>
-                        <span className="text-[9px] text-[#8A8175]">Profit audit</span>
+                        <span className="text-[10px] font-semibold text-[#D4AF37]">Cost (₹)</span>
+                        <span className="text-[9px] text-slate-400">Profit audit</span>
                       </div>
                       <input
                         type="number"
@@ -683,12 +683,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].costPriceRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-[#FAF8F5] text-[#262320]"
+                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-amber-50/40 text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-[#8A8175]">Stock</span>
+                      <span className="text-[10px] font-medium text-slate-500">Stock</span>
                       <input
                         type="number"
                         value={v.stock}
@@ -697,12 +697,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].stock = parseInt(e.target.value || '0', 10);
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-[#8A8175]">SKU</span>
+                      <span className="text-[10px] font-medium text-slate-500">SKU</span>
                       <input
                         type="text"
                         value={v.sku}
@@ -711,15 +711,15 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].sku = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-1.5 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white font-mono text-[#262320]"
+                        className="w-full px-1.5 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white font-mono text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {/* Secondary row: Logistics, GST HSN, Alert threshold */}
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-[#ECE5DA]/80 items-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-[#E2E8F0] items-center">
                     <div className="space-y-0.5">
-                      <span className="text-[10px] text-[#8A8175]">Low Stock Alert</span>
+                      <span className="text-[10px] text-slate-500">Low Stock Alert</span>
                       <input
                         type="number"
                         value={v.lowStockThreshold ?? 2}
@@ -728,12 +728,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].lowStockThreshold = parseInt(e.target.value || '2', 10);
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] text-[#8A8175]">Weight (grams)</span>
+                      <span className="text-[10px] text-slate-500">Weight (grams)</span>
                       <input
                         type="number"
                         value={v.weight || ''}
@@ -743,12 +743,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].weight = e.target.value ? parseInt(e.target.value, 10) : undefined;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] text-[#8A8175]">HSN Code</span>
+                      <span className="text-[10px] text-slate-500">HSN Code</span>
                       <input
                         type="text"
                         value={v.hsnCode || '9701.10.00'}
@@ -757,12 +757,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].hsnCode = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320] font-mono"
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] text-[#8A8175]">Made to Order (Days)</span>
+                      <span className="text-[10px] text-slate-500">Made to Order (Days)</span>
                       <input
                         type="number"
                         value={v.madeToOrderDays || ''}
@@ -772,7 +772,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].madeToOrderDays = e.target.value ? parseInt(e.target.value, 10) : undefined;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
@@ -780,10 +780,10 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                       <button
                         type="button"
                         onClick={() => setDefaultVariant(idx)}
-                        className={`px-2 py-1 text-[10px] rounded-sm border transition-colors ${
+                        className={`px-2.5 py-1 text-[10px] rounded-md border font-medium transition-colors ${
                           v.isDefault
-                            ? 'bg-[#1C1917] text-white border-[#1C1917] font-semibold'
-                            : 'bg-white text-[#8A8175] border-[#E2DACD] hover:text-[#1C1917]'
+                            ? 'bg-[#0B132B] text-white border-[#0B132B] shadow-xs'
+                            : 'bg-white text-slate-500 border-[#E2E8F0] hover:text-[#0F172A]'
                         }`}
                         title={v.isDefault ? 'Default variant shown in catalog' : 'Set as default variant'}
                       >
@@ -792,7 +792,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                       <button
                         type="button"
                         onClick={() => removeVariant(idx)}
-                        className="text-[#8A8175] hover:text-[#8C2B2B] p-1 border border-transparent hover:border-[#D9B5B5] rounded-sm"
+                        className="text-slate-400 hover:text-rose-600 p-1 border border-transparent hover:border-rose-200 rounded-md transition-colors"
                         title="Remove variant"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -808,17 +808,17 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         {/* Sidebar: Images, Status, SEO (1 Col) */}
         <div className="space-y-6">
           {/* Status & Featured */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
+          <div className="admin-card p-6 space-y-4">
+            <h2 className="font-serif text-base font-semibold text-[#0F172A]">
               Catalog Status
             </h2>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Publish Status</label>
+              <label className="block text-xs font-medium text-slate-600">Publish Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
               >
                 <option value="ACTIVE">Active (Visible in Catalog)</option>
                 <option value="DRAFT">Draft (Hidden)</option>
@@ -826,37 +826,37 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </select>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-[#262320] cursor-pointer pt-2">
+            <label className="flex items-center gap-2 text-xs text-[#0F172A] cursor-pointer pt-2">
               <input
                 type="checkbox"
                 checked={featured}
                 onChange={(e) => setFeatured(e.target.checked)}
-                className="rounded-sm text-[#262320]"
+                className="rounded-sm accent-[#0B132B]"
               />
-              <span>Feature on Gallery Homepage</span>
+              <span className="font-medium">Feature on Gallery Homepage</span>
             </label>
           </div>
 
           {/* Artwork Photos */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
+          <div className="admin-card p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="font-serif text-base font-semibold text-[#262320]">
+                <h2 className="font-serif text-base font-semibold text-[#0F172A]">
                   Images ({images.length})
                 </h2>
-                <p className="text-xs text-[#7A7165] mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   High-fidelity stepped Canvas downscaling preserves gold foil and fine pigments.
                 </p>
               </div>
               <label
-                className={`btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5 transition-all ${
+                className={`admin-btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5 transition-all ${
                   uploading ? 'opacity-70 cursor-not-allowed pointer-events-none' : 'cursor-pointer'
                 }`}
               >
                 {uploading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#A85A32]" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
                 ) : (
-                  <Upload className="w-3.5 h-3.5" />
+                  <Upload className="w-3.5 h-3.5 text-[#D4AF37]" />
                 )}
                 <span>
                   {uploadState
@@ -875,7 +875,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
 
             {/* Quality Profile Selector */}
             <div className="space-y-1.5 pt-1">
-              <label className="block text-xs font-medium text-[#5C554C]">
+              <label className="block text-xs font-medium text-slate-600">
                 Image Optimization Profile
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -890,25 +890,25 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                       type="button"
                       onClick={() => setQualityProfile(key)}
                       disabled={uploading}
-                      className={`text-left p-2.5 rounded-sm border transition-all ${
+                      className={`text-left p-2.5 rounded-md border transition-all ${
                         isActive
-                          ? 'border-[#A85A32] bg-[#FAF1E8] shadow-xs'
-                          : 'border-[#E2DACD] bg-white hover:border-[#DEC99C]'
+                          ? 'border-[#D4AF37] bg-amber-50/50 shadow-xs'
+                          : 'border-[#E2E8F0] bg-white hover:border-slate-300'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <span
-                          className={`text-xs font-medium ${
-                            isActive ? 'text-[#A85A32]' : 'text-[#262320]'
+                          className={`text-xs font-semibold ${
+                            isActive ? 'text-[#0B132B]' : 'text-slate-700'
                           }`}
                         >
                           {prof.name}
                         </span>
                         {isActive && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#A85A32]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
                         )}
                       </div>
-                      <p className="text-[10px] text-[#7A7165] mt-1 leading-snug">
+                      <p className="text-[10px] text-slate-500 mt-1 leading-snug">
                         {prof.maxDimension}px • {Math.round(prof.quality * 100)}% quality
                       </p>
                     </button>
@@ -919,30 +919,30 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
 
             {/* Real-time Loading & Progress Bar State */}
             {uploadState && (
-              <div className="p-3 bg-white border border-[#E2DACD] rounded-sm space-y-2 shadow-xs">
+              <div className="p-3 bg-white border border-[#E2E8F0] rounded-md space-y-2 shadow-xs">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#262320] flex items-center gap-2">
-                    <Loader2 className="w-3.5 h-3.5 text-[#A85A32] animate-spin shrink-0" />
+                  <span className="font-medium text-[#0F172A] flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 text-[#D4AF37] animate-spin shrink-0" />
                     <span>
                       {uploadState.stage === 'compressing'
                         ? 'Preserving fine detail (stepped downsampling)...'
                         : 'Uploading to gallery storage...'}
                     </span>
                   </span>
-                  <span className="font-mono font-semibold text-[#A85A32]">
+                  <span className="font-mono font-semibold text-[#0B132B]">
                     {uploadState.percent}%
                   </span>
                 </div>
 
                 {/* Visual Progress Bar */}
-                <div className="w-full bg-[#EAE2D5] h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#A85A32] h-full rounded-full transition-all duration-150 ease-out"
+                    className="bg-[#0B132B] h-full rounded-full transition-all duration-150 ease-out"
                     style={{ width: `${Math.max(4, uploadState.percent)}%` }}
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#7A7165]">
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
                   <span className="truncate max-w-[200px]" title={uploadState.fileName}>
                     {uploadState.fileName || 'Artwork image'}
                   </span>
@@ -959,9 +959,9 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               {images.map((img, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm flex items-center gap-3 text-xs"
+                  className="p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md flex items-center gap-3 text-xs"
                 >
-                  <div className="relative w-12 h-14 bg-white border border-[#E2DACD] shrink-0 overflow-hidden rounded-sm">
+                  <div className="relative w-12 h-14 bg-white border border-[#E2E8F0] shrink-0 overflow-hidden rounded-md">
                     <Image src={img.url} alt={img.altText} fill className="object-cover" />
                   </div>
                   <div className="flex-1 min-w-0 space-y-1">
@@ -974,9 +974,9 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         setImages(copy);
                       }}
                       placeholder="Alt text description"
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
                     />
-                    <span className="text-[10px] text-[#8A8175]">
+                    <span className="text-[10px] text-slate-400">
                       {idx === 0 ? 'Primary Gallery Cover' : `Photo ${idx + 1}`}
                     </span>
                   </div>
@@ -984,7 +984,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                     <button
                       type="button"
                       onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[#8A8175] hover:text-[#8C2B2B] p-1"
+                      className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
                       title="Remove image"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -996,28 +996,28 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
           </div>
 
           {/* SEO Metadata */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-3 text-xs">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
+          <div className="admin-card p-6 space-y-3 text-xs">
+            <h2 className="font-serif text-base font-semibold text-[#0F172A]">
               SEO & Metadata
             </h2>
             <div className="space-y-1">
-              <label className="block text-[#5C554C]">SEO Meta Title</label>
+              <label className="block text-slate-600 font-medium">SEO Meta Title</label>
               <input
                 type="text"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
                 placeholder="Custom meta title..."
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-[#5C554C]">SEO Meta Description</label>
+              <label className="block text-slate-600 font-medium">SEO Meta Description</label>
               <textarea
                 rows={2}
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
                 placeholder="Custom meta description..."
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
               />
             </div>
           </div>

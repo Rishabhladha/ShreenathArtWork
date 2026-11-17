@@ -20,15 +20,15 @@ export default async function AdminPaymentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#D9CDB8] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
         <div>
-          <span className="text-xs uppercase tracking-widest text-[#B58A3C] font-mono font-medium block">
+          <span className="text-xs uppercase tracking-widest text-[#D4AF37] font-mono font-semibold block">
             Financial Ledger & Reconciliation
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1A1613]">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A]">
             Payments, Gateways & Audit Reconciliation
           </h1>
-          <p className="text-xs text-[#5C554C] mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Gateway verification records, simulated/live Razorpay transaction IDs, and settlement fees.
           </p>
         </div>

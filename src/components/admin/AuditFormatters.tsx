@@ -50,37 +50,37 @@ export function formatAuditEntry(
 
   // 1. Action Badge Styling & Labels
   let actionLabel = action.replace(/_/g, ' ');
-  let colorClass = 'bg-[#FAF6EF] text-[#262320] border-[#E2DACD]';
+  let colorClass = 'bg-slate-100 text-slate-700 border-slate-200';
   let iconName = 'edit';
 
   if (action === 'CREATE_PRODUCT' || action.includes('CREATE') || action.includes('ADD') || action.includes('APPROVE')) {
     actionLabel = action.replace('CREATE_', '').replace('ADD_', '') + ' CREATED';
     if (action === 'APPROVE_REVIEW') actionLabel = 'REVIEW APPROVED';
-    colorClass = 'bg-[#EBF5EE] text-[#2A5C38] border-[#B7D8BD]';
+    colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
     iconName = 'create';
   } else if (action === 'DELETE_PRODUCT' || action.includes('DELETE') || action.includes('REMOVE') || action.includes('CANCEL')) {
     actionLabel = action.replace('DELETE_', '') + ' REMOVED';
-    colorClass = 'bg-[#FAF0F0] text-[#8C2B2B] border-[#D9B5B5]';
+    colorClass = 'bg-rose-50 text-rose-700 border-rose-200';
     iconName = 'delete';
   } else if (action === 'UPDATE_ORDER_STATUS') {
     actionLabel = 'ORDER STATUS ADVANCED';
-    colorClass = 'bg-[#EEF2F6] text-[#2C464F] border-[#CCD7E2]';
+    colorClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
     iconName = 'order';
   } else if (action.includes('REFUND')) {
     actionLabel = 'REFUND ISSUED';
-    colorClass = 'bg-[#F5EEF8] text-[#6B2D82] border-[#D8BFD8]';
+    colorClass = 'bg-purple-50 text-purple-700 border-purple-200';
     iconName = 'refund';
   } else if (action === 'EMAIL_VERIFIED') {
     actionLabel = 'EMAIL VERIFIED';
-    colorClass = 'bg-[#EBF5EE] text-[#2A5C38] border-[#B7D8BD]';
+    colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
     iconName = 'verify';
   } else if (action === 'PASSWORD_RESET') {
     actionLabel = 'PASSWORD RESET';
-    colorClass = 'bg-[#FAF1E8] text-[#A85A32] border-[#DEC99C]';
+    colorClass = 'bg-amber-50 text-amber-700 border-amber-200';
     iconName = 'security';
   } else if (action.includes('UPDATE') || action.includes('ADJUST')) {
     actionLabel = action.replace('UPDATE_', '').replace('ADJUST_', '') + ' UPDATED';
-    colorClass = 'bg-[#FAF1E8] text-[#A85A32] border-[#DEC99C]';
+    colorClass = 'bg-amber-50 text-amber-700 border-amber-200';
     iconName = 'update';
   }
 
@@ -253,13 +253,13 @@ export function AuditDetailCell({
   return (
     <div className="space-y-1.5 py-1">
       <div className="flex items-center gap-2">
-        <span className="font-semibold text-[#262320] text-xs">
+        <span className="font-semibold text-[#0F172A] text-xs">
           {formatted.headline}
         </span>
         {formatted.entityLink && (
           <Link
             href={formatted.entityLink}
-            className="text-[#A85A32] hover:text-[#8F4824] inline-flex items-center text-[10px] gap-0.5 font-medium ml-1"
+            className="text-[#D4AF37] hover:text-[#B45309] inline-flex items-center text-[10px] gap-0.5 font-semibold ml-1 transition-colors"
             title="Inspect record"
           >
             <span>View Record</span>
@@ -273,9 +273,9 @@ export function AuditDetailCell({
           {formatted.chips.map((c, i) => (
             <span
               key={i}
-              className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] bg-white border border-[#E2DACD] text-[#5C554C]"
+              className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600"
             >
-              <strong className="text-[#262320] mr-1">{c.label}:</strong> {c.value}
+              <strong className="text-[#0F172A] mr-1">{c.label}:</strong> {c.value}
             </span>
           ))}
         </div>
@@ -294,7 +294,7 @@ export function formatActivityMetadata(eventType: string, metadataRaw: string | 
   try {
     parsed = JSON.parse(metadataRaw);
   } catch {
-    return <span className="text-[11px] text-[#5C554C]">{metadataRaw}</span>;
+    return <span className="text-[11px] text-slate-600">{metadataRaw}</span>;
   }
 
   const chips: Array<{ label: string; value: string }> = [];
@@ -319,9 +319,9 @@ export function formatActivityMetadata(eventType: string, metadataRaw: string | 
       {chips.map((c, idx) => (
         <span
           key={idx}
-          className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] bg-white border border-[#ECE5DA] text-[#5C554C]"
+          className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600"
         >
-          <strong className="text-[#262320] mr-1">{c.label}:</strong> {c.value}
+          <strong className="text-[#0F172A] mr-1">{c.label}:</strong> {c.value}
         </span>
       ))}
     </div>

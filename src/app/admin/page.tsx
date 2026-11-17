@@ -127,21 +127,21 @@ export default async function AdminDashboardPage() {
   const getOrderStatusBadge = (status: string) => {
     switch (status) {
       case 'DELIVERED':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'SHIPPED':
       case 'OUT_FOR_DELIVERY':
-        return 'bg-blue-50 text-blue-800 border-blue-200';
+        return 'bg-purple-50 text-purple-700 border-purple-200';
       case 'CONFIRMED':
       case 'PROCESSING':
       case 'PACKED':
-        return 'bg-amber-50 text-amber-800 border-amber-200';
+        return 'bg-blue-50 text-blue-700 border-blue-200';
       case 'CANCELLED':
-        return 'bg-rose-50 text-rose-800 border-rose-200';
+        return 'bg-rose-50 text-rose-700 border-rose-200';
       case 'RETURN_REQUESTED':
       case 'RETURNED':
-        return 'bg-purple-50 text-purple-800 border-purple-200';
+        return 'bg-amber-50 text-amber-700 border-amber-200';
       default:
-        return 'bg-stone-100 text-stone-800 border-stone-200';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
     }
   };
 
@@ -150,7 +150,7 @@ export default async function AdminDashboardPage() {
       case 'PAID':
         return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'REFUNDED':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
       case 'FAILED':
         return 'bg-rose-50 text-rose-700 border-rose-200';
       default:
@@ -161,17 +161,17 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8 max-w-7xl">
       {/* Title & Quick Actions Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#D9CDB8] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1A1613]">
-              Gallery Management Backoffice
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+              Atelier Management Backoffice
             </h1>
-            <span className="px-2 py-0.5 rounded-xs text-[10px] font-mono font-semibold bg-[#1A1613] text-[#B58A3C]">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0B132B] text-[#D4AF37] border border-[#1E293B]">
               PRODUCTION
             </span>
           </div>
-          <p className="text-xs text-[#5C554C] mt-1">
+          <p className="text-xs text-[#64748B] mt-1 font-sans">
             Real-time artwork commerce, workshop orders, inventory levels, and collector relations.
           </p>
         </div>
@@ -180,23 +180,23 @@ export default async function AdminDashboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={PATHS.admin.productNew}
-            className="btn-primary text-xs py-2 px-3 flex items-center gap-1.5 shadow-2xs"
+            className="admin-btn-primary"
           >
-            <Plus className="w-3.5 h-3.5 text-white" />
+            <Plus className="w-4 h-4 text-[#D4AF37]" />
             <span>Add New Painting</span>
           </Link>
           <Link
             href={PATHS.admin.orders}
-            className="btn-secondary text-xs py-2 px-3 flex items-center gap-1.5"
+            className="admin-btn-secondary"
           >
-            <ShoppingBag className="w-3.5 h-3.5 text-[#8A8175]" />
+            <ShoppingBag className="w-3.5 h-3.5 text-[#64748B]" />
             <span>Manage Orders</span>
           </Link>
           <Link
             href="/admin/returns"
-            className="btn-secondary text-xs py-2 px-3 flex items-center gap-1.5"
+            className="admin-btn-secondary"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#8A8175]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#64748B]" />
             <span>Returns Queue {returnsCount > 0 && `(${returnsCount})`}</span>
           </Link>
         </div>
@@ -205,74 +205,74 @@ export default async function AdminDashboardPage() {
       {/* Revenue & Profit KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Today */}
-        <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between text-[#8A8175]">
+        <div className="admin-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-[#64748B]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               Today&apos;s Revenue
             </span>
-            <div className="w-7 h-7 rounded-xs bg-[#FBF8F3] border border-[#D9CDB8] flex items-center justify-center text-[#1A1613]">
+            <div className="w-7 h-7 rounded-md bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
               <Clock className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl font-bold text-[#1A1613] font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A] font-mono">
             {formatPrice(revenueToday)}
           </p>
-          <p className="text-[10px] text-[#5C554C] flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3 text-[#4F6B57]" />
+          <p className="text-[11px] text-[#475569] flex items-center gap-1 font-sans">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>Settled orders since midnight</span>
           </p>
         </div>
 
         {/* 7 Days */}
-        <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between text-[#8A8175]">
+        <div className="admin-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-[#64748B]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               Past 7 Days
             </span>
-            <div className="w-7 h-7 rounded-xs bg-[#FBF8F3] border border-[#D9CDB8] flex items-center justify-center text-[#1A1613]">
+            <div className="w-7 h-7 rounded-md bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
               <Calendar className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl font-bold text-[#1A1613] font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A] font-mono">
             {formatPrice(revenue7Days)}
           </p>
-          <p className="text-[10px] text-[#5C554C]">Trailing 7-day sales performance</p>
+          <p className="text-[11px] text-[#475569] font-sans">Trailing 7-day sales performance</p>
         </div>
 
         {/* Real Gross Profit (Computed from variant costPrice) */}
-        <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between text-[#8A8175]">
+        <div className="admin-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-[#64748B]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               Real Gross Profit
             </span>
-            <div className="w-7 h-7 rounded-xs bg-[#FBF8F3] border border-[#D9CDB8] flex items-center justify-center text-[#4F6B57]">
+            <div className="w-7 h-7 rounded-md bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
               <BadgeDollarSign className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl font-bold text-[#4F6B57] font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-700 font-mono">
             {itemsWithCostCount > 0 ? formatPrice(realGrossProfit) : 'Pending Costs'}
           </p>
-          <p className="text-[10px] text-[#5C554C]">
+          <p className="text-[11px] text-[#64748B] font-sans">
             {itemsWithCostCount > 0
-              ? `Computed from ${itemsWithCostCount} items with recorded costPrice`
+              ? `Real margin from ${itemsWithCostCount} items with recorded costPrice`
               : 'Add costPrice to variants to compute exact margin'}
           </p>
         </div>
 
         {/* All-time Revenue */}
-        <div className="p-5 bg-[#1A1613] text-[#FBF8F3] border border-[#2D2722] rounded-md space-y-2 shadow-sm">
-          <div className="flex items-center justify-between text-[#B58A3C]">
+        <div className="p-5 bg-gradient-to-br from-[#0B132B] to-[#162244] text-white border border-[#1E293B] rounded-lg space-y-2 shadow-sm">
+          <div className="flex items-center justify-between text-[#D4AF37]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               All-Time Revenue
             </span>
-            <div className="w-7 h-7 rounded-xs bg-[#2D2722] flex items-center justify-center text-[#B58A3C]">
+            <div className="w-7 h-7 rounded-md bg-white/10 flex items-center justify-center text-[#D4AF37]">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl font-bold text-white font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-white font-mono">
             {formatPrice(revenueAllTime)}
           </p>
-          <p className="text-[10px] text-[#D9CDB8]">Net collected through gateway & COD</p>
+          <p className="text-[11px] text-[#94A3B8]">Net collected through gateway & COD</p>
         </div>
       </div>
 
@@ -280,53 +280,53 @@ export default async function AdminDashboardPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Link
           href={PATHS.admin.orders}
-          className="p-4 bg-white border border-[#D9CDB8] rounded-md hover:border-[#1A1613] transition-colors shadow-2xs group"
+          className="admin-card p-4.5 hover:border-[#CBD5E1] transition-all group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Total Orders</span>
-            <ShoppingBag className="w-4 h-4 text-[#8A8175] group-hover:text-[#1A1613]" />
+            <span className="text-xs font-medium text-[#475569]">Total Orders</span>
+            <ShoppingBag className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0B132B]" />
           </div>
-          <p className="font-serif text-2xl font-bold text-[#1A1613] mt-1 font-mono">{totalOrders}</p>
+          <p className="font-serif text-2xl font-bold text-[#0F172A] mt-1 font-mono">{totalOrders}</p>
         </Link>
 
         <Link
           href={`${PATHS.admin.orders}?status=PLACED`}
-          className="p-4 bg-white border border-[#D9CDB8] rounded-md hover:border-[#B58A3C] transition-colors shadow-2xs group"
+          className="admin-card p-4.5 hover:border-amber-300 transition-all group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Fulfillment Queue</span>
-            <Clock className="w-4 h-4 text-[#B58A3C]" />
+            <span className="text-xs font-medium text-[#475569]">Fulfillment Queue</span>
+            <Clock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="flex items-baseline gap-1.5 mt-1">
-            <p className="font-serif text-2xl font-bold text-[#B58A3C] font-mono">
+            <p className="font-serif text-2xl font-bold text-amber-600 font-mono">
               {pendingOrdersCount}
             </p>
-            <span className="text-[10px] text-[#8A8175]">pending</span>
+            <span className="text-[10px] text-[#64748B]">pending</span>
           </div>
         </Link>
 
         <Link
           href={PATHS.admin.payments}
-          className="p-4 bg-white border border-[#D9CDB8] rounded-md hover:border-[#1A1613] transition-colors shadow-2xs group"
+          className="admin-card p-4.5 hover:border-[#CBD5E1] transition-all group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Settled / Unpaid</span>
-            <CreditCard className="w-4 h-4 text-[#8A8175] group-hover:text-[#1A1613]" />
+            <span className="text-xs font-medium text-[#475569]">Settled / Unpaid</span>
+            <CreditCard className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0B132B]" />
           </div>
-          <p className="font-serif text-xl font-bold text-[#1A1613] mt-1 font-mono">
-            {paidOrders} <span className="text-xs font-normal text-[#8A8175]">/ {unpaidOrdersCount}</span>
+          <p className="font-serif text-xl font-bold text-[#0F172A] mt-1 font-mono">
+            {paidOrders} <span className="text-xs font-normal text-[#94A3B8]">/ {unpaidOrdersCount}</span>
           </p>
         </Link>
 
         <Link
           href={PATHS.admin.customers}
-          className="p-4 bg-white border border-[#D9CDB8] rounded-md hover:border-[#1A1613] transition-colors shadow-2xs group"
+          className="admin-card p-4.5 hover:border-[#CBD5E1] transition-all group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Patrons & Collectors</span>
-            <Users className="w-4 h-4 text-[#8A8175] group-hover:text-[#1A1613]" />
+            <span className="text-xs font-medium text-[#475569]">Patrons & Collectors</span>
+            <Users className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0B132B]" />
           </div>
-          <p className="font-serif text-2xl font-bold text-[#1A1613] mt-1 font-mono">
+          <p className="font-serif text-2xl font-bold text-[#0F172A] mt-1 font-mono">
             {totalCustomers}
           </p>
         </Link>
@@ -338,90 +338,90 @@ export default async function AdminDashboardPage() {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-serif text-lg font-bold text-[#1A1613]">
+              <h2 className="font-serif text-lg font-bold text-[#0F172A]">
                 Recent Orders
               </h2>
-              <p className="text-xs text-[#5C554C]">
+              <p className="text-xs text-[#64748B]">
                 Latest artwork acquisitions and fulfillment status.
               </p>
             </div>
             <Link
               href={PATHS.admin.orders}
-              className="text-xs font-medium text-[#B58A3C] hover:text-[#8C6A2A] flex items-center gap-1"
+              className="text-xs font-semibold text-[#0B132B] hover:text-[#D4AF37] flex items-center gap-1 transition-colors"
             >
               <span>View all orders</span>
-              <ArrowRight className="w-3 h-3" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {recentOrders.length === 0 ? (
-            <div className="p-12 bg-white border border-[#D9CDB8] rounded-md text-center text-xs text-[#8A8175] space-y-2">
-              <ShoppingBag className="w-6 h-6 mx-auto text-[#B58A3C]" />
-              <p className="font-medium text-[#1A1613]">No orders recorded yet</p>
+            <div className="admin-card p-12 text-center text-xs text-[#64748B] space-y-2">
+              <ShoppingBag className="w-8 h-8 mx-auto text-[#D4AF37]" />
+              <p className="font-semibold text-sm text-[#0F172A]">No orders recorded yet</p>
               <p>Customer checkout orders will appear here automatically with full tracking.</p>
             </div>
           ) : (
-            <div className="bg-white border border-[#D9CDB8] rounded-md overflow-hidden shadow-2xs">
+            <div className="admin-card overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-[#FBF8F3] text-[#1A1613] border-b border-[#D9CDB8] font-mono">
+                  <thead className="bg-[#F8FAFC] text-[#475569] border-b border-[#E2E8F0] font-mono text-[11px]">
                     <tr>
-                      <th className="py-3 px-3 font-semibold">Order</th>
-                      <th className="py-3 px-3 font-semibold">Collector</th>
-                      <th className="py-3 px-3 font-semibold">Fulfillment</th>
-                      <th className="py-3 px-3 font-semibold">Payment</th>
-                      <th className="py-3 px-3 font-semibold text-right">Total</th>
-                      <th className="py-3 px-3 font-semibold text-right">Action</th>
+                      <th className="py-3 px-3.5 font-semibold">Order</th>
+                      <th className="py-3 px-3.5 font-semibold">Collector</th>
+                      <th className="py-3 px-3.5 font-semibold">Fulfillment</th>
+                      <th className="py-3 px-3.5 font-semibold">Payment</th>
+                      <th className="py-3 px-3.5 font-semibold text-right">Total</th>
+                      <th className="py-3 px-3.5 font-semibold text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EDE6DA]">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {recentOrders.map((ord) => (
-                      <tr key={ord.id} className="hover:bg-[#FBF8F3]/60 transition-colors">
-                        <td className="py-3 px-3 font-mono font-medium text-[#1A1613]">
+                      <tr key={ord.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="py-3.5 px-3.5 font-mono font-semibold text-[#0F172A]">
                           <Link
                             href={PATHS.admin.orderDetail(ord.id)}
-                            className="hover:underline hover:text-[#B58A3C]"
+                            className="hover:underline hover:text-blue-600"
                           >
                             {ord.orderNumber}
                           </Link>
-                          <span className="block text-[10px] text-[#8A8175] font-sans">
+                          <span className="block text-[10px] text-[#94A3B8] font-sans font-normal mt-0.5">
                             {new Date(ord.createdAt).toLocaleDateString('en-IN', {
                               day: 'numeric',
                               month: 'short',
                             })}
                           </span>
                         </td>
-                        <td className="py-3 px-3">
-                          <p className="font-medium text-[#1A1613] truncate max-w-[140px]">
+                        <td className="py-3.5 px-3.5">
+                          <p className="font-semibold text-[#0F172A] truncate max-w-[150px]">
                             {ord.customerName}
                           </p>
-                          <p className="text-[10px] text-[#8A8175]">{ord.items.length} {ord.items.length === 1 ? 'painting' : 'paintings'}</p>
+                          <p className="text-[10px] text-[#64748B]">{ord.items.length} {ord.items.length === 1 ? 'painting' : 'paintings'}</p>
                         </td>
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-3.5">
                           <span
-                            className={`inline-block px-2 py-0.5 text-[10px] rounded-xs font-medium border font-mono ${getOrderStatusBadge(
+                            className={`inline-block px-2.5 py-0.5 text-[10px] rounded-full font-medium border font-mono ${getOrderStatusBadge(
                               ord.status
                             )}`}
                           >
                             {ord.status}
                           </span>
                         </td>
-                        <td className="py-3 px-3">
+                        <td className="py-3.5 px-3.5">
                           <span
-                            className={`inline-block px-2 py-0.5 text-[10px] rounded-xs font-medium border font-mono ${getPaymentStatusBadge(
+                            className={`inline-block px-2.5 py-0.5 text-[10px] rounded-full font-medium border font-mono ${getPaymentStatusBadge(
                               ord.paymentStatus
                             )}`}
                           >
                             {ord.paymentStatus}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right font-medium text-[#1A1613] font-mono">
+                        <td className="py-3.5 px-3.5 text-right font-bold text-[#0F172A] font-mono">
                           {formatPrice(ord.total)}
                         </td>
-                        <td className="py-3 px-3 text-right">
+                        <td className="py-3.5 px-3.5 text-right">
                           <Link
                             href={PATHS.admin.orderDetail(ord.id)}
-                            className="text-[#B58A3C] hover:text-[#8C6A2A] font-medium"
+                            className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                           >
                             Manage
                           </Link>
@@ -438,15 +438,15 @@ export default async function AdminDashboardPage() {
         {/* Operational Sidebar (Stock & Messages) */}
         <div className="space-y-6">
           {/* Low Stock Alerts */}
-          <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-4 shadow-2xs">
+          <div className="admin-card p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-sm font-bold text-[#1A1613] flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-[#B58A3C]" />
+              <h2 className="font-serif text-sm font-bold text-[#0F172A] flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600" />
                 <span>Low Inventory Notice</span>
               </h2>
               <Link
                 href={PATHS.admin.inventory}
-                className="text-xs text-[#B58A3C] hover:underline font-medium"
+                className="text-xs text-blue-600 hover:underline font-semibold"
               >
                 Stock View
               </Link>

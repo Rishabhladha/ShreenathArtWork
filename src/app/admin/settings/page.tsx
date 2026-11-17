@@ -14,11 +14,11 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
           Gallery & Store Settings
         </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
+        <p className="text-xs text-slate-500 mt-0.5">
           Configure business details, shipping thresholds, GST rates, Cash on Delivery, and announcement bar.
         </p>
       </div>

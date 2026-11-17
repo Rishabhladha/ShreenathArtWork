@@ -16,38 +16,38 @@ export default async function AdminNewsletterPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DACD] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#262320]">
+          <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
             Gallery Dispatch Subscribers ({subscribers.length})
           </h1>
-          <p className="text-xs text-[#5C554C] mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Verified email subscribers for seasonal collection launches and exhibition announcements.
           </p>
         </div>
       </div>
 
-      <div className="bg-[#FAF7F2] border border-[#E2DACD] rounded-sm overflow-hidden">
+      <div className="admin-card overflow-hidden">
         <table className="w-full text-xs text-left">
-          <thead className="bg-[#F4EFE6] text-[#262320] border-b border-[#E2DACD]">
+          <thead className="bg-[#F8FAFC] text-slate-500 border-b border-[#E2E8F0] font-semibold text-[11px] uppercase tracking-wider">
             <tr>
               <th className="py-2.5 px-3 font-semibold">Subscriber Email</th>
               <th className="py-2.5 px-3 font-semibold">Subscribed Date</th>
               <th className="py-2.5 px-3 font-semibold text-right">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#ECE5DA]">
+          <tbody className="divide-y divide-[#F1F5F9]">
             {subscribers.length === 0 ? (
               <tr>
-                <td colSpan={3} className="py-8 text-center text-[#8A8175]">
+                <td colSpan={3} className="py-8 text-center text-slate-400">
                   No newsletter subscribers registered yet.
                 </td>
               </tr>
             ) : (
               subscribers.map((s) => (
-                <tr key={s.id} className="hover:bg-[#FAF6EF]">
-                  <td className="py-2.5 px-3 font-medium text-[#262320]">{s.email}</td>
-                  <td className="py-2.5 px-3 text-[#8A8175]">
+                <tr key={s.id} className="hover:bg-[#F8FAFC] transition-colors">
+                  <td className="py-2.5 px-3 font-medium text-[#0F172A]">{s.email}</td>
+                  <td className="py-2.5 px-3 text-slate-500">
                     {new Date(s.createdAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',
@@ -55,7 +55,13 @@ export default async function AdminNewsletterPage() {
                     })}
                   </td>
                   <td className="py-2.5 px-3 text-right">
-                    <span className="px-2 py-0.5 text-[10px] rounded-sm font-semibold bg-[#EAE2D5] text-[#2A5C38] border border-[#D1C6B4]">
+                    <span
+                      className={`px-2 py-0.5 text-[10px] rounded-xs font-semibold border ${
+                        s.isActive
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }`}
+                    >
                       {s.isActive ? 'Active' : 'Unsubscribed'}
                     </span>
                   </td>

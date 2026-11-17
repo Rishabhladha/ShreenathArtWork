@@ -33,34 +33,34 @@ export default async function AdminActivityPage() {
 
   return (
     <div className="space-y-8 max-w-5xl">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
           Customer Activity & Conversion Funnel
         </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
+        <p className="text-xs text-slate-500 mt-0.5">
           Real visitor telemetry: product views, shopping cart additions, checkout initiations, and completed orders.
         </p>
       </div>
 
       {/* Real Data Conversion Funnel */}
-      <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-5">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
+      <div className="admin-card p-6 space-y-5">
+        <h2 className="font-serif text-base font-semibold text-[#0F172A]">
           Store Funnel (Real Telemetry)
         </h2>
 
         <div className="space-y-4 text-xs">
           {/* Step 1: Views */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <Eye className="w-3.5 h-3.5 text-[#C47820]" />
+            <div className="flex justify-between text-slate-600">
+              <span className="flex items-center gap-1.5 font-medium text-[#0F172A]">
+                <Eye className="w-3.5 h-3.5 text-amber-600" />
                 <span>1. Product Page Views</span>
               </span>
-              <span className="font-semibold text-[#262320]">{viewsCount}</span>
+              <span className="font-semibold text-[#0F172A] font-mono">{viewsCount}</span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
               <div
-                className="bg-[#C47820] h-full"
+                className="bg-amber-500 h-full rounded-full transition-all duration-300"
                 style={{ width: `${Math.round((viewsCount / maxFunnel) * 100)}%` }}
               />
             </div>
@@ -68,16 +68,16 @@ export default async function AdminActivityPage() {
 
           {/* Step 2: Carts */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <ShoppingBag className="w-3.5 h-3.5 text-[#2C464F]" />
+            <div className="flex justify-between text-slate-600">
+              <span className="flex items-center gap-1.5 font-medium text-[#0F172A]">
+                <ShoppingBag className="w-3.5 h-3.5 text-blue-600" />
                 <span>2. Added to Cart</span>
               </span>
-              <span className="font-semibold text-[#262320]">{cartsCount}</span>
+              <span className="font-semibold text-[#0F172A] font-mono">{cartsCount}</span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
               <div
-                className="bg-[#2C464F] h-full"
+                className="bg-blue-600 h-full rounded-full transition-all duration-300"
                 style={{ width: `${Math.round((cartsCount / maxFunnel) * 100)}%` }}
               />
             </div>
@@ -85,16 +85,16 @@ export default async function AdminActivityPage() {
 
           {/* Step 3: Checkouts */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <CreditCard className="w-3.5 h-3.5 text-[#94601A]" />
+            <div className="flex justify-between text-slate-600">
+              <span className="flex items-center gap-1.5 font-medium text-[#0F172A]">
+                <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
                 <span>3. Checkouts Initiated</span>
               </span>
-              <span className="font-semibold text-[#262320]">{checkoutsCount}</span>
+              <span className="font-semibold text-[#0F172A] font-mono">{checkoutsCount}</span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
               <div
-                className="bg-[#94601A] h-full"
+                className="bg-indigo-600 h-full rounded-full transition-all duration-300"
                 style={{ width: `${Math.round((checkoutsCount / maxFunnel) * 100)}%` }}
               />
             </div>
@@ -102,16 +102,16 @@ export default async function AdminActivityPage() {
 
           {/* Step 4: Orders */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#2A5C38]" />
+            <div className="flex justify-between text-slate-600">
+              <span className="flex items-center gap-1.5 font-medium text-[#0F172A]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 <span>4. Orders Placed</span>
               </span>
-              <span className="font-semibold text-[#262320]">{ordersCount}</span>
+              <span className="font-semibold text-[#0F172A] font-mono">{ordersCount}</span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
               <div
-                className="bg-[#2A5C38] h-full"
+                className="bg-emerald-600 h-full rounded-full transition-all duration-300"
                 style={{ width: `${Math.round((ordersCount / maxFunnel) * 100)}%` }}
               />
             </div>
@@ -120,13 +120,13 @@ export default async function AdminActivityPage() {
       </div>
 
       {/* Real Activity Feed */}
-      <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
+      <div className="admin-card p-6 space-y-4">
+        <h2 className="font-serif text-base font-semibold text-[#0F172A]">
           Recent Activity Feed (Last 50 Events)
         </h2>
 
         {events.length === 0 ? (
-          <p className="text-xs text-[#8A8175] text-center py-6">
+          <p className="text-xs text-slate-400 text-center py-6">
             No telemetry events recorded yet. Events populate as visitors interact with paintings.
           </p>
         ) : (
@@ -134,19 +134,19 @@ export default async function AdminActivityPage() {
             {events.map((e) => (
               <div
                 key={e.id}
-                className="p-3 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm flex items-start justify-between gap-4"
+                className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md flex items-start justify-between gap-4"
               >
                 <div className="flex items-start gap-2.5">
-                  <Activity className="w-4 h-4 text-[#8A8175] shrink-0 mt-0.5" />
+                  <Activity className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
-                    <span className="font-semibold text-[#262320]">{e.eventType}</span>
+                    <span className="font-semibold text-[#0F172A]">{e.eventType}</span>
                     {e.user && (
-                      <span className="text-[#8A8175]"> ({e.user.email})</span>
+                      <span className="text-slate-400"> ({e.user.email})</span>
                     )}
                     {formatActivityMetadata(e.eventType, e.metadata)}
                   </div>
                 </div>
-                <span className="text-[10px] text-[#8A8175] shrink-0">
+                <span className="text-[10px] text-slate-400 shrink-0 font-mono">
                   {new Date(e.createdAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
                     month: 'short',

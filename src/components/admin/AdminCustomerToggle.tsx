@@ -35,10 +35,10 @@ export function AdminCustomerToggle({
       type="button"
       onClick={handleToggle}
       disabled={loading}
-      className={`px-2 py-0.5 text-[10px] rounded-sm font-semibold border transition-colors ${
+      className={`px-2 py-0.5 text-[10px] rounded-md font-semibold border transition-colors ${
         isActive
-          ? 'bg-[#EAE2D5] text-[#2A5C38] border-[#D1C6B4] hover:bg-[#FAF0F0] hover:text-[#8C2B2B]'
-          : 'bg-[#FAF0F0] text-[#8C2B2B] border-[#D9B5B5] hover:bg-[#EAE2D5] hover:text-[#2A5C38]'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
       }`}
     >
       {isActive ? 'Active (Click to Disable)' : 'Disabled (Click to Enable)'}

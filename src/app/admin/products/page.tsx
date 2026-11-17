@@ -57,55 +57,55 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DACD] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#262320]">
+          <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
             Paintings Catalog ({products.length})
           </h1>
-          <p className="text-xs text-[#5C554C] mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Manage artworks, size and frame variants, stock levels, and photographs.
           </p>
         </div>
         <div>
           <Link
             href={PATHS.admin.productNew}
-            className="btn-primary text-xs py-2 px-3.5 flex items-center gap-1.5"
+            className="admin-btn-primary text-xs py-2 px-3.5 flex items-center gap-1.5"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
             <span>Add New Painting</span>
           </Link>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-[#FAF7F2] p-4 border border-[#E2DACD] rounded-sm flex flex-col sm:flex-row gap-3">
+      <div className="admin-card p-4 flex flex-col sm:flex-row gap-3">
         <form className="flex-1 flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-[#8A8175] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               name="search"
               defaultValue={search || ''}
               placeholder="Search by painting title, medium, or tags..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
             />
           </div>
-          <button type="submit" className="btn-secondary text-xs py-1.5 px-3">
+          <button type="submit" className="admin-btn-secondary text-xs py-1.5 px-3">
             Search
           </button>
         </form>
 
         <div className="flex items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-[#8A8175]" />
+          <Filter className="w-3.5 h-3.5 text-slate-400" />
           <div className="flex gap-2 text-xs">
             {categories.slice(0, 4).map((c) => (
               <Link
                 key={c.id}
                 href={`?category=${c.slug}`}
-                className={`px-2 py-1 rounded-sm border ${
+                className={`px-2.5 py-1 rounded-md border font-medium transition-colors ${
                   category === c.slug
-                    ? 'bg-[#262320] text-white border-[#262320]'
-                    : 'bg-white text-[#5C554C] border-[#E2DACD] hover:bg-[#F4EFE6]'
+                    ? 'bg-[#0B132B] text-white border-[#0B132B] shadow-xs'
+                    : 'bg-white text-slate-600 border-[#E2E8F0] hover:bg-slate-50 hover:text-[#0F172A]'
                 }`}
               >
                 {c.name}
@@ -114,7 +114,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
             {category && (
               <Link
                 href="/admin/products"
-                className="px-2 py-1 text-[#8C2B2B] hover:underline"
+                className="px-2 py-1 text-rose-600 hover:underline font-medium"
               >
                 Clear
               </Link>
@@ -124,10 +124,10 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
       </div>
 
       {/* Products Table */}
-      <div className="bg-white border border-[#E2DACD] rounded-sm overflow-hidden">
+      <div className="admin-card overflow-hidden">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-[#FAF7F2] border-b border-[#E2DACD] text-[#5C554C] font-semibold">
+            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
               <th className="py-2.5 px-3">Artwork</th>
               <th className="py-2.5 px-3">Category</th>
               <th className="py-2.5 px-3">Variants</th>
@@ -137,10 +137,10 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
               <th className="py-2.5 px-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#ECE5DA]">
+          <tbody className="divide-y divide-[#F1F5F9]">
             {products.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-[#8A8175]">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   No paintings found matching the criteria.
                 </td>
               </tr>
@@ -152,10 +152,10 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                 const primaryImage = p.images[0]?.url || '/placeholder-artwork.svg';
 
                 return (
-                  <tr key={p.id} className="hover:bg-[#FAF7F2] transition-colors">
+                  <tr key={p.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="py-2.5 px-3">
                       <div className="flex items-center gap-3">
-                        <div className="relative w-10 h-12 bg-[#FAF7F2] border border-[#E2DACD] rounded-xs overflow-hidden shrink-0">
+                        <div className="relative w-10 h-12 bg-slate-100 border border-[#E2E8F0] rounded-sm overflow-hidden shrink-0">
                           <Image
                             src={primaryImage}
                             alt={p.title}
@@ -164,22 +164,22 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-serif font-semibold text-[#262320] truncate max-w-xs">
+                          <p className="font-serif font-semibold text-[#0F172A] truncate max-w-xs">
                             {p.title}
                           </p>
-                          <p className="text-[11px] text-[#8A8175] truncate max-w-xs">
+                          <p className="text-[11px] text-slate-400 truncate max-w-xs">
                             {p.medium}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-[#5C554C]">
+                    <td className="py-2.5 px-3 text-slate-600">
                       {p.category.name}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[#5C554C]">
+                    <td className="py-2.5 px-3 font-mono text-slate-600">
                       {p.variants.length}
                     </td>
-                    <td className="py-2.5 px-3 text-[#262320] font-medium">
+                    <td className="py-2.5 px-3 text-[#0F172A] font-medium font-mono">
                       {minPrice === maxPrice
                         ? formatPrice(minPrice)
                         : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`}
@@ -188,10 +188,10 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                       <span
                         className={`font-medium ${
                           totalStock === 0
-                            ? 'text-[#8C2B2B]'
+                            ? 'text-rose-600'
                             : totalStock <= 2
-                            ? 'text-[#C47820]'
-                            : 'text-[#2A5C38]'
+                            ? 'text-amber-600'
+                            : 'text-emerald-600'
                         }`}
                       >
                         {totalStock} units
@@ -199,12 +199,12 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                     </td>
                     <td className="py-2.5 px-3">
                       <span
-                        className={`inline-block px-2 py-0.5 text-[10px] uppercase font-mono font-semibold rounded-xs ${
+                        className={`inline-block px-2 py-0.5 text-[10px] uppercase font-mono font-semibold rounded-xs border ${
                           p.status === 'ACTIVE'
-                            ? 'bg-[#EBF5EE] text-[#2A5C38]'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : p.status === 'DRAFT'
-                            ? 'bg-[#FEF6EE] text-[#C47820]'
-                            : 'bg-[#F4EFE6] text-[#8A8175]'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-slate-100 text-slate-600 border-slate-200'
                         }`}
                       >
                         {p.status}
@@ -215,14 +215,14 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                         <Link
                           href={PATHS.product(p.slug)}
                           target="_blank"
-                          className="p-1 text-[#8A8175] hover:text-[#262320]"
+                          className="p-1 text-slate-400 hover:text-slate-900 transition-colors"
                           title="View on site"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </Link>
                         <Link
                           href={PATHS.admin.productEdit(p.id)}
-                          className="btn-secondary text-xs py-1 px-2.5 flex items-center gap-1"
+                          className="admin-btn-secondary text-xs py-1 px-2.5 flex items-center gap-1"
                         >
                           <Edit className="w-3 h-3" />
                           <span>Edit</span>
