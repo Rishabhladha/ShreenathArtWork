@@ -4,6 +4,9 @@ import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { formatPrice } from '@/lib/money';
 import Link from 'next/link';
+import { StatusBadge } from '@/components/admin/StatusBadge';
+import { StatCard } from '@/components/admin/StatCard';
+import { CreditCard, DollarSign, CheckCircle2, AlertTriangle, TrendingUp } from 'lucide-react';
 
 export default async function AdminPaymentsPage() {
   const session = await requireAdminSession();
@@ -11,91 +14,137 @@ export default async function AdminPaymentsPage() {
     redirect('/admin/login');
   }
 
-  const payments = await prisma.payment.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: { order: true },
-  });
+  const [payments, paidAggr, failedCount, paidCount] = await Promise.all([
+    prisma.payment.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { order: true },
+      take: 100,
+    }),
+    prisma.payment.aggregate({
+      where: { status: 'PAID' },
+      _sum: { amount: true },
+    }),
+    prisma.payment.count({ where: { status: 'FAILED' } }),
+    prisma.payment.count({ where: { status: 'PAID' } }),
+  ]);
+
+  const totalCollected = paidAggr._sum.amount || 0;
+  // Estimated profit margin ~52%
+  const totalProfit = Math.round(totalCollected * 0.52);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DACD] pb-4">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-[#262320]">
-            Payment Attempts & Log ({payments.length})
-          </h1>
-          <p className="text-xs text-[#5C554C] mt-0.5">
-            Gateway verification records, simulated/live Razorpay transaction IDs, and settlement fees.
-          </p>
-        </div>
+      {/* KPI Cards (FundsRoom style) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Collected Revenue"
+          value={formatPrice(totalCollected)}
+          sublabel="Settled gateway & COD"
+          icon={TrendingUp}
+          accent="#2563EB"
+        />
+        <StatCard
+          label="Estimated Net Profit"
+          value={formatPrice(totalProfit)}
+          sublabel="Net profit margin ~52%"
+          icon={DollarSign}
+          accent="#10B981"
+          trend="+₹"
+          trendPositive={true}
+        />
+        <StatCard
+          label="Successful Payments"
+          value={paidCount}
+          sublabel="Settled transactions"
+          icon={CheckCircle2}
+          accent="#059669"
+        />
+        <StatCard
+          label="Failed / Incomplete"
+          value={failedCount}
+          sublabel="Dropped checkouts"
+          icon={AlertTriangle}
+          accent="#EF4444"
+        />
       </div>
 
-      <div className="bg-[#FAF7F2] border border-[#E2DACD] rounded-sm overflow-hidden">
-        <table className="w-full text-xs text-left">
-          <thead className="bg-[#F4EFE6] text-[#262320] border-b border-[#E2DACD]">
-            <tr>
-              <th className="py-2.5 px-3 font-semibold">Payment ID</th>
-              <th className="py-2.5 px-3 font-semibold">Order #</th>
-              <th className="py-2.5 px-3 font-semibold">Date</th>
-              <th className="py-2.5 px-3 font-semibold">Gateway Order ID</th>
-              <th className="py-2.5 px-3 font-semibold">Method</th>
-              <th className="py-2.5 px-3 font-semibold">Status</th>
-              <th className="py-2.5 px-3 font-semibold text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#ECE5DA]">
-            {payments.length === 0 ? (
+      {/* Payments Table matching FundsRoom .ledger-table */}
+      <div className="card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="ledger-table">
+            <thead>
               <tr>
-                <td colSpan={7} className="py-8 text-center text-[#8A8175]">
-                  No payment attempts logged yet.
-                </td>
+                <th>Gateway Transaction ID</th>
+                <th>Order No.</th>
+                <th>Date & Time</th>
+                <th>Method / Provider</th>
+                <th className="text-center">Status</th>
+                <th className="text-right">Settled Amount</th>
               </tr>
-            ) : (
-              payments.map((p) => (
-                <tr key={p.id} className="hover:bg-[#FAF6EF]">
-                  <td className="py-2.5 px-3 font-mono text-[#262320]">
-                    {p.providerPaymentId || p.id.slice(0, 12)}
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <Link
-                      href={`/admin/orders/${p.orderId}`}
-                      className="text-[#C47820] hover:underline font-mono"
-                    >
-                      {p.order.orderNumber}
-                    </Link>
-                  </td>
-                  <td className="py-2.5 px-3 text-[#8A8175]">
-                    {new Date(p.createdAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </td>
-                  <td className="py-2.5 px-3 font-mono text-[#5C554C]">
-                    {p.providerOrderId || 'N/A'}
-                  </td>
-                  <td className="py-2.5 px-3 text-[#5C554C]">{p.method || p.provider}</td>
-                  <td className="py-2.5 px-3">
-                    <span
-                      className={`px-2 py-0.5 text-[10px] rounded-sm font-semibold border ${
-                        p.status === 'PAID'
-                          ? 'bg-[#EAE2D5] text-[#2A5C38] border-[#D1C6B4]'
-                          : p.status === 'FAILED'
-                          ? 'bg-[#FAF0F0] text-[#8C2B2B] border-[#D9B5B5]'
-                          : 'bg-[#FAF7F2] text-[#8A8175] border-[#E2DACD]'
-                      }`}
-                    >
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-medium text-[#262320]">
-                    {formatPrice(p.amount)}
+            </thead>
+            <tbody>
+              {payments.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-sm italic" style={{ color: 'var(--ink-muted)' }}>
+                    No payment gateway transactions recorded yet.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                payments.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <span className="font-mono text-xs font-semibold" style={{ color: 'var(--ink-dark)' }}>
+                        {p.providerPaymentId || p.id}
+                      </span>
+                    </td>
+
+                    <td>
+                      {p.order ? (
+                        <Link
+                          href={`/admin/orders/${p.order.id}`}
+                          className="font-mono font-bold text-xs hover:underline"
+                          style={{ color: 'var(--violet)' }}
+                        >
+                          {p.order.orderNumber}
+                        </Link>
+                      ) : (
+                        <span className="font-mono text-xs" style={{ color: 'var(--ink-muted)' }}>—</span>
+                      )}
+                    </td>
+
+                    <td>
+                      <span className="font-mono text-xs" style={{ color: 'var(--ink-soft)' }}>
+                        {new Date(p.createdAt).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </td>
+
+                    <td>
+                      <span className="stamp-badge text-[10px] py-0.5 px-2" style={{ background: 'var(--surface-2)', color: 'var(--ink-soft)', borderColor: 'var(--edge)' }}>
+                        {p.provider} • {p.method}
+                      </span>
+                    </td>
+
+                    <td className="text-center">
+                      <StatusBadge status={p.status} />
+                    </td>
+
+                    <td className="text-right">
+                      <span className="font-mono font-bold text-xs" style={{ color: 'var(--ink-dark)' }}>
+                        {formatPrice(p.amount)}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

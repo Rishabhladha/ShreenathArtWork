@@ -3,6 +3,7 @@ import {
   Package,
   Layers,
   ShoppingBag,
+  Truck,
   CreditCard,
   Users,
   Activity,
@@ -48,17 +49,18 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     ],
   },
   {
-    title: 'Commerce & Sales',
+    title: 'Commerce & Logistics',
     items: [
-      { href: PATHS.admin.orders, label: 'Orders & Shipments', icon: ShoppingBag },
-      { href: PATHS.admin.payments, label: 'Payments & Refunds', icon: CreditCard },
+      { href: PATHS.admin.orders, label: 'Orders Management', icon: ShoppingBag },
+      { href: '/admin/delivery', label: 'Delivery & Shipments', icon: Truck },
+      { href: PATHS.admin.payments, label: 'Payments & Revenue', icon: CreditCard },
       { href: PATHS.admin.coupons, label: 'Discount Coupons', icon: Tag },
     ],
   },
   {
     title: 'Collectors & Relations',
     items: [
-      { href: PATHS.admin.customers, label: 'Customer Accounts', icon: Users },
+      { href: PATHS.admin.customers, label: 'Customer Directory', icon: Users },
       { href: PATHS.admin.enquiries, label: 'Inquiries & Commissions', icon: MailQuestion },
       { href: PATHS.admin.reviews, label: 'Reviews Moderation', icon: MessageSquare },
       { href: PATHS.admin.newsletter, label: 'Newsletter Subscribers', icon: Mail },
@@ -67,7 +69,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
   {
     title: 'System',
     items: [
-      { href: PATHS.admin.settings, label: 'Gallery Settings', icon: Settings },
+      { href: PATHS.admin.settings, label: 'Store Settings', icon: Settings },
     ],
   },
 ];

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { formatActivityMetadata } from '@/components/admin/AuditFormatters';
+import { StatCard } from '@/components/admin/StatCard';
 import { Activity, Eye, ShoppingBag, CreditCard, CheckCircle2, UserPlus, AlertCircle } from 'lucide-react';
 
 export default async function AdminActivityPage() {
@@ -32,132 +33,188 @@ export default async function AdminActivityPage() {
   const maxFunnel = Math.max(viewsCount, cartsCount, checkoutsCount, ordersCount, 1);
 
   return (
-    <div className="space-y-8 max-w-5xl">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
-          Customer Activity & Conversion Funnel
-        </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
-          Real visitor telemetry: product views, shopping cart additions, checkout initiations, and completed orders.
-        </p>
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-semibold text-2xl text-slate-900 tracking-tight flex items-center gap-2">
+            <Activity className="w-6 h-6 text-blue-600" />
+            <span>Customer Activity & Funnel Analytics</span>
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Real visitor telemetry: product views, shopping cart additions, checkout initiations, and completed orders.
+          </p>
+        </div>
       </div>
 
-      {/* Real Data Conversion Funnel */}
-      <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-5">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
-          Store Funnel (Real Telemetry)
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard
+          label="Artwork Views"
+          value={viewsCount}
+          sublabel="Product page sessions"
+          icon={Eye}
+          accent="#2563EB"
+        />
+        <StatCard
+          label="Added to Cart"
+          value={cartsCount}
+          sublabel={`${viewsCount > 0 ? ((cartsCount / viewsCount) * 100).toFixed(1) : 0}% cart rate`}
+          icon={ShoppingBag}
+          accent="#F59E0B"
+        />
+        <StatCard
+          label="Checkouts Initiated"
+          value={checkoutsCount}
+          sublabel="Checkout funnel entries"
+          icon={CreditCard}
+          accent="#8B5CF6"
+        />
+        <StatCard
+          label="Completed Orders"
+          value={ordersCount}
+          sublabel={`${checkoutsCount > 0 ? ((ordersCount / checkoutsCount) * 100).toFixed(1) : 0}% checkout conversion`}
+          icon={CheckCircle2}
+          accent="#10B981"
+        />
+      </div>
+
+      {/* Conversion Funnel Card */}
+      <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-xs space-y-5">
+        <h2 className="font-semibold text-sm text-slate-900 border-b border-slate-100 pb-3">
+          Collector Conversion Funnel (Real Telemetry)
         </h2>
 
-        <div className="space-y-4 text-xs">
+        <div className="space-y-4 text-xs font-mono">
           {/* Step 1: Views */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <Eye className="w-3.5 h-3.5 text-[#C47820]" />
-                <span>1. Product Page Views</span>
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-slate-700">
+              <span className="flex items-center gap-2 font-semibold text-slate-900">
+                <Eye className="w-4 h-4 text-blue-600" />
+                <span>1. Artwork Explorations</span>
               </span>
-              <span className="font-semibold text-[#262320]">{viewsCount}</span>
+              <span className="font-bold text-slate-900">{viewsCount} views</span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
               <div
-                className="bg-[#C47820] h-full"
-                style={{ width: `${Math.round((viewsCount / maxFunnel) * 100)}%` }}
+                className="bg-blue-600 h-full rounded-full transition-all duration-300"
+                style={{ width: `${Math.max(4, (viewsCount / maxFunnel) * 100)}%` }}
               />
             </div>
           </div>
 
-          {/* Step 2: Carts */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <ShoppingBag className="w-3.5 h-3.5 text-[#2C464F]" />
+          {/* Step 2: Add to Cart */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-slate-700">
+              <span className="flex items-center gap-2 font-semibold text-slate-900">
+                <ShoppingBag className="w-4 h-4 text-amber-600" />
                 <span>2. Added to Cart</span>
               </span>
-              <span className="font-semibold text-[#262320]">{cartsCount}</span>
+              <span className="font-bold text-slate-900">
+                {cartsCount} items ({viewsCount > 0 ? ((cartsCount / viewsCount) * 100).toFixed(1) : 0}%)
+              </span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
               <div
-                className="bg-[#2C464F] h-full"
-                style={{ width: `${Math.round((cartsCount / maxFunnel) * 100)}%` }}
+                className="bg-amber-500 h-full rounded-full transition-all duration-300"
+                style={{ width: `${Math.max(4, (cartsCount / maxFunnel) * 100)}%` }}
               />
             </div>
           </div>
 
-          {/* Step 3: Checkouts */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <CreditCard className="w-3.5 h-3.5 text-[#94601A]" />
-                <span>3. Checkouts Initiated</span>
+          {/* Step 3: Checkout Initiated */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-slate-700">
+              <span className="flex items-center gap-2 font-semibold text-slate-900">
+                <CreditCard className="w-4 h-4 text-purple-600" />
+                <span>3. Checkouts Started</span>
               </span>
-              <span className="font-semibold text-[#262320]">{checkoutsCount}</span>
+              <span className="font-bold text-slate-900">
+                {checkoutsCount} sessions ({cartsCount > 0 ? ((checkoutsCount / cartsCount) * 100).toFixed(1) : 0}%)
+              </span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
               <div
-                className="bg-[#94601A] h-full"
-                style={{ width: `${Math.round((checkoutsCount / maxFunnel) * 100)}%` }}
+                className="bg-purple-600 h-full rounded-full transition-all duration-300"
+                style={{ width: `${Math.max(4, (checkoutsCount / maxFunnel) * 100)}%` }}
               />
             </div>
           </div>
 
-          {/* Step 4: Orders */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-[#5C554C]">
-              <span className="flex items-center gap-1.5 font-medium text-[#262320]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#2A5C38]" />
-                <span>4. Orders Placed</span>
+          {/* Step 4: Completed Orders */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-slate-700">
+              <span className="flex items-center gap-2 font-semibold text-slate-900">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>4. Acquisitions Completed</span>
               </span>
-              <span className="font-semibold text-[#262320]">{ordersCount}</span>
+              <span className="font-bold text-emerald-700">
+                {ordersCount} orders ({checkoutsCount > 0 ? ((ordersCount / checkoutsCount) * 100).toFixed(1) : 0}%)
+              </span>
             </div>
-            <div className="w-full bg-[#FAF6EF] border border-[#ECE5DA] h-3 rounded-sm overflow-hidden">
+            <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
               <div
-                className="bg-[#2A5C38] h-full"
-                style={{ width: `${Math.round((ordersCount / maxFunnel) * 100)}%` }}
+                className="bg-emerald-600 h-full rounded-full transition-all duration-300"
+                style={{ width: `${Math.max(4, (ordersCount / maxFunnel) * 100)}%` }}
               />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Real Activity Feed */}
-      <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
-          Recent Activity Feed (Last 50 Events)
-        </h2>
+      {/* Live Activity Feed */}
+      <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <h2 className="font-semibold text-sm text-slate-900">
+            Live Stream of User Telemetry ({events.length})
+          </h2>
+        </div>
 
-        {events.length === 0 ? (
-          <p className="text-xs text-[#8A8175] text-center py-6">
-            No telemetry events recorded yet. Events populate as visitors interact with paintings.
-          </p>
-        ) : (
-          <div className="space-y-2 text-xs">
-            {events.map((e) => (
-              <div
-                key={e.id}
-                className="p-3 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm flex items-start justify-between gap-4"
-              >
-                <div className="flex items-start gap-2.5">
-                  <Activity className="w-4 h-4 text-[#8A8175] shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <span className="font-semibold text-[#262320]">{e.eventType}</span>
-                    {e.user && (
-                      <span className="text-[#8A8175]"> ({e.user.email})</span>
-                    )}
-                    {formatActivityMetadata(e.eventType, e.metadata)}
-                  </div>
-                </div>
-                <span className="text-[10px] text-[#8A8175] shrink-0">
-                  {new Date(e.createdAt).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left border-collapse">
+            <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[10px] font-mono uppercase tracking-wider">
+              <tr>
+                <th className="py-2.5 px-4 font-semibold">Event Type</th>
+                <th className="py-2.5 px-4 font-semibold">Collector / Visitor</th>
+                <th className="py-2.5 px-4 font-semibold">Metadata & Telemetry Details</th>
+                <th className="py-2.5 px-4 font-semibold text-right">Time</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-700 font-mono">
+              {events.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-slate-400">
+                    No activity telemetry events recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                events.map((ev) => (
+                  <tr key={ev.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 px-4 font-bold text-slate-900">
+                      {ev.eventType}
+                    </td>
+
+                    <td className="py-3 px-4 text-slate-600">
+                      {ev.user?.name || ev.user?.email || ev.sessionId || 'Guest Visitor'}
+                    </td>
+
+                    <td className="py-3 px-4 text-slate-700 font-sans">
+                      {formatActivityMetadata(ev.eventType, ev.metadata)}
+                    </td>
+
+                    <td className="py-3 px-4 text-right text-slate-400">
+                      {new Date(ev.createdAt).toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

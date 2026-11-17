@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { AdminEnquiryManager } from '@/components/admin/AdminEnquiryManager';
+import { MailQuestion } from 'lucide-react';
 
 export default async function AdminEnquiriesPage() {
   const session = await requireAdminSession();
@@ -11,19 +12,28 @@ export default async function AdminEnquiriesPage() {
   }
 
   const [messages, customOrders] = await Promise.all([
-    prisma.contactMessage.findMany({ orderBy: { createdAt: 'desc' } }),
-    prisma.customOrderRequest.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.contactMessage.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    }),
+    prisma.customOrderRequest.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    }),
   ]);
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
-          Inquiries & Commission Requests
-        </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
-          General collector messages and bespoke made-to-order painting commissions.
-        </p>
+    <div className="space-y-6 max-w-7xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-semibold text-2xl text-slate-900 tracking-tight flex items-center gap-2">
+            <MailQuestion className="w-6 h-6 text-blue-600" />
+            <span>Patron Inquiries & Bespoke Commissions</span>
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Review custom Pichwai inquiries, temple specifications, dimensions, and curator communications.
+          </p>
+        </div>
       </div>
 
       <AdminEnquiryManager messages={messages} customOrders={customOrders} />
