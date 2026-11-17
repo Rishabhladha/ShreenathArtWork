@@ -55,6 +55,8 @@ export const checkoutAddressSchema = z.object({
   orderNotes: z.string().max(500).optional().nullable().or(z.literal('')),
   paymentMethod: z.enum(['ONLINE', 'COD']),
   couponCode: z.string().optional().nullable().or(z.literal('')),
+  buyerLegalName: z.string().optional().nullable(),
+  buyerGstin: z.string().optional().nullable(),
   agreeToTerms: z.boolean().optional().default(true),
 });
 
@@ -85,6 +87,11 @@ export const productVariantSchema = z.object({
   frame: z.string().min(1, 'Frame option is required'),
   price: z.number().int().positive('Price must be greater than zero'),
   mrp: z.number().int().positive().optional().nullable(),
+  costPrice: z.number().int().nonnegative().optional().nullable(),
+  lowStockThreshold: z.number().int().nonnegative().optional().nullable().default(2),
+  weight: z.number().positive().optional().nullable(),
+  hsnCode: z.string().optional().nullable().default('9701'),
+  madeToOrderDays: z.number().int().nonnegative().optional().nullable(),
   sku: z.string().min(2, 'SKU is required'),
   stock: z.number().int().min(0, 'Stock cannot be negative'),
   isDefault: z.boolean().default(false),
@@ -128,9 +135,21 @@ export const couponSchema = z.object({
 });
 
 export const orderStatusUpdateSchema = z.object({
-  status: z.enum(['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED']),
+  status: z.enum([
+    'PENDING_PAYMENT',
+    'PLACED',
+    'CONFIRMED',
+    'PROCESSING',
+    'PACKED',
+    'SHIPPED',
+    'OUT_FOR_DELIVERY',
+    'DELIVERED',
+    'CANCELLED',
+    'RETURN_REQUESTED',
+    'RETURNED',
+    'REFUNDED',
+  ]),
   note: z.string().optional(),
   courierName: z.string().optional(),
   trackingNumber: z.string().optional(),
 });
-

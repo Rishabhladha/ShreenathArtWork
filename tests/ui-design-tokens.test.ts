@@ -15,6 +15,19 @@ describe('UI Redesign & Modern Web Guidance Conformance', () => {
   });
 
   it('defines the authentic Nathdwara sanctum palette design tokens', () => {
+    // Canonical Phase 1 Quiet Luxury Tokens
+    expect(globalsCss).toContain('--color-ink: #1A1613');
+    expect(globalsCss).toContain('--color-ivory: #FBF8F3');
+    expect(globalsCss).toContain('--color-stone: #EDE6DA');
+    expect(globalsCss).toContain('--color-sand: #D9CDB8');
+    expect(globalsCss).toContain('--color-gold: #B58A3C');
+    expect(globalsCss).toContain('--color-gold-deep: #8C6A2A');
+    expect(globalsCss).toContain('--color-indigo: #1F2A4D');
+    expect(globalsCss).toContain('--color-vermilion: #A63A2B');
+    expect(globalsCss).toContain('--color-sage: #4F6B57');
+    expect(globalsCss).toContain('--color-amber: #B7791F');
+
+    // Compatibility Tokens
     expect(globalsCss).toContain('--bg-ivory: #FAF7EE');
     expect(globalsCss).toContain('--border-sand: #DEC99C');
     expect(globalsCss).toContain('--text-charcoal: #231C10');

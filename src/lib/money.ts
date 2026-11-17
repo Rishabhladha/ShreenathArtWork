@@ -1,3 +1,6 @@
+export { calculateCartPricing } from './commerce/pricing';
+export type { OrderPricingResult, PricingItem, PricingCoupon } from './commerce/pricing';
+
 export function formatPrice(paise: number): string {
   const rupees = Math.round(paise / 100);
   return new Intl.NumberFormat('en-IN', {
@@ -24,6 +27,9 @@ export function calculateOrderTotals(params: {
   standardShippingCharge: number; // in paise
   gstEnabled: boolean;
   gstRatePercent: number; // e.g. 12
+  gstInclusive?: boolean;
+  buyerState?: string;
+  studioState?: string;
 }) {
   const discountedSubtotal = Math.max(0, params.subtotal - params.discount);
   
@@ -31,14 +37,23 @@ export function calculateOrderTotals(params: {
   const shippingFee =
     discountedSubtotal >= params.freeShippingThreshold ? 0 : params.standardShippingCharge;
 
-  // In Indian retail, prices for handicrafts are customarily inclusive or exclusive of GST.
-  // When gstEnabled is true and configured as component of total:
-  // Tax = Math.round(discountedSubtotal * gstRatePercent / 100)
-  const tax = params.gstEnabled
-    ? Math.round((discountedSubtotal * params.gstRatePercent) / 100)
-    : 0;
+  // By default in Indian handicraft retail, artwork prices are inclusive of GST
+  const gstInclusive = params.gstInclusive ?? true;
+  let tax = 0;
+  let taxableAmount = discountedSubtotal;
 
-  const total = discountedSubtotal + shippingFee;
+  if (params.gstEnabled && params.gstRatePercent > 0 && discountedSubtotal > 0) {
+    if (gstInclusive) {
+      taxableAmount = Math.round(discountedSubtotal / (1 + params.gstRatePercent / 100));
+      tax = discountedSubtotal - taxableAmount;
+    } else {
+      tax = Math.round((discountedSubtotal * params.gstRatePercent) / 100);
+    }
+  }
+
+  const total = gstInclusive
+    ? discountedSubtotal + shippingFee
+    : discountedSubtotal + shippingFee + tax;
 
   return {
     subtotal: params.subtotal,
@@ -46,6 +61,7 @@ export function calculateOrderTotals(params: {
     discountedSubtotal,
     shippingFee,
     tax,
+    taxableAmount,
     total,
   };
 }
@@ -77,4 +93,3 @@ export function calculateCouponDiscount(
 
   return Math.max(0, Math.min(discount, subtotal));
 }
-

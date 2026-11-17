@@ -8,6 +8,10 @@ export interface PublicSettings {
   gstEnabled: boolean;
   gstRatePercent: number;
   codEnabled: boolean;
+  codMaxAmount: number;
+  codFee: number;
+  allowGuestCheckout: boolean;
+  returnWindowDays: number;
   paymentModeDisplay: string;
   announcementBarText: string | null;
   announcementBarActive: boolean;
@@ -20,6 +24,10 @@ const DEFAULT_SETTINGS: PublicSettings = {
   gstEnabled: true,
   gstRatePercent: 12,
   codEnabled: true,
+  codMaxAmount: 2500000,
+  codFee: 10000,
+  allowGuestCheckout: true,
+  returnWindowDays: 7,
   paymentModeDisplay: 'Razorpay Secure (UPI, Cards, Netbanking)',
   announcementBarText: null,
   announcementBarActive: false,

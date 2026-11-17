@@ -99,7 +99,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
           <Filter className="w-3.5 h-3.5 text-[#8A8175]" />
           <div className="flex gap-2 text-xs">
             {categories.slice(0, 4).map((c) => (
-              <a
+              <Link
                 key={c.id}
                 href={`?category=${c.slug}`}
                 className={`px-2 py-1 rounded-sm border ${
@@ -109,15 +109,15 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                 }`}
               >
                 {c.name}
-              </a>
+              </Link>
             ))}
             {category && (
-              <a
+              <Link
                 href="/admin/products"
                 className="px-2 py-1 text-[#8C2B2B] hover:underline"
               >
                 Clear
-              </a>
+              </Link>
             )}
           </div>
         </div>

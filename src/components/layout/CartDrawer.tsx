@@ -26,8 +26,9 @@ export function CartDrawer() {
   }, [fetchSettings]);
 
   const subtotal = getSubtotal();
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
-  const freeShippingProgress = Math.min(100, Math.round((subtotal / (freeShippingThreshold || 500000)) * 100));
+  const threshold = freeShippingThreshold ?? 5000;
+  const remainingForFreeShipping = Math.max(0, threshold - subtotal);
+  const freeShippingProgress = Math.min(100, Math.round((subtotal / threshold) * 100));
 
   // Close drawer on ESC key
   useEffect(() => {
@@ -46,25 +47,25 @@ export function CartDrawer() {
     <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Shopping Cart">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#231C10]/60 backdrop-blur-xs transition-opacity duration-300"
+        className="fixed inset-0 bg-[#1A1613]/60 backdrop-blur-xs transition-opacity duration-300"
         onClick={() => setDrawerOpen(false)}
         aria-hidden="true"
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex">
-        <div className="w-screen max-w-md bg-[#FAF7EE] border-l border-[#DEC99C] shadow-2xl flex flex-col">
-          {/* Header with 44px min touch target */}
-          <div className="p-4 sm:p-5 border-b border-[#DEC99C] flex items-center justify-between bg-white">
+        <div className="w-screen max-w-md bg-[#FBF8F3] border-l border-[#D9CDB8] shadow-2xl flex flex-col">
+          {/* Header */}
+          <div className="p-4 sm:p-5 border-b border-[#D9CDB8] flex items-center justify-between bg-white">
             <div className="flex items-center gap-2.5">
-              <ShoppingBag className="w-5 h-5 text-[#231C10]" />
-              <h2 className="font-serif text-lg font-semibold text-[#231C10]">
-                Your Sacred Cart ({items.length})
+              <ShoppingBag className="w-5 h-5 text-[#1A1613]" />
+              <h2 className="font-serif text-lg font-semibold text-[#1A1613]">
+                Collector Cart ({items.length})
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#7A694F] hover:text-[#231C10] focus-ring rounded-xs"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#8A8175] hover:text-[#1A1613] focus-ring rounded-xs"
               aria-label="Close cart drawer"
             >
               <X className="w-5 h-5" />
@@ -72,23 +73,23 @@ export function CartDrawer() {
           </div>
 
           {/* Free Shipping Progress bar */}
-          <div className="bg-[#F5EFE0] px-4 py-3 border-b border-[#DEC99C] space-y-2">
+          <div className="bg-[#EDE6DA] px-4 py-3 border-b border-[#D9CDB8] space-y-2">
             <div className="flex items-center justify-between text-xs">
               {remainingForFreeShipping > 0 ? (
-                <p className="text-[#4A3E2D]">
-                  Add <span className="font-semibold text-[#231C10]">{formatPrice(remainingForFreeShipping)}</span> more for free insured shipping
+                <p className="text-[#5C554C]">
+                  Add <span className="font-semibold text-[#1A1613]">{formatPrice(remainingForFreeShipping)}</span> more for complimentary insured delivery
                 </p>
               ) : (
-                <p className="text-[#15803D] font-medium flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Free insured wooden box shipping unlocked!</span>
+                <p className="text-[#4F6B57] font-medium flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#4F6B57]" />
+                  <span>Complimentary insured art transit unlocked!</span>
                 </p>
               )}
-              <span className="text-[11px] font-semibold text-[#7A694F]">{freeShippingProgress}%</span>
+              <span className="text-[11px] font-semibold text-[#8A8175]">{freeShippingProgress}%</span>
             </div>
-            <div className="w-full bg-[#E8DAC0] h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-[#D9CDB8] h-1.5 rounded-full overflow-hidden">
               <div
-                className="bg-[#B8860B] h-full transition-all duration-500 rounded-full"
+                className="bg-[#B58A3C] h-full transition-all duration-500 rounded-full"
                 style={{ width: `${freeShippingProgress}%` }}
               />
             </div>
@@ -98,11 +99,11 @@ export function CartDrawer() {
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
             {items.length === 0 ? (
               <div className="text-center py-16 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-[#F5EFE0] border border-[#DEC99C] flex items-center justify-center mx-auto text-[#B8860B]">
+                <div className="w-16 h-16 rounded-full bg-[#EDE6DA] border border-[#D9CDB8] flex items-center justify-center mx-auto text-[#B58A3C]">
                   <ShoppingBag className="w-8 h-8" />
                 </div>
-                <p className="font-serif text-lg text-[#231C10] font-semibold">Your cart is empty</p>
-                <p className="text-xs text-[#7A694F] max-w-xs mx-auto leading-relaxed">
+                <p className="font-serif text-lg text-[#1A1613] font-semibold">Your cart is empty</p>
+                <p className="text-xs text-[#8A8175] max-w-xs mx-auto leading-relaxed">
                   Discover authentic temple Pichwai paintings, sanctum portraits, and gold foil art from Nathdwara.
                 </p>
                 <div className="pt-2">
@@ -111,7 +112,7 @@ export function CartDrawer() {
                     onClick={() => setDrawerOpen(false)}
                     className="btn-primary text-xs py-3 px-6"
                   >
-                    Explore Paintings Collection
+                    Explore Gallery Collection
                   </Link>
                 </div>
               </div>
@@ -119,15 +120,15 @@ export function CartDrawer() {
               items.map((item) => (
                 <div
                   key={item.id}
-                  className="flex gap-3.5 p-3.5 bg-white border border-[#DEC99C] rounded-xs shadow-xs"
+                  className="flex gap-3.5 p-3.5 bg-white border border-[#D9CDB8] rounded-xs shadow-xs"
                 >
-                  {/* Thumbnail */}
-                  <div className="relative w-20 h-24 shrink-0 bg-[#FAF7EE] border border-[#DEC99C]/60 overflow-hidden rounded-xs">
+                  {/* Thumbnail: object-contain to avoid cropping sacred art */}
+                  <div className="relative w-20 h-24 shrink-0 bg-[#FBF8F3] border border-[#D9CDB8] overflow-hidden rounded-xs">
                     <Image
                       src={item.image || '/placeholder-artwork.svg'}
                       alt={item.title}
                       fill
-                      className="object-cover"
+                      className="object-contain p-1"
                     />
                   </div>
 
@@ -138,45 +139,45 @@ export function CartDrawer() {
                         <Link
                           href={PATHS.product(item.slug)}
                           onClick={() => setDrawerOpen(false)}
-                          className="font-serif text-sm font-semibold text-[#231C10] hover:text-[#B8860B] line-clamp-1"
+                          className="font-serif text-sm font-semibold text-[#1A1613] hover:text-[#B58A3C] line-clamp-1"
                         >
                           {item.title}
                         </Link>
-                        {/* Remove item button - 44px hit target */}
+                        {/* Remove item button */}
                         <button
                           type="button"
                           onClick={() => removeItem(item.id)}
-                          className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center text-[#7A694F] hover:text-[#B91C1C] focus-ring"
+                          className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center text-[#8A8175] hover:text-[#A63A2B] focus-ring"
                           aria-label={`Remove ${item.title} from cart`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <p className="text-[11px] text-[#7A694F] mt-0.5">
+                      <p className="text-[11px] text-[#8A8175] mt-0.5">
                         {item.size} • {item.frame}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#DEC99C]/40">
-                      {/* Touch-Friendly Quantity Selector with 44px min targets */}
-                      <div className="flex items-center border border-[#DEC99C] bg-[#FAF7EE] rounded-xs">
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#EDE6DA]">
+                      {/* Touch-Friendly Quantity Stepper */}
+                      <div className="flex items-center border border-[#D9CDB8] bg-[#FBF8F3] rounded-xs">
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
                           disabled={item.quantity <= 1}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
+                          className="min-h-[38px] min-w-[38px] flex items-center justify-center text-[#5C554C] hover:text-[#1A1613] disabled:opacity-30 focus-ring"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="px-2 text-xs font-semibold text-[#231C10]">
+                        <span className="px-2 text-xs font-semibold text-[#1A1613]">
                           {item.quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           disabled={item.quantity >= item.maxStock}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
+                          className="min-h-[38px] min-w-[38px] flex items-center justify-center text-[#5C554C] hover:text-[#1A1613] disabled:opacity-30 focus-ring"
                           aria-label="Increase quantity"
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -185,7 +186,7 @@ export function CartDrawer() {
 
                       {/* Price */}
                       <div className="text-right">
-                        <span className="text-sm font-semibold text-[#231C10]">
+                        <span className="text-sm font-semibold text-[#1A1613] font-mono">
                           {formatPrice(item.price * item.quantity)}
                         </span>
                       </div>
@@ -198,21 +199,21 @@ export function CartDrawer() {
 
           {/* Footer Summary & Checkout */}
           {items.length > 0 && (
-            <div className="p-4 sm:p-5 border-t border-[#DEC99C] bg-white space-y-3">
+            <div className="p-4 sm:p-5 border-t border-[#D9CDB8] bg-white space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#4A3E2D]">Subtotal</span>
-                <span className="font-serif font-bold text-lg text-[#231C10]">
+                <span className="text-[#5C554C]">Artwork Subtotal</span>
+                <span className="font-serif font-bold text-lg text-[#1A1613] font-mono">
                   {formatPrice(subtotal)}
                 </span>
               </div>
-              <p className="text-[11px] text-[#7A694F]">
-                Taxes and framing included. Insured transit across India.
+              <p className="text-[11px] text-[#8A8175]">
+                GST included (12%). Certificate of authenticity included.
               </p>
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <Link
                   href={PATHS.cart}
                   onClick={() => setDrawerOpen(false)}
-                  className="btn-secondary text-xs min-h-[44px] text-center"
+                  className="btn-secondary text-xs min-h-[44px] text-center flex items-center justify-center"
                 >
                   View Full Cart
                 </Link>

@@ -20,13 +20,18 @@ enum ProductStatus {
 }
 
 enum OrderStatus {
+  PENDING_PAYMENT
   PLACED
   CONFIRMED
+  PROCESSING
   PACKED
   SHIPPED
+  OUT_FOR_DELIVERY
   DELIVERED
   CANCELLED
+  RETURN_REQUESTED
   RETURNED
+  REFUNDED
 }
 
 enum PaymentMethod {
@@ -56,6 +61,16 @@ enum InquiryStatus {
   CLOSED
 }
 
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PICKED_UP
+  RECEIVED
+  REFUNDED
+  REPLACED
+}
+
 model User {
   id                String             @id @default(auto()) @map("_id") @db.ObjectId
   name              String?
@@ -73,6 +88,8 @@ model User {
   wishlistItems     WishlistItem[]
   couponRedemptions CouponRedemption[]
   activityEvents    ActivityEvent[]
+  returns           Return[]
+  carts             Cart[]
 
   @@index([role])
 }
@@ -102,6 +119,7 @@ model Category {
   slug         String    @unique
   description  String?
   image        String?
+  bannerImage  String?
   displayOrder Int       @default(0)
   isActive     Boolean   @default(true)
   createdAt    DateTime  @default(now())
@@ -111,47 +129,61 @@ model Category {
 }
 
 model Product {
-  id               String           @id @default(auto()) @map("_id") @db.ObjectId
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
   title            String
-  slug             String           @unique
+  slug             String            @unique
   description      String
-  categoryId       String           @db.ObjectId
-  category         Category         @relation(fields: [categoryId], references: [id])
+  categoryId       String            @db.ObjectId
+  category         Category          @relation(fields: [categoryId], references: [id])
   medium           String
   dimensions       String
   careInstructions String?
   tags             String?
-  featured         Boolean          @default(false)
-  status           ProductStatus    @default(ACTIVE)
+  featured         Boolean           @default(false)
+  status           ProductStatus     @default(ACTIVE)
+  displayOrder     Int               @default(0)
   seoTitle         String?
   seoDescription   String?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
   variants         ProductVariant[]
   images           ProductImage[]
   reviews          Review[]
   wishlistItems    WishlistItem[]
   orderItems       OrderItem[]
+  questions        ProductQuestion[]
+  cartItems        CartItem[]
 
   @@index([categoryId])
   @@index([status])
   @@index([featured])
   @@index([createdAt])
+  @@index([status, categoryId, createdAt])
 }
 
 model ProductVariant {
-  id         String      @id @default(auto()) @map("_id") @db.ObjectId
-  productId  String      @db.ObjectId
-  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  size       String
-  frame      String
-  price      Int
-  mrp        Int?
-  sku        String      @unique
-  stock      Int         @default(0)
-  isDefault  Boolean     @default(false)
-  createdAt  DateTime    @default(now())
-  orderItems OrderItem[]
+  id                String                    @id @default(auto()) @map("_id") @db.ObjectId
+  productId         String                    @db.ObjectId
+  product           Product                   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size              String
+  frame             String
+  price             Int // in paise
+  mrp               Int? // in paise
+  costPrice         Int? // in paise (for real net profit computation)
+  sku               String                    @unique
+  stock             Int                       @default(0)
+  reserved          Int                       @default(0)
+  lowStockThreshold Int                       @default(2)
+  weight            Int? // in grams
+  hsnCode           String                    @default("9701.10.00")
+  madeToOrderDays   Int?
+  isDefault         Boolean                   @default(false)
+  createdAt         DateTime                  @default(now())
+  orderItems        OrderItem[]
+  cartItems         CartItem[]
+  reservations      StockReservation[]
+  movements         InventoryMovement[]
+  subscriptions     BackInStockSubscription[]
 
   @@index([productId])
 }
@@ -177,19 +209,27 @@ model Order {
   customerName      String
   customerEmail     String
   customerPhone     String
-  shippingAddress   String
+  shippingAddress   String // JSON serialized address
+  billingAddress    String? // Optional separate billing address
   orderNotes        String?
-  subtotal          Int
+  idempotencyKey    String?
+  guestAccessToken  String? // Secure signed token for guest tracking & invoices
+  subtotal          Int // in paise
   discount          Int                  @default(0)
   shippingFee       Int                  @default(0)
   tax               Int                  @default(0)
-  total             Int
+  total             Int // in paise
   status            OrderStatus          @default(PLACED)
   paymentMethod     PaymentMethod        @default(ONLINE)
   paymentStatus     PaymentStatus        @default(CREATED)
   courierName       String?
   trackingNumber    String?
+  trackingUrl       String?
   internalNotes     String?
+  delayNote         String?
+  estimatedDelivery DateTime?
+  gstin             String? // Buyer GSTIN if provided
+  businessName      String? // Buyer business name
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   items             OrderItem[]
@@ -197,12 +237,16 @@ model Order {
   refunds           Refund[]
   statusHistory     OrderStatusHistory[]
   couponRedemptions CouponRedemption[]
+  reservations      StockReservation[]
+  invoices          Invoice[]
+  returns           Return[]
 
   @@index([customerEmail])
   @@index([customerPhone])
   @@index([status])
   @@index([paymentStatus])
   @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model OrderItem {
@@ -216,9 +260,10 @@ model OrderItem {
   titleSnapshot String
   sizeSnapshot  String
   frameSnapshot String
-  priceSnapshot Int
+  priceSnapshot Int // in paise
   quantity      Int
-  subtotal      Int
+  subtotal      Int // in paise
+  returnItems   ReturnItem[]
 
   @@index([orderId])
   @@index([productId])
@@ -231,7 +276,7 @@ model Payment {
   provider          String        @default("razorpay")
   providerOrderId   String?
   providerPaymentId String?
-  amount            Int
+  amount            Int // in paise
   fee               Int           @default(0)
   status            PaymentStatus @default(CREATED)
   method            String?
@@ -250,9 +295,9 @@ model Refund {
   orderId          String   @db.ObjectId
   order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   paymentId        String?
-  amount           Int
+  amount           Int // in paise
   reason           String
-  status           String   @default("SUCCESS")
+  status           String   @default("SUCCESS") // SUCCESS, PENDING, FAILED
   providerRefundId String?
   createdAt        DateTime @default(now())
 
@@ -269,6 +314,180 @@ model OrderStatusHistory {
   createdAt DateTime    @default(now())
 
   @@index([orderId])
+}
+
+model StockReservation {
+  id        String         @id @default(auto()) @map("_id") @db.ObjectId
+  variantId String         @db.ObjectId
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  orderId   String?        @db.ObjectId
+  order     Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  quantity  Int
+  status    String         @default("ACTIVE") // ACTIVE, COMMITTED, EXPIRED, RELEASED
+  expiresAt DateTime
+  createdAt DateTime       @default(now())
+
+  @@index([variantId])
+  @@index([expiresAt])
+  @@index([status])
+}
+
+model InventoryMovement {
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  variantId     String         @db.ObjectId
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  change        Int // +5 or -2
+  previousStock Int
+  newStock      Int
+  reason        String
+  adminEmail    String?
+  orderId       String?
+  createdAt     DateTime       @default(now())
+
+  @@index([variantId])
+  @@index([createdAt])
+}
+
+model Cart {
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  token     String     @unique // Cookie token for guest or user
+  userId    String?    @db.ObjectId
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([userId])
+}
+
+model CartItem {
+  id        String         @id @default(auto()) @map("_id") @db.ObjectId
+  cartId    String         @db.ObjectId
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String         @db.ObjectId
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String         @db.ObjectId
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity  Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([cartId, variantId])
+}
+
+model Return {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  orderId        String       @db.ObjectId
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId         String?      @db.ObjectId
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status         ReturnStatus @default(REQUESTED)
+  reason         String
+  customerPhotos String[]
+  adminResponse  String?
+  refundAmount   Int?
+  items          ReturnItem[]
+  creditNote     CreditNote?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model ReturnItem {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  returnId    String    @db.ObjectId
+  return      Return    @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItemId String    @db.ObjectId
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  quantity    Int
+  reason      String?
+}
+
+model Invoice {
+  id                  String       @id @default(auto()) @map("_id") @db.ObjectId
+  invoiceNumber       String       @unique // e.g. SAW/2026-27/0001
+  financialYear       String // 2026-27
+  orderId             String       @db.ObjectId
+  order               Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sellerGstin         String
+  buyerGstin          String?
+  buyerBusinessName   String?
+  hsnSummary          String // JSON string of HSN line items
+  taxableAmount       Int // in paise
+  cgst                Int          @default(0)
+  sgst                Int          @default(0)
+  igst                Int          @default(0)
+  totalTax            Int
+  totalAmount         Int // in paise
+  amountInWords       String
+  isRajasthanCustomer Boolean      @default(true)
+  pdfUrl              String?
+  creditNotes         CreditNote[]
+  createdAt           DateTime     @default(now())
+
+  @@index([orderId])
+}
+
+model CreditNote {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  creditNoteNumber String   @unique // e.g. CN/2026-27/0001
+  invoiceId        String   @db.ObjectId
+  invoice          Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  returnId         String?  @unique @db.ObjectId
+  return           Return?  @relation(fields: [returnId], references: [id], onDelete: SetNull)
+  amount           Int // in paise
+  reason           String
+  createdAt        DateTime @default(now())
+
+  @@index([invoiceId])
+}
+
+model WebhookEvent {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  eventId   String   @unique
+  eventType String
+  payload   String
+  status    String   @default("PROCESSED")
+  createdAt DateTime @default(now())
+}
+
+model IdempotencyKey {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key       String   @unique
+  orderId   String?
+  response  String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model ProductQuestion {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId      String   @db.ObjectId
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  question       String
+  askedByEmail   String
+  askedByName    String?
+  answer         String?
+  answeredBy     String?
+  isPublic       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([productId])
+  @@index([isPublic])
+}
+
+model BackInStockSubscription {
+  id        String         @id @default(auto()) @map("_id") @db.ObjectId
+  variantId String         @db.ObjectId
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  email     String
+  notified  Boolean        @default(false)
+  createdAt DateTime       @default(now())
+
+  @@index([variantId])
+  @@index([email])
 }
 
 model Coupon {
@@ -309,12 +528,18 @@ model Review {
   userId     String   @db.ObjectId
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   rating     Int
+  title      String?
   comment    String
+  images     String[]
+  isVerified Boolean  @default(true)
   isApproved Boolean  @default(false)
+  helpfulCount Int    @default(0)
+  reportedCount Int   @default(0)
   createdAt  DateTime @default(now())
 
   @@index([productId])
   @@index([userId])
+  @@index([isApproved])
 }
 
 model WishlistItem {
@@ -351,8 +576,12 @@ model CustomOrderRequest {
   dimensions        String?
   description       String
   budget            String?
-  referenceImageUrl String?
+  referenceImageUrls String[]
+  deadline          DateTime?
   status            InquiryStatus @default(NEW)
+  quotedAmount      Int? // in paise
+  quoteNotes        String?
+  advancePaid       Boolean       @default(false)
   adminReplyNotes   String?
   createdAt         DateTime      @default(now())
 
@@ -407,16 +636,30 @@ model SiteSettings {
   standardShippingCharge Int      @default(25000)
   gstEnabled             Boolean  @default(true)
   gstRatePercent         Int      @default(12)
+  gstInclusive           Boolean  @default(true)
+  gstin                  String   @default("08AAAFS1234F1Z5")
+  studioState            String   @default("Rajasthan")
   codEnabled             Boolean  @default(true)
+  codMaxAmount           Int      @default(2500000)
+  codFee                 Int      @default(0)
+  returnWindowDays       Int      @default(7)
+  stockReservationMinutes Int     @default(15)
+  allowGuestCheckout     Boolean  @default(true)
+  requireAccountForCheckout Boolean @default(false)
+  verifiedReviewsOnly    Boolean  @default(true)
+  showSoldOutProducts    Boolean  @default(true)
   paymentModeDisplay     String   @default("Razorpay Secure (UPI, Cards, Netbanking)")
   announcementBarText    String?
+  announcementBarText2   String?
+  announcementBarText3   String?
   announcementBarActive  Boolean  @default(false)
+  floatingWhatsappEnabled Boolean @default(false)
   policyTerms            String?
   policyPrivacy          String?
   policyShipping         String?
+  policyReturns          String?
   updatedAt              DateTime @updatedAt
 }
-
 
 model PasswordResetOtp {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
@@ -429,7 +672,6 @@ model PasswordResetOtp {
 
   @@index([email])
 }
-
 
 model EmailVerificationOtp {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId

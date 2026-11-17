@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getPaymentProvider } from '@/lib/payments';
-import { sendOrderConfirmationEmail } from '@/lib/email';
-import { logActivityEvent } from '@/lib/events';
+import { markOrderPaid } from '@/lib/commerce/payment-completion';
+import { releaseStockReservation } from '@/lib/commerce/stock-reservation';
+import { PaymentStatus, OrderStatus } from '@prisma/client';
 
 export async function POST(req: Request) {
   try {
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
 
     if (!orderId || !providerOrderId || !paymentId || !signature) {
       return NextResponse.json(
-        { error: 'Missing payment verification parameters' },
+        { error: 'Missing payment verification parameters (orderId, providerOrderId, paymentId, signature)' },
         { status: 400 }
       );
     }
@@ -19,9 +20,7 @@ export async function POST(req: Request) {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
-        items: true,
         payments: true,
-        couponRedemptions: true,
       },
     });
 
@@ -29,7 +28,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    // Only online payment orders can be verified through gateway
     if (order.paymentMethod !== 'ONLINE') {
       return NextResponse.json(
         { error: 'Only online payment orders can be verified via payment gateway' },
@@ -38,26 +36,16 @@ export async function POST(req: Request) {
     }
 
     // Idempotency: if already paid, return success immediately
-    if (order.paymentStatus === 'PAID') {
+    if (order.paymentStatus === PaymentStatus.PAID) {
       return NextResponse.json({
         success: true,
         message: 'Payment already verified',
         orderNumber: order.orderNumber,
+        guestAccessToken: order.guestAccessToken,
       });
     }
 
-    // Reject verification if order is already cancelled or payment previously failed
-    if (
-      order.status === 'CANCELLED' ||
-      order.paymentStatus === 'CANCELLED' ||
-      order.paymentStatus === 'FAILED'
-    ) {
-      return NextResponse.json(
-        { error: 'Order has already been cancelled or payment failed. Cannot verify payment.' },
-        { status: 400 }
-      );
-    }
-
+    // Verify HMAC signature
     const provider = getPaymentProvider();
     const verification = await provider.verifyPayment({
       orderId: providerOrderId,
@@ -66,140 +54,54 @@ export async function POST(req: Request) {
     });
 
     if (!verification.isValid) {
-      // Signature failed: rollback stock and coupon ONLY if order is in CREATED status
-      // This prevents repeated failed verification attempts from artificially inflating stock
-      if (order.paymentStatus === 'CREATED') {
-        await prisma.$transaction(async (tx) => {
-          // Restore stock
-          for (const item of order.items) {
-            await tx.productVariant.update({
-              where: { id: item.variantId },
-              data: { stock: { increment: item.quantity } },
-            });
-          }
+      // Signature verification failed: release stock reservation safely
+      await releaseStockReservation(order.id);
 
-          // Restore coupon
-          for (const red of order.couponRedemptions) {
-            await tx.coupon.update({
-              where: { id: red.couponId },
-              data: { usageCount: { decrement: 1 } },
-            });
-          }
-          await tx.couponRedemption.deleteMany({
-            where: { orderId: order.id },
-          });
-
-          await tx.order.update({
-            where: { id: order.id },
-            data: {
-              paymentStatus: 'FAILED',
-              status: 'CANCELLED',
-            },
-          });
-
-          await tx.payment.updateMany({
-            where: { orderId: order.id },
-            data: {
-              status: 'FAILED',
-              failureReason: 'HMAC signature verification failed',
-              providerPaymentId: paymentId,
-            },
-          });
-
-          await tx.orderStatusHistory.create({
-            data: {
-              orderId: order.id,
-              status: 'CANCELLED',
-              note: 'Payment signature verification failed',
-              changedBy: 'GATEWAY',
-            },
-          });
+      await prisma.$transaction(async (tx) => {
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            paymentStatus: PaymentStatus.FAILED,
+            status: OrderStatus.CANCELLED,
+          },
         });
 
-        await logActivityEvent({
-          eventType: 'PAYMENT_FAILED',
-          userId: order.userId || undefined,
-          metadata: { orderNumber: order.orderNumber, reason: 'Signature mismatch' },
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            status: OrderStatus.CANCELLED,
+            note: `Payment verification failed: Invalid HMAC signature for ${paymentId}`,
+            changedBy: 'GATEWAY_VERIFY',
+          },
         });
-      }
+      });
 
       return NextResponse.json(
-        { error: 'Invalid payment signature. Payment could not be verified.' },
+        { error: 'Payment signature verification failed. Your reserved items have been restored.' },
         { status: 400 }
       );
     }
 
-    // Signature verified: update order and payment in transaction
-    await prisma.$transaction(async (tx) => {
-      await tx.order.update({
-        where: { id: order.id },
-        data: {
-          paymentStatus: 'PAID',
-          status: 'CONFIRMED',
-        },
-      });
-
-      await tx.payment.updateMany({
-        where: { orderId: order.id },
-        data: {
-          status: 'PAID',
-          providerPaymentId: paymentId,
-          method: verification.method || 'ONLINE',
-          fee: verification.fee || 0,
-        },
-      });
-
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId: order.id,
-          status: 'CONFIRMED',
-          note: `Payment verified successfully. Payment ID: ${paymentId}`,
-          changedBy: 'GATEWAY',
-        },
-      });
-    });
-
-    // Send confirmation email
-    let addressSnapshot: {
-      addressLine1: string;
-      city: string;
-      state: string;
-      postalCode: string;
-    } = { addressLine1: '', city: '', state: '', postalCode: '' };
-
-    try {
-      addressSnapshot = JSON.parse(order.shippingAddress);
-    } catch {
-      // Use fallback empty
-    }
-
-    await sendOrderConfirmationEmail({
-      orderNumber: order.orderNumber,
-      customerName: order.customerName,
-      customerEmail: order.customerEmail,
-      items: order.items.map((i) => ({
-        title: i.titleSnapshot,
-        size: i.sizeSnapshot,
-        frame: i.frameSnapshot,
-        quantity: i.quantity,
-        price: i.priceSnapshot,
-      })),
-      total: order.total,
-      paymentMethod: 'Online Payment (Razorpay)',
-      shippingAddress: addressSnapshot,
+    // Authoritative payment marking
+    const result = await markOrderPaid({
+      orderId: order.id,
+      providerPaymentId: paymentId,
+      providerOrderId,
+      amount: order.total,
+      source: 'VERIFY_API',
     });
 
     return NextResponse.json({
       success: true,
-      orderNumber: order.orderNumber,
+      orderNumber: result.orderNumber,
       orderId: order.id,
+      guestAccessToken: order.guestAccessToken,
     });
   } catch (error) {
     console.error('Payment verification error:', error);
     return NextResponse.json(
-      { error: 'An error occurred while verifying your payment' },
+      { error: error instanceof Error ? error.message : 'Technical error verifying payment signature' },
       { status: 500 }
     );
   }
 }
-

@@ -15,12 +15,16 @@ export async function GET(req: Request) {
   const search = searchParams.get('search') || '';
   const categoryId = searchParams.get('categoryId') || '';
   const status = searchParams.get('status') || '';
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
+  const rawPageSize = parseInt(searchParams.get('pageSize') || '24', 10);
+  const pageSize = Math.min(50, Math.max(1, rawPageSize));
 
   const where: Prisma.ProductWhereInput = {};
   if (search) {
     where.OR = [
       { title: { contains: search, mode: 'insensitive' } },
       { slug: { contains: search, mode: 'insensitive' } },
+      { variants: { some: { sku: { contains: search, mode: 'insensitive' } } } },
     ];
   }
   if (categoryId) {
@@ -30,17 +34,30 @@ export async function GET(req: Request) {
     where.status = status as ProductStatus;
   }
 
-  const products = await prisma.product.findMany({
-    where,
-    include: {
-      category: true,
-      variants: true,
-      images: { orderBy: { displayOrder: 'asc' } },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+  const [totalCount, products] = await Promise.all([
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where,
+      include: {
+        category: true,
+        variants: true,
+        images: { orderBy: { displayOrder: 'asc' } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
 
-  return NextResponse.json({ products });
+  return NextResponse.json({
+    products,
+    pagination: {
+      page,
+      pageSize,
+      totalCount,
+      totalPages: Math.ceil(totalCount / pageSize),
+    },
+  });
 }
 
 export async function POST(req: Request) {
@@ -72,7 +89,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Check for duplicate SKUs within the submitted variants list
+    // 2. Check for duplicate SKUs within submitted variants
     const submittedSkus = data.variants.map((v) => v.sku.trim());
     const seenSkus = new Set<string>();
     for (const sku of submittedSkus) {
@@ -85,7 +102,7 @@ export async function POST(req: Request) {
       seenSkus.add(sku.toLowerCase());
     }
 
-    // 3. Check for existing SKUs in the database
+    // 3. Check for existing SKUs in database
     const existingVariant = await prisma.productVariant.findFirst({
       where: {
         sku: { in: submittedSkus },
@@ -145,6 +162,11 @@ export async function POST(req: Request) {
             frame: v.frame,
             price: v.price,
             mrp: v.mrp || null,
+            costPrice: v.costPrice || null,
+            lowStockThreshold: v.lowStockThreshold ?? 2,
+            weight: v.weight || null,
+            hsnCode: v.hsnCode || '9701',
+            madeToOrderDays: v.madeToOrderDays || null,
             sku: v.sku.trim(),
             stock: v.stock,
             isDefault: v.isDefault,

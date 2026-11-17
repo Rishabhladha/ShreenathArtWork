@@ -5,7 +5,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
-import { ArrowLeft, Printer, Truck, DollarSign, Ban, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  Printer,
+  Truck,
+  DollarSign,
+  Ban,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  FileText,
+  ShieldCheck,
+} from 'lucide-react';
 
 interface OrderItemRecord {
   id: string;
@@ -78,7 +89,7 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || '');
   const [internalNotes, setInternalNotes] = useState(order.internalNotes || '');
   const [refundAmount, setRefundAmount] = useState(order.total);
-  const [refundReason, setRefundReason] = useState('Customer request');
+  const [refundReason, setRefundReason] = useState('Customer return or cancellation');
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -112,7 +123,7 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update order status');
 
-      setMessage('Fulfillment status updated.');
+      setMessage('Order fulfillment lifecycle status updated.');
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error updating status');
@@ -122,7 +133,7 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
   };
 
   const handleMarkCodPaid = async () => {
-    if (!confirm('Confirm marking this Cash on Delivery order as PAID?')) return;
+    if (!confirm('Confirm marking this COD order as Delivered and Paid?')) return;
     setLoading(true);
     setMessage(null);
     setError(null);
@@ -133,20 +144,23 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'mark_cod_paid' }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
 
-      setMessage('Order marked as paid on delivery.');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to mark COD paid');
+
+      setMessage('COD order marked as Paid and Delivered.');
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to update payment status.');
+      setError(err instanceof Error ? err.message : 'Error updating COD status');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRefund = async () => {
-    if (!confirm(`Confirm issuing refund of ${formatPrice(refundAmount)}?`)) return;
+  const handleIssueRefund = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirm(`Confirm issuing refund of ${formatPrice(refundAmount)} for this order?`)) return;
+
     setLoading(true);
     setMessage(null);
     setError(null);
@@ -161,13 +175,14 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
           reason: refundReason,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
 
-      setMessage('Simulated refund issued successfully.');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to execute refund');
+
+      setMessage(`Refund processed successfully. ID: ${data.refund?.refundId}`);
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to issue refund.');
+      setError(err instanceof Error ? err.message : 'Error processing refund');
     } finally {
       setLoading(false);
     }
@@ -177,46 +192,46 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
     setLoading(true);
     setMessage(null);
     setError(null);
+
     try {
       const res = await fetch(PATHS.api.admin.order(order.id), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'save_notes', internalNotes }),
       });
-      if (res.ok) {
-        setMessage('Internal notes saved.');
-      } else {
-        const data = await res.json();
-        setError(data.error || 'Failed to save notes.');
-      }
-    } catch {
-      setError('Technical error saving internal notes.');
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save notes');
+
+      setMessage('Internal notes saved.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error saving notes');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-8 max-w-5xl">
-      {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DACD] pb-4">
+    <div className="space-y-6 max-w-7xl">
+      {/* Top Bar with Printable Packing Slip Trigger */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#D9CDB8] pb-4 no-print">
         <div className="flex items-center gap-3">
           <Link
             href={PATHS.admin.orders}
-            className="p-1.5 text-[#8A8175] hover:text-[#262320] border border-[#E2DACD] rounded-sm"
+            className="p-1.5 rounded-xs border border-[#D9CDB8] hover:border-[#1A1613] text-[#5C554C] hover:text-[#1A1613] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-serif text-2xl font-bold text-[#262320]">
-                {order.orderNumber}
+              <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#1A1613]">
+                Order #{order.orderNumber}
               </h1>
-              <span className="text-xs px-2 py-0.5 rounded-sm font-semibold bg-[#EAE2D5] text-[#262320] border border-[#D1C6B4]">
+              <span className="text-[10px] px-2 py-0.5 rounded-xs font-mono font-semibold bg-[#EDE6DA] text-[#1A1613] border border-[#D9CDB8]">
                 {order.status}
               </span>
             </div>
-            <p className="text-xs text-[#5C554C] mt-0.5">
+            <p className="text-xs text-[#8A8175] mt-0.5">
               Placed on {new Date(order.createdAt).toLocaleString('en-IN')}
             </p>
           </div>
@@ -228,143 +243,154 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
             onClick={() => window.print()}
             className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5"
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print Packing Slip</span>
+            <Printer className="w-3.5 h-3.5 text-[#B58A3C]" />
+            <span>Print Workshop Packing Slip</span>
           </button>
         </div>
       </div>
 
       {message && (
-        <div className="p-3 bg-[#EAE2D5] border border-[#D1C6B4] rounded-sm text-xs text-[#2A5C38] flex items-center gap-2">
+        <div className="p-3 bg-[#4F6B57]/10 border border-[#4F6B57] rounded-xs text-xs text-[#4F6B57] flex items-center gap-2 no-print">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
+        <div className="p-3 bg-[#A63A2B]/10 border border-[#A63A2B] rounded-xs text-xs text-[#A63A2B] flex items-center gap-2 no-print">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
+      {/* Printable Workshop Packing Slip Header (Shown in Print) */}
+      <div className="hidden print:block p-6 border-b-2 border-black space-y-2">
+        <div className="flex justify-between items-start">
+          <div>
+            <h2 className="text-xl font-bold font-serif">SHREENATH ART WORK</h2>
+            <p className="text-xs">Nathdwara Haveli Studio, Opposite Temple Gate, Rajasthan 313301</p>
+            <p className="text-xs">Workshop Dispatch Packing Slip • Ph: 9079901405</p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm font-bold font-mono">ORDER #{order.orderNumber}</p>
+            <p className="text-xs">Date: {new Date(order.createdAt).toLocaleDateString('en-IN')}</p>
+            <p className="text-xs font-semibold">
+              Courier: {order.courierName || 'Pending'} | AWB: {order.trackingNumber || 'Pending'}
+            </p>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left (2 Cols): Items, Customer Address, Timeline */}
+        {/* Left Column (2 Cols): Items, Customer Address, Timeline */}
         <div className="lg:col-span-2 space-y-6">
           {/* Ordered Artworks */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
+          <div className="p-6 bg-white border border-[#D9CDB8] rounded-md space-y-4 shadow-2xs">
+            <h2 className="font-serif text-base font-semibold text-[#1A1613]">
               Ordered Paintings ({order.items.length})
             </h2>
 
-            <div className="divide-y divide-[#ECE5DA]">
+            <div className="divide-y divide-[#EDE6DA]">
               {order.items.map((i: OrderItemRecord) => (
                 <div key={i.id} className="py-3 flex justify-between items-start text-xs text-[#5C554C]">
                   <div>
-                    <p className="font-semibold text-sm text-[#262320]">{i.titleSnapshot}</p>
+                    <p className="font-semibold text-sm text-[#1A1613]">{i.titleSnapshot}</p>
                     <p className="mt-0.5">
                       Size: {i.sizeSnapshot} | Framing: {i.frameSnapshot}
                     </p>
-                    <p className="text-[11px] text-[#8A8175]">Unit price: {formatPrice(i.priceSnapshot)}</p>
+                    <p className="text-[11px] text-[#8A8175] font-mono">
+                      Unit price: {formatPrice(i.priceSnapshot)}
+                    </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-sm text-[#262320]">
+                    <p className="font-semibold text-sm text-[#1A1613] font-mono">
                       {formatPrice(i.subtotal)}
                     </p>
-                    <p className="text-[11px] text-[#8A8175]">Qty: {i.quantity}</p>
+                    <p className="text-[11px] text-[#8A8175] font-mono">Qty: {i.quantity}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-[#ECE5DA] pt-3 space-y-1.5 text-xs">
+            <div className="border-t border-[#EDE6DA] pt-3 space-y-1.5 text-xs">
               <div className="flex justify-between text-[#5C554C]">
                 <span>Artwork Subtotal</span>
-                <span>{formatPrice(order.subtotal)}</span>
+                <span className="font-mono">{formatPrice(order.subtotal)}</span>
               </div>
               {order.discount > 0 && (
-                <div className="flex justify-between text-[#2A5C38]">
+                <div className="flex justify-between text-[#4F6B57]">
                   <span>Discount</span>
-                  <span>- {formatPrice(order.discount)}</span>
+                  <span className="font-mono">- {formatPrice(order.discount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-[#5C554C]">
-                <span>Insured Wooden Crate Shipping</span>
-                <span>{order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}</span>
+                <span>Insured Wooden Crate Transit</span>
+                <span className="font-mono">
+                  {order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}
+                </span>
               </div>
-              <div className="border-t border-[#ECE5DA] pt-2 flex justify-between font-bold text-sm text-[#262320]">
+              <div className="border-t border-[#1A1613] pt-2 flex justify-between font-bold text-sm text-[#1A1613]">
                 <span>Total Amount</span>
-                <span>{formatPrice(order.total)}</span>
+                <span className="font-serif text-[#B58A3C]">{formatPrice(order.total)}</span>
               </div>
             </div>
           </div>
 
-          {/* Delivery & Customer Info */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-3 text-xs text-[#5C554C]">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
-              Customer & Delivery Address
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div>
-                <p className="font-semibold text-[#262320]">Customer Contact</p>
-                <p className="mt-1">{order.customerName}</p>
-                <p>Phone: {order.customerPhone}</p>
-                <p>Email: {order.customerEmail}</p>
-              </div>
-              <div>
-                <p className="font-semibold text-[#262320]">Shipment Destination</p>
-                <p className="mt-1">{addressData.addressLine1}</p>
-                {addressData.addressLine2 && <p>{addressData.addressLine2}</p>}
-                {addressData.landmark && <p>Landmark: {addressData.landmark}</p>}
-                <p>
-                  {addressData.city}, {addressData.state} - {addressData.postalCode}
-                </p>
-              </div>
+          {/* Customer Shipping Address & Order Notes */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-2 text-xs shadow-2xs">
+              <h3 className="font-serif font-semibold text-sm text-[#1A1613]">Collector Shipping Destination</h3>
+              <p className="font-medium text-[#1A1613]">
+                {addressData.customerName || order.customerName}
+              </p>
+              <p className="text-[#5C554C] leading-relaxed">
+                {addressData.addressLine1}
+                {addressData.addressLine2 ? `, ${addressData.addressLine2}` : ''}
+                {addressData.landmark ? `, Near ${addressData.landmark}` : ''}
+                <br />
+                {addressData.city}, {addressData.state} - {addressData.postalCode}
+              </p>
+              <p className="text-[#8A8175] font-mono pt-1">
+                Ph: +91 {addressData.customerPhone || order.customerPhone}
+              </p>
+              <p className="text-[#8A8175]">{order.customerEmail}</p>
             </div>
-            {order.orderNotes && (
-              <div className="pt-2 border-t border-[#ECE5DA]">
-                <p className="font-semibold text-[#262320]">Collector Delivery Notes:</p>
-                <p className="mt-0.5">{order.orderNotes}</p>
-              </div>
-            )}
+
+            <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-2 text-xs shadow-2xs">
+              <h3 className="font-serif font-semibold text-sm text-[#1A1613]">Collector Delivery Notes</h3>
+              <p className="text-[#5C554C] italic leading-relaxed">
+                {order.orderNotes || 'No special packaging notes left by collector.'}
+              </p>
+            </div>
           </div>
 
-          {/* Status Timeline History */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-3">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
-              Fulfillment Audit History
-            </h2>
-            <div className="space-y-2 text-xs">
-              {order.statusHistory.map((h: StatusHistoryRecord) => (
-                <div
-                  key={h.id}
-                  className="p-2.5 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm flex items-start justify-between"
-                >
+          {/* Audit History Timeline */}
+          <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-3 shadow-2xs no-print">
+            <h3 className="font-serif font-semibold text-sm text-[#1A1613]">
+              Audit Trail & Status History
+            </h3>
+            <div className="space-y-2.5 text-xs">
+              {order.statusHistory.map((h) => (
+                <div key={h.id} className="flex items-start gap-3 border-l-2 border-[#B58A3C] pl-3 py-1">
                   <div>
-                    <span className="font-semibold text-[#262320]">{h.status}: </span>
-                    <span className="text-[#5C554C]">{h.note}</span>
-                    <span className="text-[10px] text-[#8A8175] block mt-0.5">By: {h.changedBy}</span>
+                    <span className="font-semibold text-[#1A1613] font-mono">{h.status}</span>
+                    <p className="text-[#5C554C] text-[11px]">{h.note}</p>
+                    <span className="text-[10px] text-[#8A8175]">
+                      {new Date(h.createdAt).toLocaleString('en-IN')} by {h.changedBy}
+                    </span>
                   </div>
-                  <span className="text-[10px] text-[#8A8175] shrink-0">
-                    {new Date(h.createdAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Right Sidebar: Status Actions, Refund, Notes */}
-        <div className="space-y-6">
-          {/* Update Status & Courier Form */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
-              Update Status & Courier
+        {/* Right Column: Actions (Status Update, COD Paid, Refunds, Notes) */}
+        <div className="space-y-6 no-print">
+          {/* Status Update Form */}
+          <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-4 shadow-2xs">
+            <h2 className="font-serif text-base font-semibold text-[#1A1613]">
+              Fulfillment Lifecycle
             </h2>
 
             <form onSubmit={handleUpdateStatus} className="space-y-3 text-xs">
@@ -373,15 +399,18 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                  className="w-full px-2.5 py-1.5 bg-[#FBF8F3] border border-[#D9CDB8] rounded-xs text-[#1A1613] focus-ring"
                 >
-                  <option value="PLACED">Placed</option>
-                  <option value="CONFIRMED">Confirmed & In Workshop</option>
-                  <option value="PACKED">Packed in Wooden Crate</option>
-                  <option value="SHIPPED">Dispatched with Courier</option>
-                  <option value="DELIVERED">Delivered to Customer</option>
-                  <option value="CANCELLED">Cancelled (Restocks Paintings)</option>
-                  <option value="RETURNED">Returned</option>
+                  <option value="CONFIRMED">CONFIRMED (In Workshop Queue)</option>
+                  <option value="PROCESSING">PROCESSING (Framing & Varnishing)</option>
+                  <option value="PACKED">PACKED (In Wooden Crate)</option>
+                  <option value="SHIPPED">SHIPPED (Handed to Courier)</option>
+                  <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY (With Local Courier)</option>
+                  <option value="DELIVERED">DELIVERED (Delivered to Collector)</option>
+                  <option value="CANCELLED">CANCELLED (Restocks Artwork)</option>
+                  <option value="RETURN_REQUESTED">RETURN_REQUESTED</option>
+                  <option value="RETURNED">RETURNED</option>
+                  <option value="REFUNDED">REFUNDED</option>
                 </select>
               </div>
 
@@ -392,18 +421,18 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                   value={courierName}
                   onChange={(e) => setCourierName(e.target.value)}
                   placeholder="e.g. Blue Dart, Delhivery, DTDC"
-                  className="w-full px-2.5 py-1.5 bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                  className="w-full px-2.5 py-1.5 bg-[#FBF8F3] border border-[#D9CDB8] rounded-xs text-[#1A1613] focus-ring"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[#5C554C]">Courier Tracking Waybill #</label>
+                <label className="block text-[#5C554C]">Courier Tracking Waybill # (AWB)</label>
                 <input
                   type="text"
                   value={trackingNumber}
                   onChange={(e) => setTrackingNumber(e.target.value)}
                   placeholder="e.g. BLUEDART-8921820"
-                  className="w-full px-2.5 py-1.5 bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320] font-mono"
+                  className="w-full px-2.5 py-1.5 bg-[#FBF8F3] border border-[#D9CDB8] rounded-xs text-[#1A1613] font-mono focus-ring"
                 />
               </div>
 
@@ -420,8 +449,8 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
 
           {/* COD Mark as Paid Button */}
           {order.paymentMethod === 'COD' && order.paymentStatus !== 'PAID' && (
-            <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-3 text-xs">
-              <h2 className="font-serif text-base font-semibold text-[#262320]">
+            <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-3 text-xs shadow-2xs">
+              <h2 className="font-serif text-base font-semibold text-[#1A1613]">
                 Cash on Delivery Action
               </h2>
               <p className="text-[#5C554C]">
@@ -431,59 +460,76 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                 type="button"
                 onClick={handleMarkCodPaid}
                 disabled={loading}
-                className="w-full btn-primary text-xs py-2.5 bg-[#2A5C38] hover:bg-[#20472B] border-[#2A5C38]"
+                className="w-full btn-primary text-xs py-2.5 bg-[#4F6B57] hover:bg-[#3D5544] text-white"
               >
                 Mark COD as Paid ({formatPrice(order.total)})
               </button>
             </div>
           )}
 
-          {/* Refund Control */}
-          {order.paymentStatus === 'PAID' && (
-            <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-3 text-xs">
-              <h2 className="font-serif text-base font-semibold text-[#262320]">
+          {/* Issue Refund Form */}
+          {(order.paymentStatus === 'PAID' || order.paymentStatus === 'PARTIALLY_REFUNDED') && (
+            <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-3 text-xs shadow-2xs">
+              <h2 className="font-serif text-base font-semibold text-[#1A1613]">
                 Issue Refund
               </h2>
-              <p className="text-[#5C554C]">
-                Issue simulated refund for damaged transit or cancellation:
-              </p>
-              <div className="space-y-2">
-                <input
-                  type="number"
-                  value={Math.round(refundAmount / 100)}
-                  onChange={(e) => setRefundAmount(parseInt(e.target.value || '0', 10) * 100)}
-                  className="w-full px-2.5 py-1.5 bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
-                />
+              <form onSubmit={handleIssueRefund} className="space-y-3">
+                <div className="space-y-1">
+                  <label className="block text-[#5C554C]">Refund Amount (paise)</label>
+                  <input
+                    type="number"
+                    max={order.total}
+                    value={refundAmount}
+                    onChange={(e) => setRefundAmount(parseInt(e.target.value || '0', 10))}
+                    className="w-full px-2.5 py-1.5 bg-[#FBF8F3] border border-[#D9CDB8] rounded-xs text-[#1A1613] font-mono"
+                  />
+                  <span className="text-[10px] text-[#8A8175] block">
+                    Equivalent to {formatPrice(refundAmount)}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[#5C554C]">Refund Reason</label>
+                  <input
+                    type="text"
+                    value={refundReason}
+                    onChange={(e) => setRefundReason(e.target.value)}
+                    className="w-full px-2.5 py-1.5 bg-[#FBF8F3] border border-[#D9CDB8] rounded-xs text-[#1A1613]"
+                  />
+                </div>
+
                 <button
-                  type="button"
-                  onClick={handleRefund}
+                  type="submit"
                   disabled={loading}
-                  className="w-full btn-secondary text-xs py-2 text-[#8C2B2B] border-[#D9B5B5] hover:bg-[#FAF0F0]"
+                  className="w-full btn-secondary text-xs py-2 text-[#A63A2B] hover:bg-rose-50 flex items-center justify-center gap-1.5"
                 >
-                  Process Refund
+                  <DollarSign className="w-3.5 h-3.5" />
+                  <span>Execute Refund</span>
                 </button>
-              </div>
+              </form>
             </div>
           )}
 
-          {/* Internal Notes */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-3 text-xs">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
-              Workshop Notes (Private)
+          {/* Internal Workshop Notes */}
+          <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-3 text-xs shadow-2xs">
+            <h2 className="font-serif text-base font-semibold text-[#1A1613]">
+              Internal Curator Notes
             </h2>
             <textarea
               rows={3}
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
-              placeholder="Internal notes regarding framing finish or dispatch..."
-              className="w-full px-2.5 py-1.5 bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+              placeholder="e.g. Teak wood seasoned 3 years, artist signature verified..."
+              className="w-full px-2.5 py-1.5 bg-[#FBF8F3] border border-[#D9CDB8] rounded-xs text-[#1A1613] focus-ring"
             />
             <button
               type="button"
               onClick={handleSaveNotes}
-              className="btn-secondary text-xs py-1.5 px-3"
+              disabled={loading}
+              className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5"
             >
-              Save Notes
+              <Save className="w-3.5 h-3.5" />
+              <span>Save Internal Notes</span>
             </button>
           </div>
         </div>
@@ -491,4 +537,3 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
     </div>
   );
 }
-

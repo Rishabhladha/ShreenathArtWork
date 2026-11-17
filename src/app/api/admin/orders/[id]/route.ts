@@ -3,6 +3,8 @@ import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
 import { logAuditAction } from '@/lib/audit';
+import { transitionOrderStatus } from '@/lib/commerce/order-state-machine';
+import { OrderStatus } from '@prisma/client';
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -16,7 +18,7 @@ export async function PUT(req: Request, { params }: RouteProps) {
 
   const { id } = await params;
   const body = await req.json();
-  const { action, status, courierName, trackingNumber, internalNotes, refundAmount, reason } = body;
+  const { action, status, courierName, trackingNumber, trackingUrl, delayNote, internalNotes, refundAmount, reason } = body;
 
   try {
     const order = await prisma.order.findUnique({
@@ -28,40 +30,19 @@ export async function PUT(req: Request, { params }: RouteProps) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    // Action: Update Order Status
+    // Action: Update Order Status via State Machine
     if (action === 'update_status' && status) {
-      const updated = await prisma.$transaction(async (tx) => {
-        // If order was cancelled, restock variants
-        if (status === 'CANCELLED' && order.status !== 'CANCELLED') {
-          for (const item of order.items) {
-            await tx.productVariant.update({
-              where: { id: item.variantId },
-              data: { stock: { increment: item.quantity } },
-            });
-          }
-        }
-
-        const o = await tx.order.update({
-          where: { id },
-          data: {
-            status,
-            courierName: courierName !== undefined ? courierName : order.courierName,
-            trackingNumber: trackingNumber !== undefined ? trackingNumber : order.trackingNumber,
-          },
-        });
-
-        await tx.orderStatusHistory.create({
-          data: {
-            orderId: id,
-            status,
-            note: `Status updated by ${session.user.name || session.user.email}${
-              trackingNumber ? ` (Tracking: ${trackingNumber})` : ''
-            }`,
-            changedBy: session.user.email || 'ADMIN',
-          },
-        });
-
-        return o;
+      const updated = await transitionOrderStatus({
+        orderId: id,
+        targetStatus: status as OrderStatus,
+        changedBy: session.user.name || session.user.email || 'Admin',
+        note: `Status updated by ${session.user.name || session.user.email}${
+          trackingNumber ? ` (Tracking: ${trackingNumber})` : ''
+        }`,
+        courierName: courierName !== undefined ? courierName : order.courierName || undefined,
+        trackingNumber: trackingNumber !== undefined ? trackingNumber : order.trackingNumber || undefined,
+        trackingUrl: trackingUrl !== undefined ? trackingUrl : order.trackingUrl || undefined,
+        delayNote: delayNote !== undefined ? delayNote : order.delayNote || undefined,
       });
 
       await logAuditAction({
@@ -227,7 +208,9 @@ export async function PUT(req: Request, { params }: RouteProps) {
     return NextResponse.json({ error: 'Unrecognized action' }, { status: 400 });
   } catch (error) {
     console.error('Order admin update error:', error);
-    return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to update order' },
+      { status: 500 }
+    );
   }
 }
-

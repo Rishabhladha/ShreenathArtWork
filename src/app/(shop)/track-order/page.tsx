@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { formatPrice } from '@/lib/money';
@@ -67,12 +68,19 @@ function parseAddress(raw: string): string {
   }
 }
 
+type OrderWithDetails = Prisma.OrderGetPayload<{
+  include: {
+    items: true;
+    statusHistory: true;
+  };
+}>;
+
 export default async function TrackOrderPage({ searchParams }: TrackOrderProps) {
   const { orderNumber, contact } = await searchParams;
   const session = await getServerAuthSession();
 
-  let userOrders: Array<any> = [];
-  let activeOrder: any = null;
+  let userOrders: OrderWithDetails[] = [];
+  let activeOrder: OrderWithDetails | null = null;
   let errorMsg: string | null = null;
   const isUserLoggedIn = Boolean(session?.user);
 
@@ -392,7 +400,7 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderProps) 
                 Artworks in this Shipment ({activeOrder.items?.length || 0})
               </h3>
               <div className="space-y-2.5">
-                {activeOrder.items?.map((item: any) => (
+                {activeOrder.items?.map((item) => (
                   <div
                     key={item.id}
                     className="p-3 bg-[#FAF7EE] border border-[#DEC99C] rounded-xs flex items-center justify-between text-xs gap-3"
@@ -428,7 +436,7 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderProps) 
               <div className="border-t border-[#DEC99C]/60 pt-4 space-y-2">
                 <h4 className="text-xs font-semibold text-[#231C10]">Shipment Updates & Log</h4>
                 <div className="space-y-1.5 text-xs">
-                  {activeOrder.statusHistory.map((h: any) => (
+                  {activeOrder.statusHistory.map((h) => (
                     <div
                       key={h.id}
                       className="flex items-start justify-between text-[#4A3E2D] pb-1 border-b border-[#DEC99C]/40 last:border-b-0"
@@ -495,7 +503,7 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderProps) 
                           })}
                         </p>
                         <p className="text-xs text-[#231C10] font-medium truncate">
-                          {ord.items?.map((i: any) => i.titleSnapshot).join(', ')}
+                          {ord.items?.map((i) => i.titleSnapshot).join(', ')}
                         </p>
                       </div>
 

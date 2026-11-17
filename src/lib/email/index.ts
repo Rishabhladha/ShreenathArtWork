@@ -1,14 +1,17 @@
 import nodemailer from 'nodemailer';
 import { formatPrice } from '@/lib/money';
 
-// Gmail SMTP configuration provided by store owner
-const SMTP_USER = process.env.SMTP_USER || 'ribush.tech@gmail.com';
-const SMTP_PASS = (process.env.SMTP_PASS || 'sdyw dmca nobx zndu').replace(/\s+/g, '');
-const FROM_ADDRESS = process.env.SMTP_FROM || `"SHREENATH ART WORK" <${SMTP_USER}>`;
+// Gmail SMTP configuration provided via environment variables
+const SMTP_USER = process.env.SMTP_USER || '';
+const SMTP_PASS = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+const FROM_ADDRESS = process.env.SMTP_FROM || `"SHREENATH ART WORK" <${SMTP_USER || 'orders@shreenathartwork.com'}>`;
 
 let transporter: nodemailer.Transporter | null = null;
 
-function getTransporter(): nodemailer.Transporter {
+function getTransporter(): nodemailer.Transporter | null {
+  if (!SMTP_USER || !SMTP_PASS) {
+    return null;
+  }
   if (!transporter) {
     transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -124,6 +127,10 @@ SHREENATH ART WORK, Nathdwara
 
   try {
     const mailer = getTransporter();
+    if (!mailer) {
+      console.log(`[SMTP unconfigured] Order confirmation email logged for ${params.customerEmail} (Order ${params.orderNumber})`);
+      return;
+    }
     await mailer.sendMail({
       from: FROM_ADDRESS,
       to: params.customerEmail,
@@ -198,6 +205,10 @@ SHREENATH ART WORK, Nathdwara
 
   try {
     const mailer = getTransporter();
+    if (!mailer) {
+      console.log(`[SMTP unconfigured] Password reset OTP logged for ${params.email}: ${params.otp}`);
+      return;
+    }
     await mailer.sendMail({
       from: FROM_ADDRESS,
       to: params.email,
@@ -275,6 +286,10 @@ Phone / WhatsApp: +91 9079901405
 
   try {
     const mailer = getTransporter();
+    if (!mailer) {
+      console.log(`[SMTP unconfigured] Email verification OTP logged for ${params.email}: ${params.otp}`);
+      return;
+    }
     await mailer.sendMail({
       from: FROM_ADDRESS,
       to: params.email,

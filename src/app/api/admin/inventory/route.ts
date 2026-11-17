@@ -26,9 +26,28 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Variant not found' }, { status: 404 });
     }
 
-    const updated = await prisma.productVariant.update({
-      where: { id: variantId },
-      data: { stock: parseInt(newStock, 10) },
+    const nextStock = parseInt(newStock, 10);
+    const diff = nextStock - previous.stock;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const v = await tx.productVariant.update({
+        where: { id: variantId },
+        data: { stock: nextStock },
+      });
+
+      // Record in InventoryMovement audit table
+      await tx.inventoryMovement.create({
+        data: {
+          variantId,
+          change: diff,
+          previousStock: previous.stock,
+          newStock: nextStock,
+          reason: `MANUAL_ADJUSTMENT: ${reason || 'Workshop stock count adjustment'}`,
+          adminEmail: session.user.email || 'admin',
+        },
+      });
+
+      return v;
     });
 
     await logAuditAction({
@@ -42,6 +61,7 @@ export async function POST(req: Request) {
         sku: previous.sku,
         previousStock: previous.stock,
         newStock: updated.stock,
+        diff,
         reason: reason || 'Manual workshop count adjustment',
       },
     });
@@ -52,4 +72,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Failed to adjust stock' }, { status: 500 });
   }
 }
-

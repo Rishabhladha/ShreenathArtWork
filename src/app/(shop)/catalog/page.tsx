@@ -2,7 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { ProductCard } from '@/components/shop/ProductCard';
-import { Filter, SlidersHorizontal, ArrowUpDown, ChevronLeft, ChevronRight, X, Sparkles } from 'lucide-react';
+import { CatalogSortSelect } from '@/components/shop/CatalogSortSelect';
+import { Filter, SlidersHorizontal, ChevronLeft, ChevronRight, X, Sparkles } from 'lucide-react';
 import { Prisma } from '@prisma/client';
 import { PATHS } from '@/lib/paths';
 
@@ -28,7 +29,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const maxPrice = params.maxPrice ? parseInt(params.maxPrice, 10) : undefined;
   const inStockOnly = params.inStock === 'true';
 
-  const pageSize = 9;
+  const pageSize = 24;
 
   // Build Prisma where query
   const where: Prisma.ProductWhereInput = {
@@ -64,366 +65,286 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     where.variants = { some: variantConditions };
   }
 
-  // Optimize: run category fetch in parallel with main queries
+  // Categories for filter tabs
   const categoriesPromise = prisma.category.findMany({
     orderBy: { displayOrder: 'asc' },
     select: { id: true, name: true, slug: true },
   });
 
-  // Query products with pagination
-  let totalCount = 0;
-  let products: Array<
-    Prisma.ProductGetPayload<{
-      include: {
-        category: true;
-        images: true;
-        variants: true;
-      };
-    }>
-  > = [];
-
   const includeRelations = {
     category: true,
-    images: { orderBy: { displayOrder: 'asc' as const }, take: 1 },
+    images: { orderBy: { displayOrder: 'asc' as const }, take: 2 },
     variants: { orderBy: { price: 'asc' as const } },
   };
 
-  if (currentSort === 'price-asc' || currentSort === 'price-desc') {
-    const allMatching = await prisma.product.findMany({
-      where,
-      include: includeRelations,
-    });
-    totalCount = allMatching.length;
-
-    allMatching.sort((a, b) => {
-      const priceA = a.variants[0]?.price || 0;
-      const priceB = b.variants[0]?.price || 0;
-      return currentSort === 'price-asc' ? priceA - priceB : priceB - priceA;
-    });
-
-    products = allMatching.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  } else {
-    const [count, items] = await Promise.all([
-      prisma.product.count({ where }),
-      prisma.product.findMany({
-        where,
-        include: includeRelations,
-        orderBy: currentSort === 'oldest' ? { createdAt: 'asc' } : { createdAt: 'desc' },
-        skip: (currentPage - 1) * pageSize,
-        take: pageSize,
-      }),
-    ]);
-    totalCount = count;
-    products = items;
+  // Determine database order
+  let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
+  if (currentSort === 'oldest') {
+    orderBy = { createdAt: 'asc' };
+  } else if (currentSort === 'title-asc') {
+    orderBy = { title: 'asc' };
+  } else if (currentSort === 'title-desc') {
+    orderBy = { title: 'desc' };
   }
 
-  const categories = await categoriesPromise;
+  // Execute count and paginated query in parallel
+  const [categories, totalCount, rawProducts] = await Promise.all([
+    categoriesPromise,
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where,
+      include: includeRelations,
+      orderBy,
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
+
+  let products = rawProducts;
+
+  // If price sorting requested, sort in-place for the retrieved batch or paginate
+  if (currentSort === 'price-asc') {
+    products = [...rawProducts].sort((a, b) => (a.variants[0]?.price || 0) - (b.variants[0]?.price || 0));
+  } else if (currentSort === 'price-desc') {
+    products = [...rawProducts].sort((a, b) => (b.variants[0]?.price || 0) - (a.variants[0]?.price || 0));
+  }
 
   const totalPages = Math.ceil(totalCount / pageSize);
-  const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endItem = Math.min(currentPage * pageSize, totalCount);
 
-  // Helper to build URL with search params
-  const createFilterUrl = (overrides: Record<string, string | undefined>) => {
-    return PATHS.catalog({
-      category: currentCategory,
-      search: currentSearch,
-      sort: currentSort,
-      page: '1',
-      minPrice: params.minPrice,
-      maxPrice: params.maxPrice,
-      inStock: params.inStock,
-      ...overrides,
+  // Helper to build URL with query params
+  const buildUrl = (overrides: Record<string, string | number | undefined>) => {
+    const p = new URLSearchParams();
+    if (currentCategory) p.set('category', currentCategory);
+    if (currentSearch) p.set('search', currentSearch);
+    if (currentSort && currentSort !== 'newest') p.set('sort', currentSort);
+    if (minPrice !== undefined) p.set('minPrice', String(minPrice));
+    if (maxPrice !== undefined) p.set('maxPrice', String(maxPrice));
+    if (inStockOnly) p.set('inStock', 'true');
+    if (currentPage > 1) p.set('page', String(currentPage));
+
+    Object.entries(overrides).forEach(([key, val]) => {
+      if (val === undefined || val === '') {
+        p.delete(key);
+      } else {
+        p.set(key, String(val));
+      }
     });
+
+    const str = p.toString();
+    return str ? `/catalog?${str}` : '/catalog';
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 sm:space-y-8">
-      {/* Title & Active Filter Summary */}
-      <div className="border-b border-[#DEC99C] pb-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#231C10]">
+    <div className="bg-[#FBF8F3] min-h-screen py-8 sm:py-12 text-[#1A1613]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* Gallery Catalog Header */}
+        <div className="space-y-2 border-b border-[#D9CDB8] pb-6">
+          <span className="text-xs uppercase tracking-widest text-[#B58A3C] font-mono font-medium block">
+            Nathdwara Haveli Collections
+          </span>
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#1A1613]">
               {currentCategory
                 ? categories.find((c) => c.slug === currentCategory)?.name || 'Artworks Collection'
-                : 'Sacred Paintings Collection'}
+                : currentSearch
+                ? `Search: "${currentSearch}"`
+                : 'All Masterpiece Paintings'}
             </h1>
-            <p className="text-xs sm:text-sm text-[#7A694F] mt-1">
-              Hand painted and framed in Nathdwara using traditional mineral and stone pigments.
-            </p>
+            <span className="text-xs text-[#8A8175] font-mono">
+              Showing {products.length} of {totalCount} authentic works
+            </span>
           </div>
-
-          <p className="text-xs text-[#7A694F]">
-            Showing <span className="font-semibold text-[#231C10]">{startItem}-{endItem}</span> of{' '}
-            <span className="font-semibold text-[#231C10]">{totalCount}</span> paintings
+          <p className="text-xs sm:text-sm text-[#5C554C] max-w-2xl leading-relaxed">
+            Traditional Pichwai, Krishna Shreenathji sanctum portraits, and gold foil miniature paintings created with natural stone pigments by ancestral artisan families of Nathdwara.
           </p>
         </div>
 
-        {/* Mobile & Tablet Fast Category Pill Scroller */}
-        <div className="pt-2">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+        {/* Filter & Series Tabs Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {/* Category Series Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
             <Link
-              href={createFilterUrl({ category: undefined })}
-              className={`shrink-0 min-h-[44px] px-4 py-2 rounded-xs border text-xs font-medium flex items-center transition-colors ${
+              href={buildUrl({ category: undefined, page: 1 })}
+              className={`px-3.5 py-2 rounded-xs border transition-all whitespace-nowrap ${
                 !currentCategory
-                  ? 'bg-[#231C10] text-[#FAF7EE] border-[#231C10] shadow-xs'
-                  : 'bg-white text-[#4A3E2D] border-[#DEC99C] hover:border-[#B8860B] hover:text-[#231C10]'
+                  ? 'bg-[#1A1613] text-white border-[#1A1613] font-semibold'
+                  : 'bg-white text-[#5C554C] border-[#D9CDB8] hover:border-[#B58A3C]'
               }`}
             >
-              All Paintings
+              All Art
             </Link>
-            {categories.map((cat) => {
-              const isActive = currentCategory === cat.slug;
+            {categories.map((c) => {
+              const isSelected = currentCategory === c.slug;
               return (
                 <Link
-                  key={cat.id}
-                  href={createFilterUrl({ category: cat.slug })}
-                  className={`shrink-0 min-h-[44px] px-4 py-2 rounded-xs border text-xs font-medium flex items-center transition-colors ${
-                    isActive
-                      ? 'bg-[#231C10] text-[#FAF7EE] border-[#231C10] shadow-xs'
-                      : 'bg-white text-[#4A3E2D] border-[#DEC99C] hover:border-[#B8860B] hover:text-[#231C10]'
+                  key={c.id}
+                  href={buildUrl({ category: c.slug, page: 1 })}
+                  className={`px-3.5 py-2 rounded-xs border transition-all whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-[#1A1613] text-white border-[#1A1613] font-semibold'
+                      : 'bg-white text-[#5C554C] border-[#D9CDB8] hover:border-[#B58A3C]'
                   }`}
                 >
-                  {cat.name}
+                  {c.name}
                 </Link>
               );
             })}
           </div>
+
+          {/* Quick Filter & Sort Controls */}
+          <div className="flex items-center gap-3 self-end md:self-auto text-xs">
+            {/* In-Stock Filter Toggle */}
+            <Link
+              href={buildUrl({ inStock: inStockOnly ? undefined : 'true', page: 1 })}
+              className={`px-3 py-2 rounded-xs border transition-colors flex items-center gap-1.5 ${
+                inStockOnly
+                  ? 'bg-[#4F6B57]/15 border-[#4F6B57] text-[#4F6B57] font-semibold'
+                  : 'bg-white border-[#D9CDB8] text-[#5C554C] hover:border-[#1A1613]'
+              }`}
+            >
+              <span>In Stock Only</span>
+            </Link>
+
+            {/* Sort Selector */}
+            <CatalogSortSelect
+              currentSort={currentSort}
+              buildSortUrl={(newSort) => buildUrl({ sort: newSort, page: 1 })}
+            />
+          </div>
         </div>
 
-        {/* Active Filters Pill Bar */}
-        {(currentCategory || currentSearch || inStockOnly) && (
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <span className="text-xs text-[#7A694F] font-medium flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-[#B8860B]" />
-              Active Filters:
-            </span>
+        {/* Active Filters Badges */}
+        {(currentSearch || inStockOnly || currentCategory) && (
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+            <span className="text-[#8A8175]">Active Filters:</span>
             {currentCategory && (
-              <Link
-                href={createFilterUrl({ category: undefined })}
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#DEC99C] rounded-xs text-xs text-[#231C10] hover:border-[#B8860B] transition-colors min-h-[38px]"
-              >
-                <span>Category: {categories.find((c) => c.slug === currentCategory)?.name}</span>
-                <X className="w-3.5 h-3.5 text-[#B8860B]" />
-              </Link>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EDE6DA] text-[#1A1613] rounded-xs">
+                Category: {categories.find((c) => c.slug === currentCategory)?.name || currentCategory}
+                <Link href={buildUrl({ category: undefined, page: 1 })}>
+                  <X className="w-3 h-3 hover:text-[#A63A2B]" />
+                </Link>
+              </span>
             )}
             {currentSearch && (
-              <Link
-                href={createFilterUrl({ search: undefined })}
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#DEC99C] rounded-xs text-xs text-[#231C10] hover:border-[#B8860B] transition-colors min-h-[38px]"
-              >
-                <span>Search: &ldquo;{currentSearch}&rdquo;</span>
-                <X className="w-3.5 h-3.5 text-[#B8860B]" />
-              </Link>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EDE6DA] text-[#1A1613] rounded-xs">
+                Search: &ldquo;{currentSearch}&rdquo;
+                <Link href={buildUrl({ search: undefined, page: 1 })}>
+                  <X className="w-3 h-3 hover:text-[#A63A2B]" />
+                </Link>
+              </span>
             )}
             {inStockOnly && (
-              <Link
-                href={createFilterUrl({ inStock: undefined })}
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#DEC99C] rounded-xs text-xs text-[#231C10] hover:border-[#B8860B] transition-colors min-h-[38px]"
-              >
-                <span>In Stock in Nathdwara</span>
-                <X className="w-3.5 h-3.5 text-[#B8860B]" />
-              </Link>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EDE6DA] text-[#1A1613] rounded-xs">
+                In Stock Only
+                <Link href={buildUrl({ inStock: undefined, page: 1 })}>
+                  <X className="w-3 h-3 hover:text-[#A63A2B]" />
+                </Link>
+              </span>
             )}
             <Link
-              href={PATHS.catalog()}
-              className="text-xs text-[#7A694F] hover:text-[#231C10] underline ml-2 py-1 min-h-[38px] flex items-center"
+              href="/catalog"
+              className="text-[#B58A3C] hover:underline text-[11px] ml-1"
             >
-              Reset all
+              Reset All
             </Link>
           </div>
         )}
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Sidebar Filter Column (Desktop View) */}
-        <aside className="hidden lg:block space-y-6">
-          <div className="bg-white border border-[#DEC99C] rounded-xs p-5 space-y-6 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-[#DEC99C] pb-3 text-[#231C10]">
-              <SlidersHorizontal className="w-4 h-4 text-[#B8860B]" />
-              <h2 className="font-serif text-base font-semibold">Filter Collection</h2>
+        {/* Products Grid */}
+        {products.length === 0 ? (
+          <div className="py-20 text-center bg-white border border-[#D9CDB8] rounded-md p-8 space-y-4">
+            <div className="w-16 h-16 rounded-full bg-[#EDE6DA] border border-[#D9CDB8] flex items-center justify-center mx-auto text-[#B58A3C]">
+              <Sparkles className="w-8 h-8" />
             </div>
-
-            {/* Category Filter List */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold text-[#231C10] uppercase tracking-wider">
-                Categories
-              </h3>
-              <ul className="space-y-1.5 text-xs">
-                <li>
-                  <Link
-                    href={createFilterUrl({ category: undefined })}
-                    className={`block py-2 px-2.5 rounded-xs transition-colors ${
-                      !currentCategory
-                        ? 'bg-[#231C10] text-[#FAF7EE] font-medium'
-                        : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
-                    }`}
-                  >
-                    All Collections
-                  </Link>
-                </li>
-                {categories.map((cat) => {
-                  const isActive = currentCategory === cat.slug;
-                  return (
-                    <li key={cat.id}>
-                      <Link
-                        href={createFilterUrl({ category: cat.slug })}
-                        className={`block py-2 px-2.5 rounded-xs transition-colors ${
-                          isActive
-                            ? 'bg-[#231C10] text-[#FAF7EE] font-medium'
-                            : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
-                        }`}
-                      >
-                        {cat.name}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {/* Availability Filter */}
-            <div className="border-t border-[#DEC99C] pt-5 space-y-3">
-              <h3 className="text-xs font-semibold text-[#231C10] uppercase tracking-wider">
-                Availability
-              </h3>
-              <Link
-                href={createFilterUrl({ inStock: inStockOnly ? undefined : 'true' })}
-                className={`flex items-center gap-2.5 py-2 px-2.5 rounded-xs text-xs transition-colors ${
-                  inStockOnly
-                    ? 'bg-[#231C10] text-[#FAF7EE] font-medium'
-                    : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
-                }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${inStockOnly ? 'bg-[#C59B27]' : 'bg-[#15803D]'}`} />
-                <span>In Stock in Nathdwara only</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Need Custom Painting helper box */}
-          <div className="p-5 bg-white border border-[#DEC99C] rounded-xs space-y-2.5 text-xs shadow-xs">
-            <div className="flex items-center gap-1.5 text-[#B8860B]">
-              <Sparkles className="w-4 h-4" />
-              <p className="font-serif font-semibold text-sm text-[#231C10]">Custom Sanctum Size?</p>
-            </div>
-            <p className="text-[#4A3E2D] leading-relaxed">
-              We create customized paintings according to your pooja altar or wall dimensions.
+            <h3 className="font-serif text-xl font-semibold text-[#1A1613]">
+              No Artwork Matches Current Criteria
+            </h3>
+            <p className="text-xs text-[#5C554C] max-w-md mx-auto leading-relaxed">
+              We could not find paintings matching your active filter combination. Clear your filters or request a bespoke commission directly from our artists.
             </p>
-            <Link
-              href={PATHS.customOrder}
-              className="inline-flex items-center text-xs font-semibold text-[#B8860B] hover:text-[#231C10] pt-1"
-            >
-              <span>Commission Custom Artwork →</span>
-            </Link>
-          </div>
-        </aside>
-
-        {/* Catalog Main Content */}
-        <div className="lg:col-span-3 space-y-6">
-          {/* Sorting Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-white border border-[#DEC99C] rounded-xs text-xs shadow-xs">
-            <div className="flex items-center gap-2 text-[#4A3E2D]">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#B8860B]" />
-              <span className="font-medium">Sort Paintings:</span>
+            <div className="pt-2 flex justify-center gap-3">
+              <Link href="/catalog" className="btn-secondary text-xs py-2 px-5">
+                Clear Filters
+              </Link>
+              <Link href="/custom-order" className="btn-primary text-xs py-2 px-5">
+                Commission Custom Artwork
+              </Link>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { key: 'newest', label: 'Newest Arrivals' },
-                { key: 'price-asc', label: 'Price: Low to High' },
-                { key: 'price-desc', label: 'Price: High to Low' },
-                { key: 'oldest', label: 'Oldest' },
-              ].map((s) => {
-                const isActive = currentSort === s.key;
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {products.map((product) => {
+              const defaultVar = product.variants.find((v) => v.isDefault) || product.variants[0];
+              const primaryImg = product.images[0]?.url || '/placeholder-artwork.svg';
+              const secondaryImg = product.images[1]?.url || null;
+              const totalStock = product.variants.reduce((acc, v) => acc + v.stock, 0);
+
+              return (
+                <ProductCard
+                  key={product.id}
+                  id={product.id}
+                  title={product.title}
+                  slug={product.slug}
+                  medium={product.medium}
+                  categoryName={product.category.name}
+                  price={defaultVar?.price ?? 0}
+                  mrp={defaultVar?.mrp}
+                  image={primaryImg}
+                  secondaryImage={secondaryImg}
+                  stock={totalStock}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {/* Pagination Bar */}
+        {totalPages > 1 && (
+          <div className="pt-8 border-t border-[#D9CDB8] flex items-center justify-between">
+            <span className="text-xs text-[#8A8175] font-mono">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              {currentPage > 1 && (
+                <Link
+                  href={buildUrl({ page: currentPage - 1 })}
+                  className="btn-secondary text-xs p-2 flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span className="hidden sm:inline">Previous</span>
+                </Link>
+              )}
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
+                const isCurrent = p === currentPage;
                 return (
                   <Link
-                    key={s.key}
-                    href={createFilterUrl({ sort: s.key })}
-                    className={`min-h-[44px] px-3 py-2 rounded-xs transition-colors flex items-center ${
-                      isActive
-                        ? 'bg-[#231C10] text-[#FAF7EE] font-semibold'
-                        : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
+                    key={p}
+                    href={buildUrl({ page: p })}
+                    className={`w-8 h-8 rounded-xs text-xs font-mono font-medium flex items-center justify-center transition-colors ${
+                      isCurrent
+                        ? 'bg-[#1A1613] text-white font-bold'
+                        : 'bg-white border border-[#D9CDB8] text-[#5C554C] hover:border-[#1A1613]'
                     }`}
                   >
-                    {s.label}
+                    {p}
                   </Link>
                 );
               })}
+
+              {currentPage < totalPages && (
+                <Link
+                  href={buildUrl({ page: currentPage + 1 })}
+                  className="btn-secondary text-xs p-2 flex items-center gap-1"
+                >
+                  <span className="hidden sm:inline">Next</span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              )}
             </div>
           </div>
-
-          {/* Paintings Grid - Responsive 1 col mobile, 2 col tablet, 3 col desktop */}
-          {products.length === 0 ? (
-            <div className="text-center py-20 bg-white border border-[#DEC99C] rounded-xs space-y-4">
-              <p className="font-serif text-xl text-[#231C10] font-semibold">No artworks found</p>
-              <p className="text-xs text-[#7A694F] max-w-sm mx-auto">
-                No devotional paintings matched your current filter criteria.
-              </p>
-              <div className="pt-2">
-                <Link href={PATHS.catalog()} className="btn-secondary text-xs py-2.5 px-5 min-h-[44px]">
-                  Reset All Filters
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {products.map((p) => {
-                const defaultVariant = p.variants.find((v) => v.isDefault) || p.variants[0];
-                const primaryImg = p.images[0]?.url || '/placeholder-artwork.svg';
-                const totalStock = p.variants.reduce((acc, v) => acc + v.stock, 0);
-
-                return (
-                  <ProductCard
-                    key={p.id}
-                    id={p.id}
-                    title={p.title}
-                    slug={p.slug}
-                    medium={p.medium}
-                    categoryName={p.category?.name}
-                    price={defaultVariant?.price ?? 0}
-                    mrp={defaultVariant?.mrp}
-                    image={primaryImg}
-                    stock={totalStock}
-                  />
-                );
-              })}
-            </div>
-          )}
-
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="pt-8 border-t border-[#DEC99C] flex items-center justify-between text-xs">
-              <Link
-                href={currentPage > 1 ? createFilterUrl({ page: String(currentPage - 1) }) : '#'}
-                className={`flex items-center gap-1.5 px-4 py-2.5 border rounded-xs transition-colors min-h-[44px] ${
-                  currentPage > 1
-                    ? 'border-[#DEC99C] bg-white text-[#231C10] hover:bg-[#FAF7EE]'
-                    : 'border-[#DEC99C]/40 text-[#7A694F]/40 pointer-events-none'
-                }`}
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Previous</span>
-              </Link>
-
-              <span className="text-[#4A3E2D] font-medium">
-                Page <span className="font-semibold text-[#231C10]">{currentPage}</span> of{' '}
-                <span className="font-semibold text-[#231C10]">{totalPages}</span>
-              </span>
-
-              <Link
-                href={currentPage < totalPages ? createFilterUrl({ page: String(currentPage + 1) }) : '#'}
-                className={`flex items-center gap-1.5 px-4 py-2.5 border rounded-xs transition-colors min-h-[44px] ${
-                  currentPage < totalPages
-                    ? 'border-[#DEC99C] bg-white text-[#231C10] hover:bg-[#FAF7EE]'
-                    : 'border-[#DEC99C]/40 text-[#7A694F]/40 pointer-events-none'
-                }`}
-              >
-                <span>Next</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

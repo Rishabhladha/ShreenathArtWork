@@ -64,7 +64,7 @@ export async function PUT(req: Request, { params }: RouteProps) {
       );
     }
 
-    // 2. Check for duplicate SKUs within the submitted list
+    // 2. Check for duplicate SKUs within submitted list
     const submittedSkus = data.variants.map((v) => v.sku.trim());
     const seenSkus = new Set<string>();
     for (const sku of submittedSkus) {
@@ -77,7 +77,7 @@ export async function PUT(req: Request, { params }: RouteProps) {
       seenSkus.add(sku.toLowerCase());
     }
 
-    // 3. Check if any SKU is already taken by a variant belonging to a DIFFERENT product
+    // 3. Check if any SKU is already taken by a different product
     const conflictingVariant = await prisma.productVariant.findFirst({
       where: {
         sku: { in: submittedSkus },
@@ -105,12 +105,12 @@ export async function PUT(req: Request, { params }: RouteProps) {
     });
     if (!categoryExists) {
       return NextResponse.json(
-        { error: 'Selected artwork category does not exist.' },
+        { error: 'Selected category does not exist in the database.' },
         { status: 400 }
       );
     }
 
-    // 5. Update basic product details
+    // 5. Update core product fields
     await prisma.product.update({
       where: { id },
       data: {
@@ -129,7 +129,7 @@ export async function PUT(req: Request, { params }: RouteProps) {
       },
     });
 
-    // 6. Safely replace images (product images have no external order FKs)
+    // 6. Safely replace images
     await prisma.productImage.deleteMany({ where: { productId: id } });
     if (data.images && data.images.length > 0) {
       for (let idx = 0; idx < data.images.length; idx++) {
@@ -165,6 +165,11 @@ export async function PUT(req: Request, { params }: RouteProps) {
             frame: v.frame,
             price: v.price,
             mrp: v.mrp || null,
+            costPrice: v.costPrice || null,
+            lowStockThreshold: v.lowStockThreshold ?? 2,
+            weight: v.weight || null,
+            hsnCode: v.hsnCode || '9701',
+            madeToOrderDays: v.madeToOrderDays || null,
             sku: cleanSku,
             stock: v.stock,
             isDefault: v.isDefault,
@@ -178,6 +183,11 @@ export async function PUT(req: Request, { params }: RouteProps) {
             frame: v.frame,
             price: v.price,
             mrp: v.mrp || null,
+            costPrice: v.costPrice || null,
+            lowStockThreshold: v.lowStockThreshold ?? 2,
+            weight: v.weight || null,
+            hsnCode: v.hsnCode || '9701',
+            madeToOrderDays: v.madeToOrderDays || null,
             sku: cleanSku,
             stock: v.stock,
             isDefault: v.isDefault,
@@ -222,8 +232,8 @@ export async function PUT(req: Request, { params }: RouteProps) {
       adminEmail: session.user.email || 'admin',
       action: 'UPDATE_PRODUCT',
       entity: 'Product',
-      entityId: id,
-      details: { title: updated.title },
+      entityId: updated.id,
+      details: { title: updated.title, slug: updated.slug },
     });
 
     return NextResponse.json({ success: true, product: updated });
@@ -234,7 +244,7 @@ export async function PUT(req: Request, { params }: RouteProps) {
       const target = (error.meta?.target as string[]) || [];
       return NextResponse.json(
         {
-          error: `A unique constraint failed on ${target.join(', ') || 'field'}. Please ensure all SKUs and slugs are unique.`,
+          error: `Unique constraint violated on ${target.join(', ') || 'product field'}. Please ensure unique SKU and slug.`,
         },
         { status: 400 }
       );
@@ -242,7 +252,7 @@ export async function PUT(req: Request, { params }: RouteProps) {
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : 'Failed to update painting. Please try again.',
+        error: error instanceof Error ? error.message : 'Failed to update product',
       },
       { status: 500 }
     );
@@ -258,9 +268,48 @@ export async function DELETE(req: Request, { params }: RouteProps) {
   const { id } = await params;
 
   try {
-    const deleted = await prisma.product.delete({
+    const product = await prisma.product.findUnique({
       where: { id },
+      include: { variants: true },
     });
+
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    const variantIds = product.variants.map((v) => v.id);
+    const orderItemsCount = await prisma.orderItem.count({
+      where: { variantId: { in: variantIds } },
+    });
+
+    if (orderItemsCount > 0) {
+      await prisma.product.update({
+        where: { id },
+        data: { status: 'ARCHIVED' },
+      });
+      await prisma.productVariant.updateMany({
+        where: { productId: id },
+        data: { stock: 0 },
+      });
+
+      await logAuditAction({
+        adminUserId: session.user.id,
+        adminEmail: session.user.email || 'admin',
+        action: 'ARCHIVE_PRODUCT',
+        entity: 'Product',
+        entityId: id,
+        details: { reason: 'Product had existing customer order records' },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: 'Product archived rather than permanently deleted because it has customer order records.',
+      });
+    }
+
+    await prisma.productImage.deleteMany({ where: { productId: id } });
+    await prisma.productVariant.deleteMany({ where: { productId: id } });
+    await prisma.product.delete({ where: { id } });
 
     await logAuditAction({
       adminUserId: session.user.id,
@@ -268,15 +317,15 @@ export async function DELETE(req: Request, { params }: RouteProps) {
       action: 'DELETE_PRODUCT',
       entity: 'Product',
       entityId: id,
-      details: { title: deleted.title },
+      details: { title: product.title },
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, message: 'Product permanently removed' });
   } catch (error) {
     console.error('Delete product error:', error);
     return NextResponse.json(
-      { error: 'Could not delete product. It may have associated customer orders.' },
-      { status: 400 }
+      { error: error instanceof Error ? error.message : 'Failed to delete product' },
+      { status: 500 }
     );
   }
 }

@@ -20,8 +20,13 @@ interface VariantInput {
   frame: string;
   priceRupees: number;
   mrpRupees?: number;
+  costPriceRupees?: number;
   sku: string;
   stock: number;
+  lowStockThreshold?: number;
+  weight?: number;
+  hsnCode?: string;
+  madeToOrderDays?: number;
   isDefault: boolean;
 }
 
@@ -47,8 +52,13 @@ interface InitialVariant {
   frame: string;
   price: number;
   mrp?: number | null;
+  costPrice?: number | null;
   sku: string;
   stock: number;
+  lowStockThreshold?: number;
+  weight?: number | null;
+  hsnCode?: string | null;
+  madeToOrderDays?: number | null;
   isDefault?: boolean;
 }
 
@@ -116,8 +126,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
       frame: v.frame,
       priceRupees: Math.round(v.price / 100),
       mrpRupees: v.mrp ? Math.round(v.mrp / 100) : undefined,
+      costPriceRupees: v.costPrice ? Math.round(v.costPrice / 100) : undefined,
       sku: v.sku,
       stock: v.stock,
+      lowStockThreshold: v.lowStockThreshold ?? 2,
+      weight: v.weight ?? undefined,
+      hsnCode: v.hsnCode || '9701.10.00',
+      madeToOrderDays: v.madeToOrderDays ?? undefined,
       isDefault: Boolean(v.isDefault),
     })) || [
       {
@@ -125,8 +140,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         frame: 'Unframed / Rolled',
         priceRupees: 18000,
         mrpRupees: 21000,
-        sku: 'SAW-NEW-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+        costPriceRupees: 9000,
+        sku: 'SAW-NEW-01',
         stock: 3,
+        lowStockThreshold: 2,
+        weight: 1200,
+        hsnCode: '9701.10.00',
         isDefault: true,
       },
     ]
@@ -258,8 +277,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         size: '36 x 48 in',
         frame: 'Teak Wood Frame',
         priceRupees: 25000,
+        mrpRupees: 29000,
+        costPriceRupees: 12000,
         sku: `SAW-VAR-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
         stock: 2,
+        lowStockThreshold: 2,
+        weight: 2400,
+        hsnCode: '9701.10.00',
         isDefault: false,
       },
     ]);
@@ -352,6 +376,11 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
           frame: v.frame,
           price: Math.round(v.priceRupees * 100),
           mrp: v.mrpRupees ? Math.round(v.mrpRupees * 100) : null,
+          costPrice: v.costPriceRupees ? Math.round(v.costPriceRupees * 100) : null,
+          lowStockThreshold: v.lowStockThreshold != null ? Number(v.lowStockThreshold) : 2,
+          weight: v.weight ? Number(v.weight) : null,
+          hsnCode: v.hsnCode || '9701.10.00',
+          madeToOrderDays: v.madeToOrderDays ? Number(v.madeToOrderDays) : null,
           sku: v.sku,
           stock: parseInt(String(v.stock), 10),
           isDefault: hasDefault ? v.isDefault : idx === 0,
@@ -574,86 +603,106 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               {variants.map((v, idx) => (
                 <div
                   key={idx}
-                  className="p-3 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm grid grid-cols-1 sm:grid-cols-6 gap-2 items-center text-xs"
+                  className="p-3.5 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm space-y-3 text-xs"
                 >
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Size</span>
-                    <input
-                      type="text"
-                      value={v.size}
-                      onChange={(e) => {
-                        const copy = [...variants];
-                        copy[idx].size = e.target.value;
-                        setVariants(copy);
-                      }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
-                    />
-                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-7 gap-2.5 items-end">
+                    <div className="space-y-0.5 sm:col-span-1">
+                      <span className="text-[10px] font-medium text-[#8A8175]">Size</span>
+                      <input
+                        type="text"
+                        value={v.size}
+                        placeholder="e.g. 24 x 36 in"
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].size = e.target.value;
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      />
+                    </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Framing</span>
-                    <input
-                      type="text"
-                      value={v.frame}
-                      onChange={(e) => {
-                        const copy = [...variants];
-                        copy[idx].frame = e.target.value;
-                        setVariants(copy);
-                      }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
-                    />
-                  </div>
+                    <div className="space-y-0.5 sm:col-span-1">
+                      <span className="text-[10px] font-medium text-[#8A8175]">Framing</span>
+                      <input
+                        type="text"
+                        value={v.frame}
+                        placeholder="e.g. Teak Wood"
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].frame = e.target.value;
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      />
+                    </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Price (INR)</span>
-                    <input
-                      type="number"
-                      value={v.priceRupees}
-                      onChange={(e) => {
-                        const copy = [...variants];
-                        copy[idx].priceRupees = parseInt(e.target.value || '0', 10);
-                        setVariants(copy);
-                      }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
-                    />
-                  </div>
-
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">MRP (INR)</span>
-                    <input
-                      type="number"
-                      value={v.mrpRupees || ''}
-                      placeholder="Optional"
-                      onChange={(e) => {
-                        const copy = [...variants];
-                        copy[idx].mrpRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
-                        setVariants(copy);
-                      }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
-                    />
-                  </div>
-
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Stock</span>
-                    <input
-                      type="number"
-                      value={v.stock}
-                      onChange={(e) => {
-                        const copy = [...variants];
-                        copy[idx].stock = parseInt(e.target.value || '0', 10);
-                        setVariants(copy);
-                      }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between pt-3 sm:pt-0">
                     <div className="space-y-0.5">
-                      <span className="text-[10px] text-[#8A8175]">SKU</span>
+                      <span className="text-[10px] font-medium text-[#8A8175]">Price (₹)</span>
+                      <input
+                        type="number"
+                        value={v.priceRupees}
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].priceRupees = parseInt(e.target.value || '0', 10);
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320] font-medium"
+                      />
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-medium text-[#8A8175]">MRP (₹)</span>
+                      <input
+                        type="number"
+                        value={v.mrpRupees || ''}
+                        placeholder="Strikethrough"
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].mrpRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      />
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-medium text-[#B58A3C]">Cost (₹)</span>
+                        <span className="text-[9px] text-[#8A8175]">Profit audit</span>
+                      </div>
+                      <input
+                        type="number"
+                        value={v.costPriceRupees || ''}
+                        placeholder="Atelier cost"
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].costPriceRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-[#FAF8F5] text-[#262320]"
+                      />
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-medium text-[#8A8175]">Stock</span>
+                      <input
+                        type="number"
+                        value={v.stock}
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].stock = parseInt(e.target.value || '0', 10);
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      />
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-medium text-[#8A8175]">SKU</span>
                       <input
                         type="text"
                         value={v.sku}
@@ -662,14 +711,76 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].sku = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-24 px-1.5 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white font-mono text-[#262320]"
+                        className="w-full px-1.5 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white font-mono text-[#262320]"
                       />
                     </div>
-                    <div className="flex items-center gap-1.5 mt-2">
+                  </div>
+
+                  {/* Secondary row: Logistics, GST HSN, Alert threshold */}
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-[#ECE5DA]/80 items-center">
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] text-[#8A8175]">Low Stock Alert</span>
+                      <input
+                        type="number"
+                        value={v.lowStockThreshold ?? 2}
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].lowStockThreshold = parseInt(e.target.value || '2', 10);
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      />
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] text-[#8A8175]">Weight (grams)</span>
+                      <input
+                        type="number"
+                        value={v.weight || ''}
+                        placeholder="e.g. 1500"
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].weight = e.target.value ? parseInt(e.target.value, 10) : undefined;
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      />
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] text-[#8A8175]">HSN Code</span>
+                      <input
+                        type="text"
+                        value={v.hsnCode || '9701.10.00'}
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].hsnCode = e.target.value;
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320] font-mono"
+                      />
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] text-[#8A8175]">Made to Order (Days)</span>
+                      <input
+                        type="number"
+                        value={v.madeToOrderDays || ''}
+                        placeholder="Optional"
+                        onChange={(e) => {
+                          const copy = [...variants];
+                          copy[idx].madeToOrderDays = e.target.value ? parseInt(e.target.value, 10) : undefined;
+                          setVariants(copy);
+                        }}
+                        className="w-full px-2 py-1 text-[11px] border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-1.5 pt-3 sm:pt-0">
                       <button
                         type="button"
                         onClick={() => setDefaultVariant(idx)}
-                        className={`px-1.5 py-0.5 text-[10px] rounded-sm border transition-colors ${
+                        className={`px-2 py-1 text-[10px] rounded-sm border transition-colors ${
                           v.isDefault
                             ? 'bg-[#1C1917] text-white border-[#1C1917] font-semibold'
                             : 'bg-white text-[#8A8175] border-[#E2DACD] hover:text-[#1C1917]'
@@ -681,7 +792,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                       <button
                         type="button"
                         onClick={() => removeVariant(idx)}
-                        className="text-[#8A8175] hover:text-[#8C2B2B] p-1"
+                        className="text-[#8A8175] hover:text-[#8C2B2B] p-1 border border-transparent hover:border-[#D9B5B5] rounded-sm"
                         title="Remove variant"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

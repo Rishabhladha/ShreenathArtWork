@@ -35,7 +35,7 @@ export async function POST(req: Request) {
         dimensions: dimensions || null,
         budget: budget || null,
         description,
-        referenceImageUrl: referenceImageUrl || null,
+        referenceImageUrls: referenceImageUrl ? [referenceImageUrl] : [],
       },
     });
 

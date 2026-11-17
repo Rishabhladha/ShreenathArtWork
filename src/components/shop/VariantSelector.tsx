@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCartStore } from '@/store/cart-store';
 import { formatPrice } from '@/lib/money';
 import { trackActivity } from '@/lib/telemetry';
-import { ShoppingBag, Zap, Share2, Check, AlertCircle } from 'lucide-react';
+import { ShoppingBag, Zap, Share2, Check, AlertCircle, Bell } from 'lucide-react';
+import { PincodeEstimator } from './PincodeEstimator';
+import { BackInStockModal } from './BackInStockModal';
 
 export interface VariantData {
   id: string;
@@ -34,43 +36,68 @@ export function VariantSelector({
   variants,
 }: VariantSelectorProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const addItem = useCartStore((state) => state.addItem);
+  const setCartDrawerOpen = useCartStore((state) => state.setDrawerOpen);
 
-  // Unique sizes and frames
   const sizes = Array.from(new Set(variants.map((v) => v.size)));
   const frames = Array.from(new Set(variants.map((v) => v.frame)));
 
-  // Default selected variant
   const defaultVar = variants.find((v) => v.isDefault) || variants[0];
-  const [selectedSize, setSelectedSize] = useState<string>(defaultVar?.size || sizes[0]);
-  const [selectedFrame, setSelectedFrame] = useState<string>(defaultVar?.frame || frames[0]);
+
+  // Initialize from searchParams if present, else default
+  const paramSize = searchParams.get('size');
+  const paramFrame = searchParams.get('frame');
+
+  const initialSize = paramSize && sizes.includes(paramSize) ? paramSize : defaultVar?.size || sizes[0];
+  const initialFrame = paramFrame && frames.includes(paramFrame) ? paramFrame : defaultVar?.frame || frames[0];
+
+  const [selectedSize, setSelectedSize] = useState<string>(initialSize);
+  const [selectedFrame, setSelectedFrame] = useState<string>(initialFrame);
   const [quantity, setQuantity] = useState<number>(1);
   const [copied, setCopied] = useState<boolean>(false);
   const [addedAnimation, setAddedAnimation] = useState<boolean>(false);
+  const [notifyModalOpen, setNotifyModalOpen] = useState(false);
+
+  // Sync URL query parameters without scroll
+  const updateUrlParams = (newSize: string, newFrame: string) => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      params.set('size', newSize);
+      params.set('frame', newFrame);
+      window.history.replaceState(null, '', `?${params.toString()}`);
+    }
+  };
 
   const handleSelectSize = (size: string) => {
     setSelectedSize(size);
     const hasCurrentFrame = variants.some((v) => v.size === size && v.frame === selectedFrame);
+    let targetFrame = selectedFrame;
     if (!hasCurrentFrame) {
       const compatible = variants.find((v) => v.size === size);
       if (compatible) {
+        targetFrame = compatible.frame;
         setSelectedFrame(compatible.frame);
       }
     }
+    updateUrlParams(size, targetFrame);
   };
 
   const handleSelectFrame = (frame: string) => {
     setSelectedFrame(frame);
     const hasCurrentSize = variants.some((v) => v.size === selectedSize && v.frame === frame);
+    let targetSize = selectedSize;
     if (!hasCurrentSize) {
       const compatible = variants.find((v) => v.frame === frame);
       if (compatible) {
+        targetSize = compatible.size;
         setSelectedSize(compatible.size);
       }
     }
+    updateUrlParams(targetSize, frame);
   };
 
-  // Find exact matching variant
+  // Current variant
   const currentVariant = variants.find(
     (v) => v.size === selectedSize && v.frame === selectedFrame
   );
@@ -101,6 +128,7 @@ export function VariantSelector({
     });
     setAddedAnimation(true);
     setTimeout(() => setAddedAnimation(false), 2000);
+    setCartDrawerOpen(true);
   };
 
   const handleBuyNow = () => {
@@ -129,9 +157,8 @@ export function VariantSelector({
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -139,28 +166,28 @@ export function VariantSelector({
 
   return (
     <div className="space-y-6 pt-2">
-      {/* Price & SKU */}
-      <div className="space-y-1.5 p-4 bg-white border border-[#DEC99C] rounded-xs shadow-xs">
+      {/* Price & SKU Box */}
+      <div className="space-y-1.5 p-4 bg-white border border-[#D9CDB8] rounded-sm shadow-xs">
         <div className="flex items-baseline gap-3">
-          <span className="font-serif text-3xl sm:text-4xl font-bold text-[#231C10]">
+          <span className="font-serif text-3xl sm:text-4xl font-bold text-[#1A1613]">
             {currentVariant ? formatPrice(currentVariant.price) : 'Unavailable'}
           </span>
           {currentVariant?.mrp && currentVariant.mrp > currentVariant.price && (
-            <span className="text-base text-[#7A694F] line-through">
+            <span className="text-base text-[#8A8175] line-through font-mono">
               {formatPrice(currentVariant.mrp)}
             </span>
           )}
         </div>
-        <p className="text-xs text-[#7A694F]">
-          SKU: <span className="font-medium text-[#231C10]">{currentVariant?.sku || 'N/A'}</span> • Tax and wooden frame transit included
+        <p className="text-xs text-[#8A8175]">
+          SKU: <span className="font-medium text-[#1A1613] font-mono">{currentVariant?.sku || 'N/A'}</span> • Inclusive of all taxes & framing
         </p>
       </div>
 
-      {/* Size Option Selector with min 44px touch targets */}
+      {/* Size Option Selector */}
       {sizes.length > 1 && (
         <div className="space-y-2.5">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#231C10]">
-            Select Artwork Size
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#1A1613]">
+            Select Artwork Size (Inches)
           </label>
           <div className="flex flex-wrap gap-2.5">
             {sizes.map((size) => {
@@ -172,8 +199,8 @@ export function VariantSelector({
                   onClick={() => handleSelectSize(size)}
                   className={`min-h-[44px] min-w-[56px] px-4 py-2.5 text-xs rounded-xs border transition-all focus-ring ${
                     isSelected
-                      ? 'border-[#231C10] bg-[#231C10] text-white font-semibold shadow-xs'
-                      : 'border-[#DEC99C] bg-white text-[#231C10] hover:border-[#B8860B] hover:bg-[#FAF7EE]'
+                      ? 'border-[#1A1613] bg-[#1A1613] text-white font-semibold shadow-xs'
+                      : 'border-[#D9CDB8] bg-white text-[#1A1613] hover:border-[#B58A3C] hover:bg-[#FBF8F3]'
                   }`}
                 >
                   {size}
@@ -184,10 +211,10 @@ export function VariantSelector({
         </div>
       )}
 
-      {/* Frame Option Selector with min 44px touch targets */}
+      {/* Frame Option Selector */}
       {frames.length > 1 && (
         <div className="space-y-2.5">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#231C10]">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#1A1613]">
             Framing Selection
           </label>
           <div className="flex flex-wrap gap-2.5">
@@ -201,10 +228,10 @@ export function VariantSelector({
                   onClick={() => handleSelectFrame(frame)}
                   className={`min-h-[44px] min-w-[64px] px-4 py-2.5 text-xs rounded-xs border transition-all focus-ring ${
                     isSelected
-                      ? 'border-[#231C10] bg-[#231C10] text-white font-semibold shadow-xs'
+                      ? 'border-[#1A1613] bg-[#1A1613] text-white font-semibold shadow-xs'
                       : isAvailable
-                      ? 'border-[#DEC99C] bg-white text-[#231C10] hover:border-[#B8860B] hover:bg-[#FAF7EE]'
-                      : 'border-[#DEC99C]/50 bg-[#F5EFE0] text-[#7A694F] line-through'
+                      ? 'border-[#D9CDB8] bg-white text-[#1A1613] hover:border-[#B58A3C] hover:bg-[#FBF8F3]'
+                      : 'border-[#D9CDB8]/50 bg-[#EDE6DA] text-[#8A8175] line-through'
                   }`}
                 >
                   {frame}
@@ -215,23 +242,33 @@ export function VariantSelector({
         </div>
       )}
 
-      {/* Stock Availability indicator */}
+      {/* Stock Availability indicator / Restock notify button */}
       <div className="text-xs">
         {!currentVariant ? (
-          <div className="flex items-center gap-2 text-[#B91C1C] p-3 bg-red-50 border border-red-200 rounded-xs">
+          <div className="flex items-center gap-2 text-[#A63A2B] p-3 bg-[#A63A2B]/10 border border-[#A63A2B] rounded-xs">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>This size and framing combination is not currently available. Please select another variant.</span>
           </div>
         ) : isOutOfStock ? (
-          <div className="flex items-center gap-2 text-[#A85A32] p-3 bg-[#FAF7EE] border border-[#DEC99C] rounded-xs">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#B8860B]" />
-            <span>Currently out of stock. Contact our Nathdwara workshop for a custom commissioned order.</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-[#EDE6DA] border border-[#D9CDB8] rounded-xs">
+            <div className="flex items-center gap-2 text-[#8C6A2A]">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#B58A3C]" />
+              <span>Currently out of stock. Handmade painting in artist queue.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotifyModalOpen(true)}
+              className="btn-secondary text-xs py-1.5 px-3.5 flex items-center gap-1.5 self-start sm:self-center"
+            >
+              <Bell className="w-3.5 h-3.5 text-[#B58A3C]" />
+              <span>Notify When Available</span>
+            </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-[#15803D] font-medium p-3 bg-emerald-50/60 border border-emerald-200 rounded-xs">
-            <Check className="w-4 h-4 shrink-0" />
+          <div className="flex items-center gap-2 text-[#4F6B57] font-medium p-3 bg-[#4F6B57]/10 border border-[#4F6B57]/30 rounded-xs">
+            <Check className="w-4 h-4 shrink-0 text-[#4F6B57]" />
             <span>
-              In stock at Nathdwara gallery workshop ({currentVariant.stock} available for dispatch)
+              In stock at Nathdwara studio ({currentVariant.stock} available for immediate packaging)
             </span>
           </div>
         )}
@@ -240,24 +277,30 @@ export function VariantSelector({
       {/* Quantity & CTA Buttons */}
       <div className="space-y-3 pt-2">
         <div className="flex flex-col sm:flex-row gap-3">
-          {/* Quantity Selector with 44px min touch buttons */}
+          {/* Quantity Selector */}
           {!isOutOfStock && (
-            <div className="flex items-center justify-between sm:justify-start border border-[#DEC99C] bg-white rounded-xs">
+            <div className="flex items-center justify-between sm:justify-start border border-[#D9CDB8] bg-white rounded-xs">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 disabled={quantity <= 1}
-                className="min-h-[48px] min-w-[48px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#5C554C] hover:text-[#1A1613] disabled:opacity-30 focus-ring"
                 aria-label="Decrease quantity"
               >
                 -
               </button>
-              <span className="px-4 text-sm font-semibold text-[#231C10]">{quantity}</span>
+              <span className="px-3 text-xs font-semibold text-[#1A1613] font-mono">
+                {quantity}
+              </span>
               <button
                 type="button"
-                onClick={() => setQuantity((q) => Math.min(currentVariant.stock, q + 1))}
-                disabled={quantity >= currentVariant.stock}
-                className="min-h-[48px] min-w-[48px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
+                onClick={() =>
+                  setQuantity((q) =>
+                    currentVariant ? Math.min(currentVariant.stock, q + 1) : q + 1
+                  )
+                }
+                disabled={currentVariant ? quantity >= currentVariant.stock : true}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#5C554C] hover:text-[#1A1613] disabled:opacity-30 focus-ring"
                 aria-label="Increase quantity"
               >
                 +
@@ -265,79 +308,77 @@ export function VariantSelector({
             </div>
           )}
 
-          {/* Add to Cart */}
+          {/* Add to Cart Button */}
           <button
             type="button"
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className="flex-1 btn-primary min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 shadow-sm"
+            className="flex-1 btn-primary min-h-[44px] text-xs py-3 px-6 flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>{addedAnimation ? 'Added to Cart!' : 'Add to Sanctum Cart'}</span>
+            <span>{addedAnimation ? 'Added to Cart!' : 'Add to Collection'}</span>
           </button>
 
-          {/* Buy Now */}
+          {/* Buy Now Direct Button */}
           <button
             type="button"
             onClick={handleBuyNow}
             disabled={isOutOfStock}
-            className="flex-1 btn-accent min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 shadow-sm"
+            className="btn-secondary min-h-[44px] text-xs py-3 px-6 flex items-center justify-center gap-2 disabled:opacity-40"
           >
-            <Zap className="w-4 h-4" />
-            <span>Buy Now</span>
+            <Zap className="w-4 h-4 text-[#B58A3C]" />
+            <span>Instant Buy</span>
           </button>
         </div>
 
         {/* Share Button */}
-        <button
-          type="button"
-          onClick={handleShare}
-          className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 text-xs text-[#4A3E2D] hover:text-[#231C10] border border-[#DEC99C] rounded-xs bg-white transition-colors"
-        >
-          {copied ? (
-            <>
-              <Check className="w-4 h-4 text-[#15803D]" />
-              <span className="text-[#15803D] font-medium">Artwork link copied to clipboard</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="w-4 h-4" />
-              <span>Share this Nathdwara artwork</span>
-            </>
-          )}
-        </button>
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="text-xs text-[#8A8175] hover:text-[#1A1613] flex items-center gap-1.5 focus-ring"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>{copied ? 'Link Copied to Clipboard!' : 'Share this Artwork'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Sticky Mobile Floating Action Bar on Mobile Viewports (< lg) */}
-      <div
-        className="lg:hidden fixed bottom-16 inset-x-0 z-30 bg-[#FAF7EE]/95 backdrop-blur-md border-t border-[#DEC99C] p-3 shadow-[0_-4px_16px_rgba(35,28,16,0.08)] flex items-center justify-between gap-3"
-      >
-        <div className="min-w-0">
-          <p className="text-[10px] text-[#7A694F] truncate font-medium">{title}</p>
-          <p className="font-serif font-bold text-base text-[#231C10]">
+      {/* 6-Digit Indian Pincode Delivery Estimator */}
+      <PincodeEstimator />
+
+      {/* Restock Notification Modal */}
+      {currentVariant && (
+        <BackInStockModal
+          isOpen={notifyModalOpen}
+          onClose={() => setNotifyModalOpen(false)}
+          variantId={currentVariant.id}
+          artworkTitle={title}
+          size={selectedSize}
+          frame={selectedFrame}
+        />
+      )}
+
+      {/* Sticky Mobile Bottom Bar (visible on mobile screens) */}
+      <div className="fixed sm:hidden bottom-0 inset-x-0 bg-white border-t border-[#D9CDB8] p-3 shadow-lg z-30 flex items-center justify-between gap-3">
+        <div>
+          <span className="text-[10px] text-[#8A8175] block font-mono">
+            {selectedSize} • {selectedFrame}
+          </span>
+          <span className="font-serif font-bold text-sm text-[#1A1613]">
             {currentVariant ? formatPrice(currentVariant.price) : 'Unavailable'}
-          </p>
+          </span>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className="btn-primary min-h-[44px] px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>{addedAnimation ? 'Added!' : 'Add to Cart'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            disabled={isOutOfStock}
-            className="btn-accent min-h-[44px] px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Buy Now</span>
-          </button>
-        </div>
+
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={isOutOfStock}
+          className="btn-primary text-xs py-2.5 px-5 flex items-center gap-1.5 disabled:opacity-50"
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+          <span>{isOutOfStock ? 'Sold Out' : 'Add to Cart'}</span>
+        </button>
       </div>
     </div>
   );

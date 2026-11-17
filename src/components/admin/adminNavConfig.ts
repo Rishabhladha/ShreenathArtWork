@@ -4,6 +4,7 @@ import {
   Layers,
   ShoppingBag,
   CreditCard,
+  RotateCcw,
   Users,
   Activity,
   Warehouse,
@@ -51,6 +52,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     title: 'Commerce & Sales',
     items: [
       { href: PATHS.admin.orders, label: 'Orders & Shipments', icon: ShoppingBag },
+      { href: '/admin/returns', label: 'Returns & Claims', icon: RotateCcw },
       { href: PATHS.admin.payments, label: 'Payments & Refunds', icon: CreditCard },
       { href: PATHS.admin.coupons, label: 'Discount Coupons', icon: Tag },
     ],

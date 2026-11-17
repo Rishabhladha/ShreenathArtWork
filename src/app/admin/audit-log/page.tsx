@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Prisma } from '@prisma/client';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { PATHS } from '@/lib/paths';
@@ -35,7 +36,7 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
 
   const { entity, search } = await searchParams;
 
-  const where: any = {};
+  const where: Prisma.AuditLogWhereInput = {};
   if (entity && entity !== 'ALL') {
     where.entity = { equals: entity, mode: 'insensitive' };
   }

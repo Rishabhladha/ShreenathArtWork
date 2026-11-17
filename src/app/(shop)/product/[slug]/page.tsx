@@ -6,6 +6,7 @@ import { logActivityEvent } from '@/lib/events';
 import { ImageGallery } from '@/components/shop/ImageGallery';
 import { VariantSelector } from '@/components/shop/VariantSelector';
 import { ReviewSection } from '@/components/shop/ReviewSection';
+import { ProductQASection } from '@/components/shop/ProductQASection';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { buildProductBreadcrumbs } from '@/lib/paths';
@@ -76,8 +77,8 @@ async function RelatedProductsSection({
   if (relatedProducts.length === 0) return null;
 
   return (
-    <section className="pt-12 border-t border-[#DEC99C] space-y-6">
-      <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#231C10]">
+    <section className="pt-12 border-t border-[#D9CDB8] space-y-6">
+      <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#1A1613]">
         More from {categoryName}
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -108,18 +109,18 @@ async function RelatedProductsSection({
 
 function RelatedProductsSkeleton() {
   return (
-    <div className="pt-12 border-t border-[#DEC99C] space-y-6">
-      <div className="h-6 w-52 bg-[#DEC99C]/50 rounded-xs animate-pulse" />
+    <div className="pt-12 border-t border-[#D9CDB8] space-y-6">
+      <div className="h-6 w-52 bg-[#EDE6DA] rounded-xs animate-pulse" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="bg-white border border-[#DEC99C] rounded-xs p-4 space-y-3 animate-pulse"
+            className="bg-white border border-[#D9CDB8] rounded-xs p-4 space-y-3 animate-pulse"
           >
-            <div className="aspect-[4/5] bg-[#FAF7EE] rounded-xs w-full" />
-            <div className="h-4 w-20 bg-[#DEC99C]/60 rounded-xs" />
-            <div className="h-5 w-3/4 bg-[#DEC99C] rounded-xs" />
-            <div className="h-4 w-24 bg-[#DEC99C]/80 rounded-xs" />
+            <div className="aspect-[4/5] bg-[#FBF8F3] rounded-xs w-full" />
+            <div className="h-4 w-20 bg-[#EDE6DA] rounded-xs" />
+            <div className="h-5 w-3/4 bg-[#D9CDB8] rounded-xs" />
+            <div className="h-4 w-24 bg-[#EDE6DA] rounded-xs" />
           </div>
         ))}
       </div>
@@ -199,10 +200,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           {/* Right: Artwork Details & Variant Selection */}
           <div className="space-y-6">
             <div>
-              <span className="text-xs uppercase tracking-widest text-[#B8860B] font-sans font-semibold">
+              <span className="text-xs uppercase tracking-widest text-[#B58A3C] font-mono font-medium">
                 {product.category.name}
               </span>
-              <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-[#231C10] mt-1 leading-snug">
+              <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-[#1A1613] mt-1 leading-snug">
                 {product.title}
               </h1>
             </div>
@@ -226,26 +227,26 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             />
 
             {/* Specifications Grid */}
-            <div className="border-t border-[#DEC99C] pt-6 space-y-3">
-              <h2 className="font-serif text-sm font-semibold text-[#231C10]">
+            <div className="border-t border-[#D9CDB8] pt-6 space-y-3">
+              <h2 className="font-serif text-sm font-semibold text-[#1A1613]">
                 Artwork Specifications
               </h2>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                 <div>
-                  <dt className="text-[#7A694F]">Medium and Technique:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">{product.medium}</dd>
+                  <dt className="text-[#8A8175]">Medium and Technique:</dt>
+                  <dd className="font-medium text-[#1A1613] mt-0.5">{product.medium}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#7A694F]">Standard Dimensions:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">{product.dimensions}</dd>
+                  <dt className="text-[#8A8175]">Standard Dimensions:</dt>
+                  <dd className="font-medium text-[#1A1613] mt-0.5">{product.dimensions}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#7A694F]">Origin:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">Nathdwara, Rajasthan</dd>
+                  <dt className="text-[#8A8175]">Origin:</dt>
+                  <dd className="font-medium text-[#1A1613] mt-0.5">Nathdwara, Rajasthan</dd>
                 </div>
                 <div>
-                  <dt className="text-[#7A694F]">Artists:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">
+                  <dt className="text-[#8A8175]">Artists:</dt>
+                  <dd className="font-medium text-[#1A1613] mt-0.5">
                     Traditional Nathdwara Lineage Artists
                   </dd>
                 </div>
@@ -253,51 +254,54 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
 
             {/* Artwork Description */}
-            <div className="border-t border-[#DEC99C] pt-6 space-y-3">
-              <h2 className="font-serif text-sm font-semibold text-[#231C10]">
+            <div className="border-t border-[#D9CDB8] pt-6 space-y-3">
+              <h2 className="font-serif text-sm font-semibold text-[#1A1613]">
                 Description and Iconography
               </h2>
-              <div className="text-xs text-[#4A3E2D] leading-relaxed space-y-2 whitespace-pre-line">
+              <div className="text-xs text-[#5C554C] leading-relaxed space-y-2 whitespace-pre-line">
                 {product.description}
               </div>
             </div>
 
             {/* Care Instructions */}
             {product.careInstructions && (
-              <div className="border-t border-[#DEC99C] pt-6 space-y-2">
-                <h3 className="font-serif text-sm font-semibold text-[#231C10] flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#B8860B]" />
+              <div className="border-t border-[#D9CDB8] pt-6 space-y-2">
+                <h3 className="font-serif text-sm font-semibold text-[#1A1613] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#B58A3C]" />
                   <span>Preservation and Care</span>
                 </h3>
-                <p className="text-xs text-[#4A3E2D] leading-relaxed">
+                <p className="text-xs text-[#5C554C] leading-relaxed">
                   {product.careInstructions}
                 </p>
               </div>
             )}
 
             {/* Shipping & Return Highlights */}
-            <div className="p-4 bg-white border border-[#DEC99C] rounded-xs space-y-3 text-xs text-[#4A3E2D] shadow-xs">
+            <div className="p-4 bg-white border border-[#D9CDB8] rounded-xs space-y-3 text-xs text-[#5C554C] shadow-xs">
               <div className="flex items-start gap-2.5">
-                <Truck className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                <Truck className="w-4 h-4 text-[#B58A3C] shrink-0 mt-0.5" />
                 <span>
-                  Free insured dispatch on orders above ₹5,000. Packed in reinforced wooden boxes.
+                  Complimentary insured dispatch on orders above ₹5,000. Packed in reinforced wooden crates.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[#B58A3C] shrink-0 mt-0.5" />
                 <span>
-                  Authenticity guarantee from our Nathdwara workshop with every painting.
+                  Authenticity certificate issued directly from our Nathdwara haveli gallery.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <RotateCcw className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                <RotateCcw className="w-4 h-4 text-[#B58A3C] shrink-0 mt-0.5" />
                 <span>
-                  Transit damage protection: immediate replacement or refund upon inspection.
+                  7-Day Transit Damage Guarantee: immediate replacement or refund upon inspection.
                 </span>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Collector Inquiries & Q&A */}
+        <ProductQASection productId={product.id} artworkTitle={product.title} />
 
         {/* Collector Reviews Section */}
         <ReviewSection productId={product.id} />
