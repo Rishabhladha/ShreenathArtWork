@@ -54,19 +54,19 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--edge)] pb-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
+          <h1 className="font-serif text-2xl font-bold text-[var(--ink-dark)]">
             Orders & Shipments ({orders.length})
           </h1>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <p className="text-xs text-[var(--ink-soft)] mt-0.5">
             Process payments, manage courier waybills, and update temple art shipments.
           </p>
         </div>
       </div>
 
       {/* Filter Tabs / Quick Stats */}
-      <div className="admin-card p-4 flex flex-col sm:flex-row gap-3">
+      <div className="card p-4 flex flex-col sm:flex-row gap-3">
         <form className="flex-1 flex gap-2">
           <div className="relative flex-1">
             <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -75,10 +75,10 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
               name="search"
               defaultValue={search || ''}
               placeholder="Search by order number (e.g. SAW-), customer name or phone..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+              className="field-input pl-8 py-1.5 text-xs"
             />
           </div>
-          <button type="submit" className="admin-btn-secondary text-xs py-1.5 px-3">
+          <button type="submit" className="btn btn-ghost text-xs py-1.5 px-3">
             Search
           </button>
         </form>
@@ -90,8 +90,8 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
               href={st === 'ALL' ? PATHS.admin.orders : `?status=${st}`}
               className={`px-2.5 py-1 rounded-md border font-medium transition-colors ${
                 (st === 'ALL' && !status) || status === st
-                  ? 'bg-[#0B132B] text-white border-[#0B132B] shadow-xs'
-                  : 'bg-white text-[#64748B] border-[#E2E8F0] hover:bg-slate-50 hover:text-[#0F172A]'
+                  ? 'bg-[#0B132B] dark:bg-[#E5C158] text-white dark:text-[#0B132B] border-[#0B132B] dark:border-[#E5C158] shadow-xs'
+                  : 'bg-[var(--surface)] text-[var(--ink-soft)] border-[var(--edge)] hover:bg-[var(--surface-2)] hover:text-[var(--ink-dark)]'
               }`}
             >
               {st}
@@ -100,90 +100,90 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
         </div>
       </div>
 
-      {/* Orders Table */}
-      <div className="admin-card overflow-hidden">
-        <table className="w-full text-left border-collapse text-xs">
+      {/* Orders Table with Visible Row & Column Gridlines */}
+      <div className="ledger-table-container">
+        <table className="ledger-table">
           <thead>
-            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] font-semibold text-[11px] uppercase tracking-wider">
-              <th className="py-2.5 px-3">Order Number</th>
-              <th className="py-2.5 px-3">Date</th>
-              <th className="py-2.5 px-3">Customer</th>
-              <th className="py-2.5 px-3">Artworks</th>
-              <th className="py-2.5 px-3">Fulfillment Status</th>
-              <th className="py-2.5 px-3">Payment</th>
-              <th className="py-2.5 px-3 text-right">Total</th>
-              <th className="py-2.5 px-3 text-right">Action</th>
+            <tr>
+              <th>Order Number</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Artworks</th>
+              <th>Fulfillment Status</th>
+              <th>Payment</th>
+              <th className="text-right">Total</th>
+              <th className="text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F1F5F9]">
+          <tbody>
             {orders.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-[#94A3B8]">
+                <td colSpan={8} className="py-12 text-center text-[var(--ink-muted)]">
                   No orders found matching the filter criteria.
                 </td>
               </tr>
             ) : (
               orders.map((ord) => (
-                <tr key={ord.id} className="hover:bg-[#F8FAFC] transition-colors">
-                  <td className="py-2.5 px-3 font-mono font-semibold text-[#0F172A]">
+                <tr key={ord.id}>
+                  <td className="font-mono font-semibold text-[var(--ink-dark)]">
                     {ord.orderNumber}
                   </td>
-                  <td className="py-2.5 px-3 text-[#64748B]">
+                  <td className="text-[var(--ink-soft)]">
                     {new Date(ord.createdAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',
                       year: 'numeric',
                     })}
                   </td>
-                  <td className="py-2.5 px-3">
-                    <p className="font-medium text-[#0F172A]">{ord.customerName}</p>
-                    <p className="text-[11px] text-[#94A3B8]">{ord.customerPhone}</p>
+                  <td>
+                    <p className="font-medium text-[var(--ink-dark)]">{ord.customerName}</p>
+                    <p className="text-[11px] text-[var(--ink-muted)]">{ord.customerPhone}</p>
                   </td>
-                  <td className="py-2.5 px-3">
-                    <p className="font-medium text-[#0F172A]">
+                  <td>
+                    <p className="font-medium text-[var(--ink-dark)]">
                       {ord.items.length} item{ord.items.length > 1 ? 's' : ''}
                     </p>
-                    <p className="text-[11px] text-[#94A3B8] truncate max-w-xs">
+                    <p className="text-[11px] text-[var(--ink-muted)] truncate max-w-xs">
                       {ord.items.map((i) => i.titleSnapshot).join(', ')}
                     </p>
                   </td>
-                  <td className="py-2.5 px-3">
+                  <td>
                     <span
-                      className={`inline-block px-2 py-0.5 text-[10px] uppercase font-mono font-semibold rounded-xs border ${
+                      className={`stamp-badge ${
                         ord.status === 'DELIVERED'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
                           : ord.status === 'SHIPPED'
-                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                          ? 'bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800'
                           : ord.status === 'CONFIRMED' || ord.status === 'PACKED'
-                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          ? 'bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800'
                           : ord.status === 'CANCELLED'
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                          ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
+                          : 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                       }`}
                     >
                       {ord.status}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3">
+                  <td>
                     <span
-                      className={`inline-block px-2 py-0.5 text-[10px] uppercase font-mono font-semibold rounded-xs border ${
+                      className={`stamp-badge ${
                         ord.paymentStatus === 'PAID'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
                           : ord.paymentStatus === 'FAILED'
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                          ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
+                          : 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
                       }`}
                     >
                       {ord.paymentStatus} ({ord.paymentMethod})
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 text-right font-medium text-[#0F172A]">
+                  <td className="text-right font-medium text-[var(--ink-dark)] font-mono-data">
                     {formatPrice(ord.total)}
                   </td>
-                  <td className="py-2.5 px-3 text-right">
+                  <td className="text-right">
                     <Link
                       href={PATHS.admin.orderDetail(ord.id)}
-                      className="admin-btn-secondary text-xs py-1 px-2.5"
+                      className="btn btn-ghost text-xs py-1 px-2.5"
                     >
                       Manage
                     </Link>

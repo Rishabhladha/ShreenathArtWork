@@ -161,17 +161,17 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8 max-w-7xl">
       {/* Title & Quick Actions Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--edge)] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-dark)] tracking-tight">
               Atelier Management Backoffice
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0B132B] text-[#D4AF37] border border-[#1E293B]">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0B132B] dark:bg-[#E5C158] text-[#D4AF37] dark:text-[#0B132B] border border-[#1E293B] dark:border-[#E5C158]">
               PRODUCTION
             </span>
           </div>
-          <p className="text-xs text-[#64748B] mt-1 font-sans">
+          <p className="text-xs text-[var(--ink-soft)] mt-1 font-sans">
             Real-time artwork commerce, workshop orders, inventory levels, and collector relations.
           </p>
         </div>
@@ -180,23 +180,23 @@ export default async function AdminDashboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={PATHS.admin.productNew}
-            className="admin-btn-primary"
+            className="btn btn-primary"
           >
-            <Plus className="w-4 h-4 text-[#D4AF37]" />
+            <Plus className="w-4 h-4 text-[var(--gold)]" />
             <span>Add New Painting</span>
           </Link>
           <Link
             href={PATHS.admin.orders}
-            className="admin-btn-secondary"
+            className="btn btn-ghost"
           >
-            <ShoppingBag className="w-3.5 h-3.5 text-[#64748B]" />
+            <ShoppingBag className="w-3.5 h-3.5 text-[var(--ink-soft)]" />
             <span>Manage Orders</span>
           </Link>
           <Link
             href="/admin/returns"
-            className="admin-btn-secondary"
+            className="btn btn-ghost"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#64748B]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[var(--ink-soft)]" />
             <span>Returns Queue {returnsCount > 0 && `(${returnsCount})`}</span>
           </Link>
         </div>
@@ -205,54 +205,54 @@ export default async function AdminDashboardPage() {
       {/* Revenue & Profit KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Today */}
-        <div className="admin-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-[#64748B]">
+        <div className="stat-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-[var(--ink-soft)]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               Today&apos;s Revenue
             </span>
-            <div className="w-7 h-7 rounded-md bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
+            <div className="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-400">
               <Clock className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A] font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-dark)] font-mono-data">
             {formatPrice(revenueToday)}
           </p>
-          <p className="text-[11px] text-[#475569] flex items-center gap-1 font-sans">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <p className="text-[11px] text-[var(--ink-soft)] flex items-center gap-1 font-sans">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Settled orders since midnight</span>
           </p>
         </div>
 
         {/* 7 Days */}
-        <div className="admin-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-[#64748B]">
+        <div className="stat-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-[var(--ink-soft)]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               Past 7 Days
             </span>
-            <div className="w-7 h-7 rounded-md bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+            <div className="w-7 h-7 rounded-md bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
               <Calendar className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A] font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-dark)] font-mono-data">
             {formatPrice(revenue7Days)}
           </p>
-          <p className="text-[11px] text-[#475569] font-sans">Trailing 7-day sales performance</p>
+          <p className="text-[11px] text-[var(--ink-soft)] font-sans">Trailing 7-day sales performance</p>
         </div>
 
         {/* Real Gross Profit (Computed from variant costPrice) */}
-        <div className="admin-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-[#64748B]">
+        <div className="stat-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-[var(--ink-soft)]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               Real Gross Profit
             </span>
-            <div className="w-7 h-7 rounded-md bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
+            <div className="w-7 h-7 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <BadgeDollarSign className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-700 font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 font-mono-data">
             {itemsWithCostCount > 0 ? formatPrice(realGrossProfit) : 'Pending Costs'}
           </p>
-          <p className="text-[11px] text-[#64748B] font-sans">
+          <p className="text-[11px] text-[var(--ink-soft)] font-sans">
             {itemsWithCostCount > 0
               ? `Real margin from ${itemsWithCostCount} items with recorded costPrice`
               : 'Add costPrice to variants to compute exact margin'}
@@ -260,16 +260,16 @@ export default async function AdminDashboardPage() {
         </div>
 
         {/* All-time Revenue */}
-        <div className="p-5 bg-gradient-to-br from-[#0B132B] to-[#162244] text-white border border-[#1E293B] rounded-lg space-y-2 shadow-sm">
-          <div className="flex items-center justify-between text-[#D4AF37]">
+        <div className="p-5 bg-gradient-to-br from-[#0B132B] to-[#162244] dark:from-[#060911] dark:to-[#0E1626] text-white border border-[#1E293B] rounded-lg space-y-2 shadow-sm">
+          <div className="flex items-center justify-between text-[var(--gold)]">
             <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
               All-Time Revenue
             </span>
-            <div className="w-7 h-7 rounded-md bg-white/10 flex items-center justify-center text-[#D4AF37]">
+            <div className="w-7 h-7 rounded-md bg-white/10 flex items-center justify-center text-[var(--gold)]">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-white font-mono">
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-white font-mono-data">
             {formatPrice(revenueAllTime)}
           </p>
           <p className="text-[11px] text-[#94A3B8]">Net collected through gateway & COD</p>
@@ -280,53 +280,53 @@ export default async function AdminDashboardPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Link
           href={PATHS.admin.orders}
-          className="admin-card p-4.5 hover:border-[#CBD5E1] transition-all group"
+          className="stat-card p-4.5 group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#475569]">Total Orders</span>
-            <ShoppingBag className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0B132B]" />
+            <span className="text-xs font-medium text-[var(--ink-soft)]">Total Orders</span>
+            <ShoppingBag className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--ink-dark)]" />
           </div>
-          <p className="font-serif text-2xl font-bold text-[#0F172A] mt-1 font-mono">{totalOrders}</p>
+          <p className="font-serif text-2xl font-bold text-[var(--ink-dark)] mt-1 font-mono-data">{totalOrders}</p>
         </Link>
 
         <Link
           href={`${PATHS.admin.orders}?status=PLACED`}
-          className="admin-card p-4.5 hover:border-amber-300 transition-all group"
+          className="stat-card p-4.5 group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#475569]">Fulfillment Queue</span>
-            <Clock className="w-4 h-4 text-amber-600" />
+            <span className="text-xs font-medium text-[var(--ink-soft)]">Fulfillment Queue</span>
+            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           </div>
           <div className="flex items-baseline gap-1.5 mt-1">
-            <p className="font-serif text-2xl font-bold text-amber-600 font-mono">
+            <p className="font-serif text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono-data">
               {pendingOrdersCount}
             </p>
-            <span className="text-[10px] text-[#64748B]">pending</span>
+            <span className="text-[10px] text-[var(--ink-soft)]">pending</span>
           </div>
         </Link>
 
         <Link
           href={PATHS.admin.payments}
-          className="admin-card p-4.5 hover:border-[#CBD5E1] transition-all group"
+          className="stat-card p-4.5 group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#475569]">Settled / Unpaid</span>
-            <CreditCard className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0B132B]" />
+            <span className="text-xs font-medium text-[var(--ink-soft)]">Settled / Unpaid</span>
+            <CreditCard className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--ink-dark)]" />
           </div>
-          <p className="font-serif text-xl font-bold text-[#0F172A] mt-1 font-mono">
-            {paidOrders} <span className="text-xs font-normal text-[#94A3B8]">/ {unpaidOrdersCount}</span>
+          <p className="font-serif text-xl font-bold text-[var(--ink-dark)] mt-1 font-mono-data">
+            {paidOrders} <span className="text-xs font-normal text-[var(--ink-muted)]">/ {unpaidOrdersCount}</span>
           </p>
         </Link>
 
         <Link
           href={PATHS.admin.customers}
-          className="admin-card p-4.5 hover:border-[#CBD5E1] transition-all group"
+          className="stat-card p-4.5 group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#475569]">Patrons & Collectors</span>
-            <Users className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0B132B]" />
+            <span className="text-xs font-medium text-[var(--ink-soft)]">Patrons & Collectors</span>
+            <Users className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--ink-dark)]" />
           </div>
-          <p className="font-serif text-2xl font-bold text-[#0F172A] mt-1 font-mono">
+          <p className="font-serif text-2xl font-bold text-[var(--ink-dark)] mt-1 font-mono-data">
             {totalCustomers}
           </p>
         </Link>
@@ -338,16 +338,16 @@ export default async function AdminDashboardPage() {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-serif text-lg font-bold text-[#0F172A]">
+              <h2 className="font-serif text-lg font-bold text-[var(--ink-dark)]">
                 Recent Orders
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--ink-soft)]">
                 Latest artwork acquisitions and fulfillment status.
               </p>
             </div>
             <Link
               href={PATHS.admin.orders}
-              className="text-xs font-semibold text-[#0B132B] hover:text-[#D4AF37] flex items-center gap-1 transition-colors"
+              className="text-xs font-semibold text-[var(--ink-dark)] hover:text-[var(--gold)] flex items-center gap-1 transition-colors"
             >
               <span>View all orders</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -355,82 +355,80 @@ export default async function AdminDashboardPage() {
           </div>
 
           {recentOrders.length === 0 ? (
-            <div className="admin-card p-12 text-center text-xs text-[#64748B] space-y-2">
-              <ShoppingBag className="w-8 h-8 mx-auto text-[#D4AF37]" />
-              <p className="font-semibold text-sm text-[#0F172A]">No orders recorded yet</p>
+            <div className="card p-12 text-center text-xs text-[var(--ink-soft)] space-y-2">
+              <ShoppingBag className="w-8 h-8 mx-auto text-[var(--gold)]" />
+              <p className="font-semibold text-sm text-[var(--ink-dark)]">No orders recorded yet</p>
               <p>Customer checkout orders will appear here automatically with full tracking.</p>
             </div>
           ) : (
-            <div className="admin-card overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-[#F8FAFC] text-[#475569] border-b border-[#E2E8F0] font-mono text-[11px]">
-                    <tr>
-                      <th className="py-3 px-3.5 font-semibold">Order</th>
-                      <th className="py-3 px-3.5 font-semibold">Collector</th>
-                      <th className="py-3 px-3.5 font-semibold">Fulfillment</th>
-                      <th className="py-3 px-3.5 font-semibold">Payment</th>
-                      <th className="py-3 px-3.5 font-semibold text-right">Total</th>
-                      <th className="py-3 px-3.5 font-semibold text-right">Action</th>
+            <div className="ledger-table-container">
+              <table className="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Collector</th>
+                    <th>Fulfillment</th>
+                    <th>Payment</th>
+                    <th className="text-right">Total</th>
+                    <th className="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((ord) => (
+                    <tr key={ord.id}>
+                      <td className="font-mono font-semibold text-[var(--ink-dark)] font-mono-data">
+                        <Link
+                          href={PATHS.admin.orderDetail(ord.id)}
+                          className="hover:underline hover:text-blue-600 dark:hover:text-blue-400"
+                        >
+                          {ord.orderNumber}
+                        </Link>
+                        <span className="block text-[10px] text-[var(--ink-muted)] font-sans font-normal mt-0.5">
+                          {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}
+                        </span>
+                      </td>
+                      <td>
+                        <p className="font-semibold text-[var(--ink-dark)] truncate max-w-[150px]">
+                          {ord.customerName}
+                        </p>
+                        <p className="text-[10px] text-[var(--ink-soft)]">{ord.items.length} {ord.items.length === 1 ? 'painting' : 'paintings'}</p>
+                      </td>
+                      <td>
+                        <span
+                          className={`stamp-badge ${getOrderStatusBadge(
+                            ord.status
+                          )}`}
+                        >
+                          {ord.status}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`stamp-badge ${getPaymentStatusBadge(
+                            ord.paymentStatus
+                          )}`}
+                        >
+                          {ord.paymentStatus}
+                        </span>
+                      </td>
+                      <td className="text-right font-bold text-[var(--ink-dark)] font-mono-data">
+                        {formatPrice(ord.total)}
+                      </td>
+                      <td className="text-right">
+                        <Link
+                          href={PATHS.admin.orderDetail(ord.id)}
+                          className="btn btn-ghost text-xs py-1 px-2.5"
+                        >
+                          Manage
+                        </Link>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F1F5F9]">
-                    {recentOrders.map((ord) => (
-                      <tr key={ord.id} className="hover:bg-[#F8FAFC] transition-colors">
-                        <td className="py-3.5 px-3.5 font-mono font-semibold text-[#0F172A]">
-                          <Link
-                            href={PATHS.admin.orderDetail(ord.id)}
-                            className="hover:underline hover:text-blue-600"
-                          >
-                            {ord.orderNumber}
-                          </Link>
-                          <span className="block text-[10px] text-[#94A3B8] font-sans font-normal mt-0.5">
-                            {new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                            })}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-3.5">
-                          <p className="font-semibold text-[#0F172A] truncate max-w-[150px]">
-                            {ord.customerName}
-                          </p>
-                          <p className="text-[10px] text-[#64748B]">{ord.items.length} {ord.items.length === 1 ? 'painting' : 'paintings'}</p>
-                        </td>
-                        <td className="py-3.5 px-3.5">
-                          <span
-                            className={`inline-block px-2.5 py-0.5 text-[10px] rounded-full font-medium border font-mono ${getOrderStatusBadge(
-                              ord.status
-                            )}`}
-                          >
-                            {ord.status}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-3.5">
-                          <span
-                            className={`inline-block px-2.5 py-0.5 text-[10px] rounded-full font-medium border font-mono ${getPaymentStatusBadge(
-                              ord.paymentStatus
-                            )}`}
-                          >
-                            {ord.paymentStatus}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-3.5 text-right font-bold text-[#0F172A] font-mono">
-                          {formatPrice(ord.total)}
-                        </td>
-                        <td className="py-3.5 px-3.5 text-right">
-                          <Link
-                            href={PATHS.admin.orderDetail(ord.id)}
-                            className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-                          >
-                            Manage
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
@@ -438,22 +436,22 @@ export default async function AdminDashboardPage() {
         {/* Operational Sidebar (Stock & Messages) */}
         <div className="space-y-6">
           {/* Low Stock Alerts */}
-          <div className="admin-card p-5 space-y-4">
+          <div className="card p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-sm font-bold text-[#0F172A] flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <h2 className="font-serif text-sm font-bold text-[var(--ink-dark)] flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Low Inventory Notice</span>
               </h2>
               <Link
                 href={PATHS.admin.inventory}
-                className="text-xs text-blue-600 hover:underline font-semibold"
+                className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
               >
                 Stock View
               </Link>
             </div>
 
             {lowStockVariants.length === 0 ? (
-              <p className="text-xs text-[#5C554C]">
+              <p className="text-xs text-[var(--ink-soft)]">
                 All workshop artworks currently maintain healthy inventory reserves.
               </p>
             ) : (
@@ -461,19 +459,19 @@ export default async function AdminDashboardPage() {
                 {lowStockVariants.map((v) => (
                   <div
                     key={v.id}
-                    className="p-2.5 bg-[#FBF8F3] border border-[#EDE6DA] rounded-xs flex items-center justify-between gap-2"
+                    className="p-2.5 bg-[var(--surface-2)] border border-[var(--edge)] rounded-xs flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-[#1A1613] truncate">{v.product.title}</p>
-                      <p className="text-[10px] text-[#8A8175]">
+                      <p className="font-medium text-[var(--ink-dark)] truncate">{v.product.title}</p>
+                      <p className="text-[10px] text-[var(--ink-muted)]">
                         {v.size} {v.frame ? `• ${v.frame}` : ''}
                       </p>
                     </div>
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-xs font-semibold shrink-0 border font-mono ${
+                      className={`stamp-badge shrink-0 ${
                         v.stock === 0
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                          ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
+                          : 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
                       }`}
                     >
                       {v.stock === 0 ? 'Out of Stock' : `${v.stock} left`}
@@ -485,20 +483,20 @@ export default async function AdminDashboardPage() {
           </div>
 
           {/* Pending Inquiries */}
-          <div className="p-5 bg-white border border-[#D9CDB8] rounded-md space-y-3 shadow-2xs">
+          <div className="card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-sm font-bold text-[#1A1613] flex items-center gap-1.5">
-                <MailQuestion className="w-4 h-4 text-[#1A1613]" />
+              <h2 className="font-serif text-sm font-bold text-[var(--ink-dark)] flex items-center gap-1.5">
+                <MailQuestion className="w-4 h-4 text-[var(--ink-dark)]" />
                 <span>Patron Inquiries</span>
               </h2>
               {inquiriesCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B58A3C] text-white">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--gold)] text-[#0B132B]">
                   {inquiriesCount} new
                 </span>
               )}
             </div>
 
-            <p className="text-xs text-[#5C554C]">
+            <p className="text-xs text-[var(--ink-soft)]">
               {inquiriesCount === 0
                 ? 'All custom commission requests and inquiries are answered.'
                 : `You have ${inquiriesCount} unread patron messages awaiting curator response.`}
@@ -506,7 +504,7 @@ export default async function AdminDashboardPage() {
 
             <Link
               href={PATHS.admin.enquiries}
-              className="btn-secondary text-xs py-2 px-3 w-full flex items-center justify-center gap-1.5"
+              className="btn btn-ghost text-xs py-2 px-3 w-full flex items-center justify-center gap-1.5"
             >
               <span>Open Inquiries Portal</span>
               <ArrowRight className="w-3 h-3" />
@@ -514,17 +512,17 @@ export default async function AdminDashboardPage() {
           </div>
 
           {/* Quick Stats Summary */}
-          <div className="p-4 bg-[#FBF8F3] border border-[#D9CDB8] rounded-md text-xs space-y-2">
-            <p className="font-semibold text-[#1A1613] text-[11px] uppercase tracking-wider font-mono">
+          <div className="p-4 bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-xs space-y-2">
+            <p className="font-semibold text-[var(--ink-dark)] text-[11px] uppercase tracking-wider font-mono">
               Workshop Overview
             </p>
-            <div className="flex justify-between text-[#5C554C]">
+            <div className="flex justify-between text-[var(--ink-soft)]">
               <span>Active Artwork Catalog:</span>
-              <span className="font-semibold text-[#1A1613]">{totalProducts} paintings</span>
+              <span className="font-semibold text-[var(--ink-dark)] font-mono-data">{totalProducts} paintings</span>
             </div>
-            <div className="flex justify-between text-[#5C554C]">
+            <div className="flex justify-between text-[var(--ink-soft)]">
               <span>Registered Collectors:</span>
-              <span className="font-semibold text-[#1A1613]">{totalCustomers} accounts</span>
+              <span className="font-semibold text-[var(--ink-dark)] font-mono-data">{totalCustomers} accounts</span>
             </div>
           </div>
         </div>

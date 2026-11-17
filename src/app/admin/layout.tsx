@@ -1,9 +1,9 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import { getServerAuthSession } from '@/lib/auth';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminHeader } from '@/components/admin/AdminHeader';
+import { AdminThemeProvider } from '@/components/admin/AdminThemeProvider';
 
 export const metadata: Metadata = {
   title: 'Admin Management | SHREENATH ART WORK',
@@ -24,16 +24,16 @@ export default async function AdminLayout({
 
   if (!session || !session.user || (session.user.role !== 'OWNER' && session.user.role !== 'STAFF')) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col antialiased">
+      <AdminThemeProvider>
         <main className="flex-1">
           {children}
         </main>
-      </div>
+      </AdminThemeProvider>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col antialiased">
+    <AdminThemeProvider>
       <AdminHeader user={session.user} />
       <div className="flex-1 flex overflow-hidden">
         <AdminSidebar role={session.user.role} />
@@ -41,7 +41,7 @@ export default async function AdminLayout({
           {children}
         </main>
       </div>
-    </div>
+    </AdminThemeProvider>
   );
 }
 

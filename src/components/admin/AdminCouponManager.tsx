@@ -120,27 +120,27 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Coupons Table */}
       <div className="lg:col-span-2 space-y-4">
-        <h2 className="font-serif text-base font-semibold text-[#0F172A]">
+        <h2 className="font-serif text-base font-semibold text-[var(--ink-dark)]">
           Active and Scheduled Codes
         </h2>
 
-        <div className="admin-card divide-y divide-[#F1F5F9] overflow-hidden">
+        <div className="card divide-y divide-[var(--edge)] overflow-hidden">
           {coupons.map((c) => (
-            <div key={c.id} className="p-4 flex items-start justify-between gap-4 text-xs hover:bg-[#F8FAFC] transition-colors">
+            <div key={c.id} className="p-4 flex items-start justify-between gap-4 text-xs hover:bg-[var(--surface-2)] transition-colors">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-sm text-[#0F172A]">{c.code}</span>
-                  <span className="px-2 py-0.5 rounded-sm bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[10px]">
+                  <span className="font-mono font-bold text-sm text-[var(--ink-dark)] font-mono-data">{c.code}</span>
+                  <span className="stamp-badge bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800">
                     {c.discountType === 'PERCENT' ? `${c.discountValue}% OFF` : `${formatPrice(c.discountValue)} OFF`}
                   </span>
                   {!c.isActive && (
-                    <span className="px-1.5 py-0.5 rounded-sm bg-rose-50 text-rose-700 text-[10px] font-medium border border-rose-200">
+                    <span className="stamp-badge bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800">
                       Inactive
                     </span>
                   )}
                 </div>
-                {c.description && <p className="text-slate-600">{c.description}</p>}
-                <p className="text-[11px] text-slate-400">
+                {c.description && <p className="text-[var(--ink-mid)]">{c.description}</p>}
+                <p className="text-[11px] text-[var(--ink-muted)] font-mono-data">
                   Min order: {formatPrice(c.minOrderValue)}{' '}
                   {c.maxDiscount && `| Max discount: ${formatPrice(c.maxDiscount)}`}{' '}
                   | Redemptions: {c.usageCount} {c.usageLimit ? `/ ${c.usageLimit}` : ''}
@@ -151,10 +151,10 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
                 <button
                   type="button"
                   onClick={() => handleToggleActive(c.id, c.isActive)}
-                  className={`px-2.5 py-1 text-[11px] rounded-md border font-medium transition-colors ${
+                  className={`stamp-badge py-1 px-2.5 transition-colors ${
                     c.isActive
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
-                      : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300'
+                      : 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300'
                   }`}
                 >
                   {c.isActive ? 'Active' : 'Disabled'}
@@ -162,7 +162,7 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
                 <button
                   type="button"
                   onClick={() => handleDelete(c.id, c.code)}
-                  className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                  className="p-1 text-[var(--ink-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors"
                   title="Delete or deactivate coupon"
                   aria-label={`Delete coupon ${c.code}`}
                 >
@@ -175,13 +175,13 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
       </div>
 
       {/* Create Coupon Form */}
-      <div className="admin-card p-6 space-y-4">
-        <h2 className="font-serif text-base font-semibold text-[#0F172A]">
+      <div className="card p-6 space-y-4">
+        <h2 className="font-serif text-base font-semibold text-[var(--ink-dark)]">
           Create New Coupon
         </h2>
 
         {error && (
-          <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800 flex items-center gap-1.5">
+          <div className="p-2.5 bg-rose-50 border border-rose-300 rounded-md text-xs text-rose-800 flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
             <span>{error}</span>
           </div>
@@ -189,23 +189,23 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
 
         <form onSubmit={handleCreate} className="space-y-3 text-xs">
           <div className="space-y-1">
-            <label className="block text-slate-600 font-medium">Coupon Code *</label>
+            <label className="block text-[var(--ink-soft)] font-medium">Coupon Code *</label>
             <input
               type="text"
               required
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="e.g. UTSAV15"
-              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] font-mono uppercase focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+              className="field-input font-mono uppercase"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-slate-600 font-medium">Discount Type *</label>
+            <label className="block text-[var(--ink-soft)] font-medium">Discount Type *</label>
             <select
               value={discountType}
               onChange={(e) => setDiscountType(e.target.value as 'PERCENT' | 'FLAT')}
-              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+              className="field-input"
             >
               <option value="PERCENT">Percentage Discount (%)</option>
               <option value="FLAT">Flat Rupee Amount (INR)</option>
@@ -213,7 +213,7 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
           </div>
 
           <div className="space-y-1">
-            <label className="block text-slate-600 font-medium">
+            <label className="block text-[var(--ink-soft)] font-medium">
               {discountType === 'PERCENT' ? 'Discount Percent (1 - 100)' : 'Flat Discount (INR)'}
             </label>
             <input
@@ -221,59 +221,59 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
               required
               value={discountValue}
               onChange={(e) => setDiscountValue(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+              className="field-input"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-slate-600 font-medium">Min Order Value (INR)</label>
+            <label className="block text-[var(--ink-soft)] font-medium">Min Order Value (INR)</label>
             <input
               type="number"
               value={minOrderRupees}
               onChange={(e) => setMinOrderRupees(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+              className="field-input"
             />
           </div>
 
           {discountType === 'PERCENT' && (
             <div className="space-y-1">
-              <label className="block text-slate-600 font-medium">Max Discount Cap (INR, Optional)</label>
+              <label className="block text-[var(--ink-soft)] font-medium">Max Discount Cap (INR, Optional)</label>
               <input
                 type="number"
                 value={maxDiscountRupees}
                 onChange={(e) => setMaxDiscountRupees(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+                className="field-input"
               />
             </div>
           )}
 
           <div className="space-y-1">
-            <label className="block text-slate-600 font-medium">Max Usage Limit (Optional)</label>
+            <label className="block text-[var(--ink-soft)] font-medium">Max Usage Limit (Optional)</label>
             <input
               type="number"
               value={usageLimit}
               onChange={(e) => setUsageLimit(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+              className="field-input"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-slate-600 font-medium">Description</label>
+            <label className="block text-[var(--ink-soft)] font-medium">Description</label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Special festive season discount"
-              className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md bg-[#F8FAFC] text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+              className="field-input"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full admin-btn-primary text-xs py-2 flex items-center justify-center gap-1.5 disabled:opacity-60"
+            className="w-full btn btn-primary text-xs py-2 flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
-            <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <Plus className="w-3.5 h-3.5 text-[var(--gold)]" />
             <span>{loading ? 'Creating...' : 'Create Coupon'}</span>
           </button>
         </form>

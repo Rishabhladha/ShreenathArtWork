@@ -502,7 +502,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
                 placeholder="e.g. Shreenathji Kamal Talai Pichwai"
               />
             </div>
@@ -514,7 +514,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A] font-mono"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)] font-mono"
               />
             </div>
 
@@ -524,7 +524,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
+                  className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -541,7 +541,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                   required
                   value={dimensions}
                   onChange={(e) => setDimensions(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
+                  className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
                   placeholder="e.g. 24 x 36 inches / 60 x 90 cm"
                 />
               </div>
@@ -554,7 +554,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={medium}
                 onChange={(e) => setMedium(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
                 placeholder="e.g. Natural stone pigments on cotton cloth"
               />
             </div>
@@ -566,7 +566,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
               />
             </div>
 
@@ -576,7 +576,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 type="text"
                 value={careInstructions}
                 onChange={(e) => setCareInstructions(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors text-[#0F172A]"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
                 placeholder="e.g. Keep away from moisture. Dust gently with dry cloth."
               />
             </div>
@@ -607,11 +607,11 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               {variants.map((v, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md space-y-3 text-xs"
+                  className="p-3.5 bg-[var(--surface-2)] border border-[var(--edge)] rounded-md space-y-3 text-xs"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-7 gap-2.5 items-end">
                     <div className="space-y-0.5 sm:col-span-1">
-                      <span className="text-[10px] font-medium text-slate-500">Size</span>
+                      <span className="text-[10px] font-medium text-[var(--ink-soft)]">Size</span>
                       <input
                         type="text"
                         value={v.size}
@@ -621,12 +621,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].size = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
+                        className="w-full px-2 py-1 text-xs border border-[var(--edge)] rounded-md bg-[var(--surface)] text-[var(--ink-dark)] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5 sm:col-span-1">
-                      <span className="text-[10px] font-medium text-slate-500">Framing</span>
+                      <span className="text-[10px] font-medium text-[var(--ink-soft)]">Framing</span>
                       <input
                         type="text"
                         value={v.frame}
@@ -636,12 +636,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].frame = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
+                        className="w-full px-2 py-1 text-xs border border-[var(--edge)] rounded-md bg-[var(--surface)] text-[var(--ink-dark)] focus:border-[#D4AF37] focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-slate-500">Price (₹)</span>
+                      <span className="text-[10px] font-medium text-[var(--ink-soft)]">Price (₹)</span>
                       <input
                         type="number"
                         value={v.priceRupees}
@@ -818,7 +818,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-[var(--ink-dark)] focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors"
               >
                 <option value="ACTIVE">Active (Visible in Catalog)</option>
                 <option value="DRAFT">Draft (Hidden)</option>
@@ -959,9 +959,9 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               {images.map((img, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md flex items-center gap-3 text-xs"
+                  className="p-2.5 bg-[var(--surface-2)] border border-[var(--edge)] rounded-md flex items-center gap-3 text-xs"
                 >
-                  <div className="relative w-12 h-14 bg-white border border-[#E2E8F0] shrink-0 overflow-hidden rounded-md">
+                  <div className="relative w-12 h-14 bg-[var(--surface)] border border-[var(--edge)] shrink-0 overflow-hidden rounded-md">
                     <Image src={img.url} alt={img.altText} fill className="object-cover" />
                   </div>
                   <div className="flex-1 min-w-0 space-y-1">
@@ -974,9 +974,9 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         setImages(copy);
                       }}
                       placeholder="Alt text description"
-                      className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
+                      className="w-full px-2 py-1 text-xs border border-[var(--edge)] rounded-md bg-[var(--surface)] text-[var(--ink-dark)] focus:border-[#D4AF37] focus:outline-none"
                     />
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-[var(--ink-muted)]">
                       {idx === 0 ? 'Primary Gallery Cover' : `Photo ${idx + 1}`}
                     </span>
                   </div>
@@ -984,7 +984,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                     <button
                       type="button"
                       onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
+                      className="text-[var(--ink-muted)] hover:text-rose-600 p-1 transition-colors"
                       title="Remove image"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -997,7 +997,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
 
           {/* SEO Metadata */}
           <div className="admin-card p-6 space-y-3 text-xs">
-            <h2 className="font-serif text-base font-semibold text-[#0F172A]">
+            <h2 className="font-serif text-base font-semibold text-[var(--ink-dark)]">
               SEO & Metadata
             </h2>
             <div className="space-y-1">
@@ -1007,7 +1007,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
                 placeholder="Custom meta title..."
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-[var(--ink-dark)] focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors"
               />
             </div>
             <div className="space-y-1">
@@ -1017,7 +1017,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
                 placeholder="Custom meta description..."
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#0F172A] focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-[var(--ink-dark)] focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors"
               />
             </div>
           </div>

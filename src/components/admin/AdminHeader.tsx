@@ -4,10 +4,11 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { LogOut, ExternalLink, Menu, X, Shield, Search, Bell } from 'lucide-react';
+import { LogOut, ExternalLink, Menu, X, Shield, Search, Bell, Moon, Sun } from 'lucide-react';
 import { Role } from '@prisma/client';
 import { PATHS, isPathActive } from '@/lib/paths';
 import { ADMIN_NAV_SECTIONS } from './adminNavConfig';
+import { useAdminTheme } from './AdminThemeProvider';
 
 interface AdminHeaderProps {
   user?: {
@@ -20,6 +21,8 @@ interface AdminHeaderProps {
 export function AdminHeader({ user }: AdminHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { theme, toggleTheme } = useAdminTheme();
+  const isDark = theme === 'dark';
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -57,14 +60,24 @@ export function AdminHeader({ user }: AdminHeaderProps) {
 
   return (
     <>
-      <header className="h-[60px] bg-white text-[#0F172A] px-4 sm:px-6 flex items-center justify-between border-b border-[#E2E8F0] shrink-0 sticky top-0 z-30 select-none shadow-xs">
+      <header
+        className={`h-[60px] px-4 sm:px-6 flex items-center justify-between shrink-0 sticky top-0 z-30 select-none shadow-xs transition-colors duration-300 border-b ${
+          isDark
+            ? 'bg-[#111827] text-[#F8FAFC] border-[#293548]'
+            : 'bg-white text-[#0F172A] border-[#CBD5E1]'
+        }`}
+      >
         <div className="flex items-center gap-3">
           {/* Mobile Menu Hamburger */}
           {!isLoginPage && (
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(!mobileDrawerOpen)}
-              className="p-2 -ml-2 text-[#64748B] hover:text-[#0F172A] md:hidden rounded-md border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-colors"
+              className={`p-2 -ml-2 md:hidden rounded-md border transition-colors ${
+                isDark
+                  ? 'text-[#94A3B8] hover:text-white border-[#374151] hover:bg-[#1E293B]'
+                  : 'text-[#64748B] hover:text-[#0F172A] border-[#CBD5E1] hover:bg-[#F4F6F9]'
+              }`}
               aria-label={mobileDrawerOpen ? 'Close management menu' : 'Open management menu'}
             >
               {mobileDrawerOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -72,7 +85,11 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           )}
 
           <Link href={PATHS.admin.dashboard} className="flex items-center gap-2">
-            <span className="font-serif text-base sm:text-lg font-bold tracking-wider text-[#0F172A]">
+            <span
+              className={`font-serif text-base sm:text-lg font-bold tracking-wider transition-colors ${
+                isDark ? 'text-white' : 'text-[#0F172A]'
+              }`}
+            >
               SHREENATH ART WORK
             </span>
             <span className="text-[10px] uppercase font-mono tracking-wider px-2 py-0.5 bg-[#0B132B] text-[#D4AF37] font-bold rounded-xs border border-[#1E293B]">
@@ -87,7 +104,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
             onSubmit={handleGlobalSearch}
             className="hidden lg:flex items-center flex-1 max-w-md mx-8 relative"
           >
-            <div className="absolute left-3 text-[#94A3B8] pointer-events-none">
+            <div className={`absolute left-3 pointer-events-none ${isDark ? 'text-[#64748B]' : 'text-[#94A3B8]'}`}>
               <Search className="w-3.5 h-3.5" />
             </div>
             <input
@@ -95,7 +112,11 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder="Search orders, artworks, collectors, SKUs..."
-              className="w-full bg-[#F8FAFC] text-[#0F172A] placeholder-[#94A3B8] text-xs rounded-md border border-[#E2E8F0] py-2 pl-9 pr-3 focus:outline-none focus:border-[#D4AF37] focus:bg-white focus:ring-1 focus:ring-[#D4AF37] transition-all"
+              className={`w-full text-xs rounded-md border py-2 pl-9 pr-3 transition-all focus:outline-none focus:ring-1 ${
+                isDark
+                  ? 'bg-[#1E293B] text-[#F8FAFC] placeholder-[#64748B] border-[#374151] focus:border-[#E5C158] focus:bg-[#111827] focus:ring-[#E5C158]'
+                  : 'bg-[#F4F6F9] text-[#0F172A] placeholder-[#94A3B8] border-[#CBD5E1] focus:border-[#D4AF37] focus:bg-white focus:ring-[#D4AF37]'
+              }`}
             />
           </form>
         )}
@@ -106,18 +127,45 @@ export function AdminHeader({ user }: AdminHeaderProps) {
             href={PATHS.home}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#475569] hover:text-[#0F172A] flex items-center gap-1.5 py-1.5 px-3 rounded-md border border-[#E2E8F0] hover:bg-[#F8FAFC] font-medium transition-colors"
+            className={`flex items-center gap-1.5 py-1.5 px-3 rounded-md border font-medium transition-colors ${
+              isDark
+                ? 'text-[#CBD5E1] hover:text-white border-[#374151] hover:bg-[#1E293B]'
+                : 'text-[#475569] hover:text-[#0F172A] border-[#CBD5E1] hover:bg-[#F4F6F9]'
+            }`}
             title="Open Live Gallery in new tab"
           >
             <span className="hidden sm:inline">Storefront</span>
             <ExternalLink className="w-3.5 h-3.5 text-[#D4AF37]" />
           </Link>
 
+          {/* Night Mode / Day Mode Toggle with Animated Transition */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={`p-2 rounded-md border transition-all duration-200 flex items-center justify-center relative overflow-hidden group ${
+              isDark
+                ? 'bg-[#1E293B] text-[#F3BA2F] border-[#374151] hover:bg-[#334155] hover:border-[#4B5563]'
+                : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-[#F4F6F9] hover:text-[#0F172A]'
+            }`}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Night Mode'}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Night Mode'}
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4 text-[#F3BA2F] day-icon-enter group-hover:rotate-45 transition-transform" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#334155] night-icon-enter group-hover:-rotate-12 transition-transform" />
+            )}
+          </button>
+
           {/* Notifications Bell */}
           {!isLoginPage && (
             <Link
               href={PATHS.admin.orders}
-              className="p-2 text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] border border-[#E2E8F0] rounded-md transition-colors relative"
+              className={`p-2 rounded-md border transition-colors relative ${
+                isDark
+                  ? 'text-[#CBD5E1] hover:text-white border-[#374151] hover:bg-[#1E293B]'
+                  : 'text-[#475569] hover:text-[#0F172A] border-[#CBD5E1] hover:bg-[#F4F6F9]'
+              }`}
               title="Notifications & Fulfillment Queue"
             >
               <Bell className="w-4 h-4" />
@@ -126,9 +174,9 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           )}
 
           {user && (
-            <div className="flex items-center gap-3 pl-2 sm:pl-3 border-l border-[#E2E8F0]">
+            <div className={`flex items-center gap-3 pl-2 sm:pl-3 border-l ${isDark ? 'border-[#293548]' : 'border-[#CBD5E1]'}`}>
               <div className="text-right hidden sm:block">
-                <span className="block font-semibold truncate max-w-[140px] text-[#0F172A]">
+                <span className={`block font-semibold truncate max-w-[140px] ${isDark ? 'text-white' : 'text-[#0F172A]'}`}>
                   {user.name || user.email}
                 </span>
                 <span className="text-[10px] text-[#D4AF37] uppercase tracking-wider font-mono font-bold">
@@ -139,7 +187,11 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               <button
                 type="button"
                 onClick={() => signOut({ callbackUrl: PATHS.admin.login() })}
-                className="p-2 text-[#64748B] hover:text-[#DC2626] hover:bg-rose-50 border border-[#E2E8F0] rounded-md transition-colors"
+                className={`p-2 rounded-md border transition-colors ${
+                  isDark
+                    ? 'text-[#94A3B8] hover:text-rose-400 hover:bg-rose-950/40 border-[#374151]'
+                    : 'text-[#64748B] hover:text-[#DC2626] hover:bg-rose-50 border-[#CBD5E1]'
+                }`}
                 title="Sign Out of Management"
                 aria-label="Sign Out"
               >

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Role } from '@prisma/client';
 import { PATHS, isPathActive } from '@/lib/paths';
 import { ADMIN_NAV_SECTIONS } from './adminNavConfig';
+import { useAdminTheme } from './AdminThemeProvider';
 
 interface AdminSidebarProps {
   role?: Role;
@@ -13,6 +14,8 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ role }: AdminSidebarProps) {
   const pathname = usePathname();
+  const { theme } = useAdminTheme();
+  const isDark = theme === 'dark';
 
   // If on admin login page, hide sidebar
   if (pathname === PATHS.admin.login()) {
@@ -20,8 +23,14 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
   }
 
   return (
-    <aside className="w-[248px] bg-[#0B132B] text-[#F8FAFC] border-r border-[#172347] flex flex-col shrink-0 overflow-y-auto hidden md:flex select-none">
-      <div className="p-4 border-b border-[#172347]">
+    <aside
+      className={`w-[248px] border-r flex flex-col shrink-0 overflow-y-auto hidden md:flex select-none transition-colors duration-300 ${
+        isDark
+          ? 'bg-[#060911] text-[#F8FAFC] border-[#1A2438]'
+          : 'bg-[#0B132B] text-[#F8FAFC] border-[#172347]'
+      }`}
+    >
+      <div className={`p-4 border-b ${isDark ? 'border-[#1A2438]' : 'border-[#172347]'}`}>
         <Link href={PATHS.admin.dashboard} className="block group">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-xs bg-[#D4AF37] flex items-center justify-center text-[#0B132B] font-serif font-black text-xs shadow-xs">
@@ -56,20 +65,32 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
                     href={item.href}
                     className={`flex items-center justify-between px-3 py-2 text-xs font-medium rounded-md transition-all duration-150 ${
                       isActive
-                        ? 'bg-[#162244] text-white border-l-2 border-[#D4AF37] font-semibold shadow-xs'
+                        ? isDark
+                          ? 'bg-[#0E1626] text-white border-l-2 border-[#E5C158] font-semibold shadow-xs'
+                          : 'bg-[#162244] text-white border-l-2 border-[#D4AF37] font-semibold shadow-xs'
+                        : isDark
+                        ? 'text-[#94A3B8] hover:text-white hover:bg-[#0E1626]/70'
                         : 'text-[#94A3B8] hover:text-white hover:bg-[#162244]/60'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 truncate">
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-colors ${
-                          isActive ? 'text-[#D4AF37]' : 'text-[#64748B]'
+                          isActive
+                            ? isDark ? 'text-[#E5C158]' : 'text-[#D4AF37]'
+                            : 'text-[#64748B]'
                         }`}
                       />
                       <span className="truncate">{item.label}</span>
                     </div>
                     {item.badge && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[#162244] text-[#E5C158] font-semibold border border-[#233566]">
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full font-semibold border ${
+                          isDark
+                            ? 'bg-[#0E1626] text-[#E5C158] border-[#1E2E4E]'
+                            : 'bg-[#162244] text-[#E5C158] border-[#233566]'
+                        }`}
+                      >
                         {item.badge}
                       </span>
                     )}
@@ -81,7 +102,13 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
         ))}
       </div>
 
-      <div className="p-3.5 border-t border-[#172347] bg-[#060B1A]">
+      <div
+        className={`p-3.5 border-t transition-colors duration-300 ${
+          isDark
+            ? 'border-[#1A2438] bg-[#03060B]'
+            : 'border-[#172347] bg-[#060B1A]'
+        }`}
+      >
         <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
           <div>
             <p className="font-semibold text-white">Temple Sanctum</p>

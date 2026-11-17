@@ -116,26 +116,26 @@ export default function AdminReturnsPage() {
   };
 
   const statusBadges: Record<string, string> = {
-    REQUESTED: 'bg-amber-50 text-amber-800 border-amber-200',
-    APPROVED: 'bg-blue-50 text-blue-800 border-blue-200',
-    PICKED_UP: 'bg-purple-50 text-purple-800 border-purple-200',
-    RECEIVED: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-    REFUNDED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    REJECTED: 'bg-rose-50 text-rose-800 border-rose-200',
+    REQUESTED: 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
+    APPROVED: 'bg-blue-50 text-blue-800 border-blue-300 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800',
+    PICKED_UP: 'bg-purple-50 text-purple-800 border-purple-300 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-800',
+    RECEIVED: 'bg-indigo-50 text-indigo-800 border-indigo-300 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800',
+    REFUNDED: 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
+    REJECTED: 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800',
   };
 
   return (
     <div className="space-y-6 max-w-7xl">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--edge)] pb-4">
         <div>
-          <span className="text-xs uppercase tracking-widest text-[#D4AF37] font-mono font-semibold block">
+          <span className="text-xs uppercase tracking-widest text-[var(--gold)] font-mono font-semibold block">
             Quality Assurance & Concierge
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#0F172A]">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-dark)]">
             Artwork Returns & Refunds Queue
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-[var(--ink-soft)] mt-1">
             Manage collector claims, arrange reverse pickup, verify temple art condition, and trigger payment gateway refunds.
           </p>
         </div>
@@ -151,8 +151,8 @@ export default function AdminReturnsPage() {
               onClick={() => setActiveFilter(status)}
               className={`px-3 py-1.5 rounded-md border transition-colors whitespace-nowrap font-medium ${
                 activeFilter === status
-                  ? 'bg-[#0B132B] text-white border-[#0B132B] shadow-xs'
-                  : 'bg-white border-[#E2E8F0] text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  ? 'bg-[#0B132B] dark:bg-[#E5C158] text-white dark:text-[#0B132B] border-[#0B132B] dark:border-[#E5C158] shadow-xs'
+                  : 'bg-[var(--surface)] border-[var(--edge)] text-[var(--ink-soft)] hover:bg-[var(--surface-2)] hover:text-[var(--ink-dark)]'
               }`}
             >
               {status}
@@ -163,14 +163,14 @@ export default function AdminReturnsPage() {
 
       {/* Returns Queue Cards */}
       {loading ? (
-        <div className="py-12 text-center text-xs text-slate-400">Loading returns queue...</div>
+        <div className="py-12 text-center text-xs text-[var(--ink-muted)]">Loading returns queue...</div>
       ) : returns.length === 0 ? (
-        <div className="admin-card p-8 text-center space-y-2">
-          <RotateCcw className="w-8 h-8 text-[#D4AF37] mx-auto opacity-70" />
-          <h3 className="font-serif text-base font-semibold text-[#0F172A]">
+        <div className="card p-8 text-center space-y-2">
+          <RotateCcw className="w-8 h-8 text-[var(--gold)] mx-auto opacity-70" />
+          <h3 className="font-serif text-base font-semibold text-[var(--ink-dark)]">
             No Return Claims Found
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--ink-soft)]">
             There are no customer return claims under the &ldquo;{activeFilter}&rdquo; status filter.
           </p>
         </div>
@@ -179,37 +179,37 @@ export default function AdminReturnsPage() {
           {returns.map((ret) => (
             <div
               key={ret.id}
-              className="admin-card p-5 space-y-4"
+              className="card p-5 space-y-4"
             >
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#F1F5F9] pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[var(--edge-subtle)] pb-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-serif font-bold text-base text-[#0F172A]">
+                    <span className="font-serif font-bold text-base text-[var(--ink-dark)]">
                       Order #{ret.order?.orderNumber}
                     </span>
                     <span
-                      className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-xs border ${
-                        statusBadges[ret.status] || 'bg-slate-100 text-slate-800 border-slate-200'
+                      className={`stamp-badge ${
+                        statusBadges[ret.status] || 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                       }`}
                     >
                       {ret.status}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Collector: <span className="font-medium text-[#0F172A]">{ret.order?.customerName}</span> •{' '}
+                  <p className="text-xs text-[var(--ink-soft)] mt-0.5">
+                    Collector: <span className="font-medium text-[var(--ink-dark)]">{ret.order?.customerName}</span> •{' '}
                     {ret.order?.customerEmail} • +91 {ret.order?.customerPhone}
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-[var(--ink-muted)] mt-0.5 font-mono-data">
                     Claim Date: {new Date(ret.createdAt).toLocaleString('en-IN')}
                   </p>
                 </div>
 
                 <div className="sm:text-right">
-                  <span className="text-xs text-slate-400 block font-mono">Claimed Value</span>
-                  <span className="font-serif text-lg font-bold text-[#0F172A]">
+                  <span className="text-xs text-[var(--ink-muted)] block font-mono">Claimed Value</span>
+                  <span className="font-serif text-lg font-bold text-[var(--ink-dark)] font-mono-data">
                     {formatPrice(ret.refundAmount || ret.order?.total || 0)}
                   </span>
-                  <span className="text-[10px] text-slate-400 block font-mono">
+                  <span className="text-[10px] text-[var(--ink-muted)] block font-mono">
                     Method: {ret.order?.paymentMethod}
                   </span>
                 </div>
@@ -217,20 +217,20 @@ export default function AdminReturnsPage() {
 
               {/* Items List */}
               <div className="space-y-1.5 text-xs">
-                <span className="font-semibold text-slate-400 uppercase text-[10px] tracking-wider">
+                <span className="font-semibold text-[var(--ink-muted)] uppercase text-[10px] tracking-wider">
                   Paintings Included in this Return:
                 </span>
-                <div className="divide-y divide-[#F1F5F9] border border-[#E2E8F0] rounded-md p-3 bg-[#F8FAFC]">
+                <div className="divide-y divide-[var(--edge-subtle)] border border-[var(--edge)] rounded-md p-3 bg-[var(--surface-2)]">
                   {ret.items.map((i) => (
                     <div
                       key={i.id}
-                      className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between text-xs text-slate-600"
+                      className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between text-xs text-[var(--ink-mid)]"
                     >
                       <span>
                         {i.orderItem?.titleSnapshot} ({i.orderItem?.sizeSnapshot} •{' '}
                         {i.orderItem?.frameSnapshot}) × {i.quantity}
                       </span>
-                      <span className="font-mono font-semibold text-[#0F172A]">
+                      <span className="font-mono font-semibold text-[var(--ink-dark)] font-mono-data">
                         {formatPrice(i.orderItem?.subtotal)}
                       </span>
                     </div>
@@ -239,27 +239,27 @@ export default function AdminReturnsPage() {
               </div>
 
               {/* Customer Reason & Admin Note */}
-              <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md space-y-1 text-xs">
+              <div className="p-3 bg-[var(--surface-2)] border border-[var(--edge)] rounded-md space-y-1 text-xs">
                 <p>
-                  <span className="font-semibold text-[#0F172A]">Collector Reason:</span>{' '}
-                  <span className="text-slate-600">{ret.reason}</span>
+                  <span className="font-semibold text-[var(--ink-dark)]">Collector Reason:</span>{' '}
+                  <span className="text-[var(--ink-mid)]">{ret.reason}</span>
                 </p>
                 {ret.adminResponse && (
-                  <p className="pt-1 border-t border-[#E2E8F0] text-emerald-800">
+                  <p className="pt-1 border-t border-[var(--edge)] text-emerald-800 dark:text-emerald-400">
                     <span className="font-semibold">Curator Note:</span> {ret.adminResponse}
                   </p>
                 )}
               </div>
 
               {/* Action Buttons depending on status */}
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#F1F5F9]">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--edge-subtle)]">
                 {ret.status === 'REQUESTED' && (
                   <>
                     <button
                       type="button"
                       disabled={actionLoading !== null}
                       onClick={() => handleAction(ret.id, 'approve')}
-                      className="admin-btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5"
+                      className="btn btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Approve Reverse Pickup</span>
@@ -271,7 +271,7 @@ export default function AdminReturnsPage() {
                         const reason = prompt('Enter rejection reason:');
                         if (reason) handleAction(ret.id, 'reject', { adminResponse: reason });
                       }}
-                      className="admin-btn-secondary text-xs py-1.5 px-3 text-rose-700 hover:bg-rose-50 border-rose-200"
+                      className="btn btn-ghost text-xs py-1.5 px-3 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-rose-300 dark:border-rose-800"
                     >
                       <span>Reject Claim</span>
                     </button>
@@ -283,7 +283,7 @@ export default function AdminReturnsPage() {
                     type="button"
                     disabled={actionLoading !== null}
                     onClick={() => handleAction(ret.id, 'mark_picked_up')}
-                    className="admin-btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5"
+                    className="btn btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5"
                   >
                     <Truck className="w-3.5 h-3.5" />
                     <span>Mark Handed Over to Courier</span>
@@ -295,7 +295,7 @@ export default function AdminReturnsPage() {
                     type="button"
                     disabled={actionLoading !== null}
                     onClick={() => handleAction(ret.id, 'mark_received')}
-                    className="admin-btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5"
+                    className="btn btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5"
                   >
                     <Package className="w-3.5 h-3.5" />
                     <span>Mark Received at Studio (Restock)</span>
@@ -317,7 +317,7 @@ export default function AdminReturnsPage() {
                         handleAction(ret.id, 'execute_refund');
                       }
                     }}
-                    className="py-1.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
+                    className="btn btn-success text-xs py-1.5 px-4 flex items-center gap-1.5"
                   >
                     <DollarSign className="w-3.5 h-3.5" />
                     <span>Execute Payment Refund</span>
@@ -325,8 +325,8 @@ export default function AdminReturnsPage() {
                 )}
 
                 {ret.status === 'REFUNDED' && (
-                  <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <span className="stamp-badge bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Return and Refund Completed</span>
                   </span>
                 )}

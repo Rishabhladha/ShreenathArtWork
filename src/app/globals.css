@@ -1,4 +1,6 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
 @import "tailwindcss";
+@import "../styles/admin-fundsroom.css";
 
 @theme {
   --color-ink: #1A1613;
@@ -57,18 +59,18 @@
     --accent-saffron: #B8860B;
     --accent-gold: #C59B27;
 
-    /* Admin Gallery Suite Tokens: Sacred Lapis, Marble & Gilded Gold */
-    --admin-bg: #F8FAFC;
-    --admin-surface: #FFFFFF;
-    --admin-border: #E2E8F0;
-    --admin-sidebar: #0B132B;
-    --admin-sidebar-surface: #1E293B;
-    --admin-sidebar-border: #1E293B;
-    --admin-gold: #D4AF37;
-    --admin-gold-hover: #C5A059;
-    --admin-text-main: #0F172A;
-    --admin-text-sub: #475569;
-    --admin-text-muted: #94A3B8;
+    /* Admin Executive Suite Tokens (Light: Pleasant Off-White / Dark: Deep Night) */
+    --admin-bg: var(--canvas);
+    --admin-surface: var(--surface);
+    --admin-border: var(--edge);
+    --admin-sidebar: var(--sidebar-bg);
+    --admin-sidebar-surface: var(--sidebar-surface);
+    --admin-sidebar-border: var(--sidebar-border);
+    --admin-gold: var(--gold);
+    --admin-gold-hover: var(--gold-hover);
+    --admin-text-main: var(--ink-dark);
+    --admin-text-sub: var(--ink-mid);
+    --admin-text-muted: var(--ink-soft);
   }
 
   body {
@@ -317,17 +319,17 @@
 }
 
 /* ==========================================================================
-   Admin Gallery Suite Components (Crisp, High-Contrast Luxury Atelier)
+   Admin Suite Components (Adapts to Light & Night Mode via CSS Tokens)
    ========================================================================== */
 .admin-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
   border-radius: 0.5rem;
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
-  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out, background-color 300ms ease;
 }
 .admin-card:hover {
-  border-color: #CBD5E1;
+  border-color: var(--edge-strong);
 }
 
 .admin-btn-primary {
@@ -335,20 +337,21 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background-color: #0B132B;
-  color: #FFFFFF;
+  background-color: var(--ink-dark);
+  color: var(--canvas);
   font-size: 0.8125rem;
   font-weight: 600;
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;
-  border: 1px solid #0B132B;
-  box-shadow: 0 1px 2px 0 rgba(11, 19, 43, 0.12);
+  border: 1px solid var(--ink-dark);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.12);
   transition: all 150ms ease-out;
   cursor: pointer;
 }
 .admin-btn-primary:hover:not(:disabled) {
-  background-color: #1E293B;
-  border-color: #1E293B;
+  background-color: var(--surface-alt);
+  border-color: var(--edge-strong);
+  color: var(--ink-dark);
   transform: translateY(-0.5px);
 }
 .admin-btn-primary:active:not(:disabled) {
@@ -360,21 +363,21 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background-color: #FFFFFF;
-  color: #1E293B;
+  background-color: var(--surface);
+  color: var(--ink-dark);
   font-size: 0.8125rem;
   font-weight: 500;
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--edge);
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
   transition: all 150ms ease-out;
   cursor: pointer;
 }
 .admin-btn-secondary:hover:not(:disabled) {
-  background-color: #F8FAFC;
-  border-color: #CBD5E1;
-  color: #0F172A;
+  background-color: var(--surface-2);
+  border-color: var(--edge-strong);
+  color: var(--ink-dark);
 }
 
 .admin-btn-gold {
@@ -382,18 +385,18 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background-color: #D4AF37;
+  background-color: var(--gold);
   color: #0B132B;
   font-size: 0.8125rem;
   font-weight: 600;
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;
-  border: 1px solid #D4AF37;
+  border: 1px solid var(--gold);
   box-shadow: 0 1px 2px 0 rgba(212, 175, 55, 0.2);
   transition: all 150ms ease-out;
   cursor: pointer;
 }
 .admin-btn-gold:hover:not(:disabled) {
-  background-color: #C5A059;
-  border-color: #C5A059;
+  background-color: var(--gold-hover);
+  border-color: var(--gold-hover);
 }
