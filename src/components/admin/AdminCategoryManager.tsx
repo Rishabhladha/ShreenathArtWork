@@ -63,130 +63,163 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete category "${name}"?`)) return;
-    setError(null);
+  const handleDelete = async (id: string, catName: string, productCount: number) => {
+    if (productCount > 0) {
+      alert(`Cannot delete category "${catName}" because it has ${productCount} active paintings.`);
+      return;
+    }
+    if (!confirm(`Delete category "${catName}"?`)) return;
 
     try {
-      const res = await fetch(`/api/admin/categories?id=${id}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to delete category');
+      const res = await fetch(`/api/admin/categories/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setCategories((prev) => prev.filter((c) => c.id !== id));
+        router.refresh();
+      } else {
+        const d = await res.json();
+        alert(d.error || 'Failed to delete');
       }
-      setCategories((prev) => prev.filter((c) => c.id !== id));
-      router.refresh();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error deleting category');
+    } catch {
+      alert('Technical error deleting category');
     }
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      {/* Categories List */}
-      <div className="lg:col-span-2 space-y-3">
-        <h2 className="font-serif text-base font-semibold text-[var(--ink-dark)]">
-          Existing Traditions
-        </h2>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Category List (2 Cols) */}
+      <div className="lg:col-span-2 space-y-4">
+        <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <h2 className="font-semibold text-sm text-slate-900">
+              Active Art Categories & Series ({categories.length})
+            </h2>
+          </div>
 
-        <div className="card divide-y divide-[var(--edge)] overflow-hidden">
-          {categories.map((c) => (
-            <div key={c.id} className="p-4 flex items-center justify-between gap-4 text-xs hover:bg-[var(--surface-2)] transition-colors">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-sm text-[var(--ink-dark)]">{c.name}</span>
-                  <span className="text-[10px] text-[var(--ink-muted)] font-mono font-mono-data">/catalog?category={c.slug}</span>
-                </div>
-                {c.description && <p className="text-[var(--ink-mid)]">{c.description}</p>}
-                <p className="text-[11px] text-[var(--ink-muted)] font-mono-data">
-                  Order: {c.displayOrder} | {c._count.products} painting(s) cataloged
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleDelete(c.id, c.name)}
-                className="p-1.5 text-[var(--ink-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors"
-                title="Delete category"
-                aria-label={`Delete category ${c.name}`}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[10px] font-mono uppercase tracking-wider">
+                <tr>
+                  <th className="py-2.5 px-4 font-semibold">Category Name</th>
+                  <th className="py-2.5 px-4 font-semibold">URL Slug</th>
+                  <th className="py-2.5 px-4 font-semibold text-center">Artworks</th>
+                  <th className="py-2.5 px-4 font-semibold text-center">Display Order</th>
+                  <th className="py-2.5 px-4 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {categories.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                      No categories defined yet.
+                    </td>
+                  </tr>
+                ) : (
+                  categories.map((c) => (
+                    <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4 font-semibold text-slate-900">
+                        {c.name}
+                        {c.description && (
+                          <span className="block text-[11px] text-slate-400 font-normal">
+                            {c.description}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-500">{c.slug}</td>
+                      <td className="py-3 px-4 text-center">
+                        <span className="font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">
+                          {c._count.products}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-center font-mono text-slate-600">
+                        {c.displayOrder}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(c.id, c.name, c._count.products)}
+                          className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                          title="Delete Category"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      {/* Add Category Form */}
-      <div className="card p-6 space-y-4">
-        <h2 className="font-serif text-base font-semibold text-[var(--ink-dark)]">
-          Add New Category
-        </h2>
+      {/* Create New Form (1 Col) */}
+      <div className="space-y-4">
+        <form onSubmit={handleCreate} className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-xs space-y-4 text-xs">
+          <h2 className="font-semibold text-sm text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
+            <Plus className="w-4 h-4 text-blue-600" />
+            <span>Add New Series / Category</span>
+          </h2>
 
-        {error && (
-          <div className="p-2.5 bg-rose-50 border border-rose-300 rounded-md text-xs text-rose-800 flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
-            <span>{error}</span>
-          </div>
-        )}
+          {error && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        <form onSubmit={handleCreate} className="space-y-3 text-xs">
           <div className="space-y-1">
-            <label className="block text-[var(--ink-soft)] font-medium">Category Name *</label>
+            <label className="block font-medium text-slate-700">Category Title *</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="e.g. Pichwai"
-              className="field-input"
+              placeholder="e.g. Shreenathji Pichwai"
+              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[var(--ink-soft)] font-medium">URL Slug *</label>
+            <label className="block font-medium text-slate-700">URL Slug *</label>
             <input
               type="text"
               required
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              placeholder="pichwai"
-              className="field-input font-mono"
+              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 font-mono outline-none"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[var(--ink-soft)] font-medium">Description</label>
+            <label className="block font-medium text-slate-700">Curator Description</label>
             <textarea
-              rows={2}
+              rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief summary of this art form..."
-              className="field-input"
+              placeholder="Spiritual iconography and artistic significance..."
+              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[var(--ink-soft)] font-medium">Display Order</label>
+            <label className="block font-medium text-slate-700">Display Order</label>
             <input
               type="number"
               value={displayOrder}
               onChange={(e) => setDisplayOrder(e.target.value)}
-              className="field-input"
+              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 font-mono outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn btn-primary text-xs py-2 flex items-center justify-center gap-1.5 disabled:opacity-60"
+            className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-xs disabled:opacity-60 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5 text-[var(--gold)]" />
-            <span>{loading ? 'Creating...' : 'Create Category'}</span>
+            {loading ? 'Creating...' : 'Create Category'}
           </button>
         </form>
       </div>
     </div>
   );
 }
-

@@ -7,13 +7,28 @@ import { Prisma, ProductStatus } from '@prisma/client';
 import { requireAdminSession } from '@/lib/auth';
 import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
-import { Plus, Search, Filter, Edit, Eye } from 'lucide-react';
+import { StatusBadge } from '@/components/admin/StatusBadge';
+import { StatCard } from '@/components/admin/StatCard';
+import {
+  Plus,
+  Search,
+  Edit,
+  Eye,
+  Package,
+  Layers,
+  Warehouse,
+  AlertTriangle,
+  ExternalLink,
+  Sparkles,
+  ArrowUpDown,
+} from 'lucide-react';
 
 interface ProductsPageProps {
   searchParams: Promise<{
     search?: string;
     category?: string;
     status?: string;
+    stock?: string;
   }>;
 }
 
@@ -23,7 +38,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
     redirect(PATHS.admin.login());
   }
 
-  const { search, category, status } = await searchParams;
+  const { search, category, status, stock } = await searchParams;
 
   const where: Prisma.ProductWhereInput = {};
   if (search) {
@@ -39,8 +54,20 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
   if (status && Object.values(ProductStatus).includes(status as ProductStatus)) {
     where.status = status as ProductStatus;
   }
+  if (stock === 'LOW') {
+    where.variants = { some: { stock: { lte: 2, gt: 0 } } };
+  } else if (stock === 'OUT') {
+    where.variants = { every: { stock: 0 } };
+  }
 
-  const [products, categories] = await Promise.all([
+  const [
+    products,
+    categories,
+    totalProductsCount,
+    activeProductsCount,
+    lowStockCount,
+    totalVariantsCount,
+  ] = await Promise.all([
     prisma.product.findMany({
       where,
       include: {
@@ -49,192 +76,278 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
         variants: { orderBy: { price: 'asc' } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     }),
     prisma.category.findMany({
       orderBy: { displayOrder: 'asc' },
     }),
+    prisma.product.count(),
+    prisma.product.count({ where: { status: 'ACTIVE' } }),
+    prisma.productVariant.count({ where: { stock: { lte: 2 } } }),
+    prisma.productVariant.count(),
   ]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--edge)] pb-4">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-[var(--ink-dark)]">
-            Paintings Catalog ({products.length})
-          </h1>
-          <p className="text-xs text-[var(--ink-soft)] mt-0.5">
-            Manage artworks, size and frame variants, stock levels, and photographs.
-          </p>
-        </div>
-        <div>
+    <div className="space-y-6 max-w-[1400px] mx-auto">
+      {/* ── Metric Cards ─────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Catalog Artworks"
+          value={totalProductsCount}
+          sublabel="Artworks registered"
+          icon={Package}
+          accent="#0F172A"
+        />
+        <StatCard
+          label="Live on Storefront"
+          value={activeProductsCount}
+          sublabel="Active for collectors"
+          icon={Layers}
+          accent="#059669"
+        />
+        <StatCard
+          label="Low Stock Reserves"
+          value={lowStockCount}
+          sublabel="<= 2 items remaining"
+          icon={AlertTriangle}
+          accent="#D97706"
+          href="/admin/inventory"
+        />
+        <StatCard
+          label="Framed Size Options"
+          value={totalVariantsCount}
+          sublabel="Standard, Grand, Temple sizes"
+          icon={Warehouse}
+          accent="#2563EB"
+        />
+      </div>
+
+      {/* ── Filters & Search Header ──────────────────────────────────────── */}
+      <div className="card p-4 space-y-3">
+        <form method="GET" className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 flex-1">
+            {/* Search Input */}
+            <div className="relative flex-1" style={{ minWidth: '240px', maxWidth: '360px' }}>
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400"
+              />
+              <input
+                type="search"
+                name="search"
+                defaultValue={search || ''}
+                placeholder="Search by title, medium, tags..."
+                className="field-input text-xs"
+                style={{ paddingLeft: '32px' }}
+              />
+            </div>
+
+            {/* Category Dropdown */}
+            <select
+              name="category"
+              defaultValue={category || ''}
+              className="field-input text-xs"
+              style={{ width: 'auto', minWidth: '150px' }}
+            >
+              <option value="">All Categories & Series</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            {/* Status Dropdown */}
+            <select
+              name="status"
+              defaultValue={status || ''}
+              className="field-input text-xs"
+              style={{ width: 'auto', minWidth: '130px' }}
+            >
+              <option value="">All Statuses</option>
+              <option value="ACTIVE">Active (Live)</option>
+              <option value="DRAFT">Draft (Unlisted)</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
+
+            {/* Stock Health Dropdown */}
+            <select
+              name="stock"
+              defaultValue={stock || ''}
+              className="field-input text-xs"
+              style={{ width: 'auto', minWidth: '130px' }}
+            >
+              <option value="">All Stock Levels</option>
+              <option value="LOW">Low Stock (&lt;= 2)</option>
+              <option value="OUT">Out of Stock</option>
+            </select>
+
+            <button type="submit" className="btn btn-ghost text-xs">
+              Apply Filters
+            </button>
+          </div>
+
           <Link
             href={PATHS.admin.productNew}
-            className="btn btn-primary text-xs py-2 px-3.5 flex items-center gap-1.5"
+            className="btn btn-primary text-xs shadow-xs gap-1.5"
           >
-            <Plus className="w-3.5 h-3.5 text-[var(--gold)]" />
-            <span>Add New Painting</span>
+            <Plus size={14} strokeWidth={2.5} />
+            <span>Add Artwork</span>
           </Link>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="card p-4 flex flex-col sm:flex-row gap-3">
-        <form className="flex-1 flex gap-2">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              name="search"
-              defaultValue={search || ''}
-              placeholder="Search by painting title, medium, or tags..."
-              className="field-input pl-8 py-1.5 text-xs"
-            />
-          </div>
-          <button type="submit" className="btn btn-ghost text-xs py-1.5 px-3">
-            Search
-          </button>
         </form>
-
-        <div className="flex items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
-          <div className="flex gap-2 text-xs">
-            {categories.slice(0, 4).map((c) => (
-              <Link
-                key={c.id}
-                href={`?category=${c.slug}`}
-                className={`px-2.5 py-1 rounded-md border font-medium transition-colors ${
-                  category === c.slug
-                    ? 'bg-[#0B132B] dark:bg-[#E5C158] text-white dark:text-[#0B132B] border-[#0B132B] dark:border-[#E5C158] shadow-xs'
-                    : 'bg-[var(--surface)] text-[var(--ink-soft)] border-[var(--edge)] hover:bg-[var(--surface-2)] hover:text-[var(--ink-dark)]'
-                }`}
-              >
-                {c.name}
-              </Link>
-            ))}
-            {category && (
-              <Link
-                href="/admin/products"
-                className="px-2 py-1 text-rose-500 hover:underline font-medium"
-              >
-                Clear
-              </Link>
-            )}
-          </div>
-        </div>
       </div>
 
-      {/* Products Table with Visible Row & Column Gridlines */}
-      <div className="ledger-table-container">
-        <table className="ledger-table">
-          <thead>
-            <tr>
-              <th>Artwork</th>
-              <th>Category</th>
-              <th>Variants</th>
-              <th>Price Range</th>
-              <th>Total Stock</th>
-              <th>Status</th>
-              <th className="text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-[var(--ink-muted)]">
-                  No paintings found matching the criteria.
-                </td>
-              </tr>
-            ) : (
-              products.map((p) => {
-                const totalStock = p.variants.reduce((acc, v) => acc + v.stock, 0);
-                const minPrice = p.variants[0]?.price || 0;
-                const maxPrice = p.variants[p.variants.length - 1]?.price || minPrice;
-                const primaryImage = p.images[0]?.url || '/placeholder-artwork.svg';
+      {/* ── Catalog Table ────────────────────────────────────────────────── */}
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3 border-b border-slate-200/80 bg-slate-50/60 flex items-center justify-between text-xs text-slate-500">
+          <span className="font-medium">
+            Showing {products.length} artwork listing{products.length !== 1 ? 's' : ''}
+          </span>
+          <span className="font-mono text-[11px]">Sorted by newest additions</span>
+        </div>
 
-                return (
-                  <tr key={p.id}>
-                    <td>
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-10 h-12 bg-[var(--surface-2)] border border-[var(--edge)] rounded-xs overflow-hidden shrink-0">
-                          <Image
-                            src={primaryImage}
-                            alt={p.title}
-                            fill
-                            className="object-cover"
-                          />
+        <div className="overflow-x-auto">
+          <table className="ledger-table">
+            <thead>
+              <tr>
+                <th>Artwork</th>
+                <th>Category</th>
+                <th className="text-right">Price Range</th>
+                <th>Available Sizes & Frames</th>
+                <th className="text-center">Stock on Hand</th>
+                <th className="text-center">Visibility</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-14 text-center text-sm italic text-slate-400">
+                    No artworks found matching the specified filters.
+                  </td>
+                </tr>
+              ) : (
+                products.map((prod) => {
+                  const minPrice = prod.variants[0]?.price ?? 0;
+                  const maxPrice = prod.variants[prod.variants.length - 1]?.price ?? minPrice;
+                  const totalStock = prod.variants.reduce((sum, v) => sum + v.stock, 0);
+                  const firstImg = prod.images[0]?.url;
+
+                  return (
+                    <tr key={prod.id}>
+                      {/* Thumbnail & Title */}
+                      <td>
+                        <div className="flex items-center gap-3">
+                          {firstImg ? (
+                            <div className="relative w-10 h-12 rounded-md overflow-hidden shrink-0 border border-slate-200 bg-slate-100 shadow-2xs">
+                              <Image
+                                src={firstImg}
+                                alt={prod.title}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-12 rounded-md flex items-center justify-center shrink-0 text-[10px] font-mono bg-slate-100 text-slate-400 border border-slate-200">
+                              No Pic
+                            </div>
+                          )}
+                          <div>
+                            <Link
+                              href={PATHS.admin.productEdit(prod.id)}
+                              className="font-semibold text-xs text-slate-900 hover:text-blue-600 block leading-tight"
+                            >
+                              {prod.title}
+                            </Link>
+                            <span className="text-[11px] text-slate-400 block mt-0.5 font-mono">
+                              {prod.medium || 'Nathdwara Stone Pigment'}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="font-serif font-semibold text-[var(--ink-dark)] truncate max-w-xs">
-                            {p.title}
-                          </p>
-                          <p className="text-[11px] text-[var(--ink-muted)] truncate max-w-xs">
-                            {p.medium}
-                          </p>
+                      </td>
+
+                      {/* Category */}
+                      <td>
+                        <span className="stamp-badge text-[10px] py-0.5 px-2 bg-slate-100 text-slate-700 border-slate-200">
+                          {prod.category?.name || 'Uncategorized'}
+                        </span>
+                      </td>
+
+                      {/* Price Range */}
+                      <td className="text-right">
+                        <span className="font-mono font-bold text-xs text-slate-900">
+                          {minPrice === maxPrice
+                            ? formatPrice(minPrice)
+                            : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`}
+                        </span>
+                      </td>
+
+                      {/* Variants & Sizes */}
+                      <td>
+                        <div className="flex items-center gap-1 flex-wrap max-w-[220px]">
+                          {prod.variants.slice(0, 3).map((v) => (
+                            <span
+                              key={v.id}
+                              className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                            >
+                              {v.size}
+                            </span>
+                          ))}
+                          {prod.variants.length > 3 && (
+                            <span className="text-[10px] font-mono text-slate-400">
+                              +{prod.variants.length - 3} more
+                            </span>
+                          )}
                         </div>
-                      </div>
-                    </td>
-                    <td className="text-[var(--ink-mid)] font-medium">
-                      {p.category.name}
-                    </td>
-                    <td className="font-mono text-[var(--ink-soft)] font-mono-data">
-                      {p.variants.length}
-                    </td>
-                    <td className="text-[var(--ink-dark)] font-medium font-mono-data">
-                      {minPrice === maxPrice
-                        ? formatPrice(minPrice)
-                        : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`}
-                    </td>
-                    <td>
-                      <span
-                        className={`font-semibold font-mono-data ${
-                          totalStock === 0
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : totalStock <= 2
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
-                        }`}
-                      >
-                        {totalStock} units
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className={`stamp-badge ${
-                          p.status === 'ACTIVE'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
-                            : p.status === 'DRAFT'
-                            ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
-                            : 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-                    <td className="text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          href={PATHS.product(p.slug)}
-                          target="_blank"
-                          className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-dark)] transition-colors"
-                          title="View on site"
+                      </td>
+
+                      {/* Total Stock */}
+                      <td className="text-center">
+                        <span
+                          className={`font-mono font-bold text-xs px-2.5 py-0.5 rounded inline-block border ${
+                            totalStock === 0
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : totalStock <= 2
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}
                         >
-                          <Eye className="w-3.5 h-3.5" />
-                        </Link>
-                        <Link
-                          href={PATHS.admin.productEdit(p.id)}
-                          className="btn btn-ghost text-xs py-1 px-2.5 flex items-center gap-1"
-                        >
-                          <Edit className="w-3 h-3" />
-                          <span>Edit</span>
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                          {totalStock === 0 ? 'Out of Stock' : `${totalStock} in stock`}
+                        </span>
+                      </td>
+
+                      {/* Status */}
+                      <td className="text-center">
+                        <StatusBadge status={prod.status} />
+                      </td>
+
+                      {/* Actions */}
+                      <td className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={PATHS.product(prod.slug)}
+                            target="_blank"
+                            className="btn btn-ghost text-xs p-1.5"
+                            title="View on storefront"
+                          >
+                            <Eye size={12} />
+                          </Link>
+                          <Link
+                            href={PATHS.admin.productEdit(prod.id)}
+                            className="btn btn-ghost text-xs py-1 px-2.5 gap-1"
+                          >
+                            <Edit size={11} />
+                            <span>Edit</span>
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

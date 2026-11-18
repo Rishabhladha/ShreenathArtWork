@@ -3,8 +3,8 @@ import {
   Package,
   Layers,
   ShoppingBag,
+  Truck,
   CreditCard,
-  RotateCcw,
   Users,
   Activity,
   Warehouse,
@@ -14,6 +14,7 @@ import {
   Mail,
   Settings,
   ShieldCheck,
+  RotateCcw,
   type LucideIcon,
 } from 'lucide-react';
 import { PATHS } from '@/lib/paths';
@@ -49,18 +50,19 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     ],
   },
   {
-    title: 'Commerce & Sales',
+    title: 'Commerce & Logistics',
     items: [
-      { href: PATHS.admin.orders, label: 'Orders & Shipments', icon: ShoppingBag },
-      { href: '/admin/returns', label: 'Returns & Claims', icon: RotateCcw },
-      { href: PATHS.admin.payments, label: 'Payments & Refunds', icon: CreditCard },
+      { href: PATHS.admin.orders, label: 'Orders Management', icon: ShoppingBag },
+      { href: '/admin/delivery', label: 'Delivery & Shipments', icon: Truck },
+      { href: '/admin/returns', label: 'Returns & Refunds', icon: RotateCcw },
+      { href: PATHS.admin.payments, label: 'Payments & Revenue', icon: CreditCard },
       { href: PATHS.admin.coupons, label: 'Discount Coupons', icon: Tag },
     ],
   },
   {
     title: 'Collectors & Relations',
     items: [
-      { href: PATHS.admin.customers, label: 'Customer Accounts', icon: Users },
+      { href: PATHS.admin.customers, label: 'Customer Directory', icon: Users },
       { href: PATHS.admin.enquiries, label: 'Inquiries & Commissions', icon: MailQuestion },
       { href: PATHS.admin.reviews, label: 'Reviews Moderation', icon: MessageSquare },
       { href: PATHS.admin.newsletter, label: 'Newsletter Subscribers', icon: Mail },
@@ -69,7 +71,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
   {
     title: 'System',
     items: [
-      { href: PATHS.admin.settings, label: 'Gallery Settings', icon: Settings },
+      { href: PATHS.admin.settings, label: 'Store Settings', icon: Settings },
     ],
   },
 ];

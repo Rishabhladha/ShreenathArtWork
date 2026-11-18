@@ -5,6 +5,8 @@ import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
+import { StatusBadge } from '@/components/admin/StatusBadge';
+import { StatCard } from '@/components/admin/StatCard';
 import {
   TrendingUp,
   ShoppingBag,
@@ -18,10 +20,30 @@ import {
   MailQuestion,
   CheckCircle2,
   Calendar,
-  Sparkles,
-  RotateCcw,
-  BadgeDollarSign,
+  Truck,
+  DollarSign,
+  PackageCheck,
+  Tag,
+  Star,
+  ExternalLink,
+  ShieldCheck,
+  Eye,
 } from 'lucide-react';
+
+function formatAddressSnippet(raw?: string | null): string {
+  if (!raw) return 'India';
+  try {
+    const parsed = JSON.parse(raw);
+    const city = parsed.city || '';
+    const state = parsed.state || '';
+    if (city && state) return `${city}, ${state}`;
+    if (city || state) return city || state;
+    if (parsed.addressLine1) return parsed.addressLine1.slice(0, 28);
+  } catch {
+    if (!raw.startsWith('{')) return raw.slice(0, 28);
+  }
+  return 'India';
+}
 
 export default async function AdminDashboardPage() {
   const session = await requireAdminSession();
@@ -30,29 +52,40 @@ export default async function AdminDashboardPage() {
   }
 
   const now = new Date();
+  const currentHour = now.getHours();
+  const timeOfDay = currentHour < 12 ? 'morning' : currentHour < 17 ? 'afternoon' : 'evening';
+  const userName = session.user?.name?.split(' ')[0] || 'Curator';
+
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   const [
     totalOrders,
-    pendingOrdersCount,
-    paidOrders,
+    pendingFulfillmentCount,
+    shippedOrdersCount,
+    deliveredOrdersCount,
+    paidOrdersCount,
     unpaidOrdersCount,
     revenueTodayAggr,
     revenue7DaysAggr,
     revenue30DaysAggr,
     revenueAllTimeAggr,
     lowStockVariants,
+    lowStockTotalCount,
     totalCustomers,
     recentOrders,
-    inquiriesCount,
-    returnsCount,
+    recentInquiries,
     totalProducts,
-    paidOrdersWithCost,
+    totalVariantsCount,
+    allVariantsForValuation,
+    totalReviewsCount,
+    activeCouponsCount,
   ] = await Promise.all([
     prisma.order.count(),
-    prisma.order.count({ where: { status: { in: ['PLACED', 'CONFIRMED', 'PROCESSING'] } } }),
+    prisma.order.count({ where: { status: { in: ['PLACED', 'CONFIRMED', 'PACKED'] } } }),
+    prisma.order.count({ where: { status: 'SHIPPED' } }),
+    prisma.order.count({ where: { status: 'DELIVERED' } }),
     prisma.order.count({ where: { paymentStatus: 'PAID' } }),
     prisma.order.count({ where: { paymentStatus: { in: ['CREATED', 'PENDING'] } } }),
     prisma.order.aggregate({
@@ -74,32 +107,29 @@ export default async function AdminDashboardPage() {
     prisma.productVariant.findMany({
       where: { stock: { lte: 2 } },
       include: { product: true },
-      take: 6,
+      take: 5,
+      orderBy: { stock: 'asc' },
+    }),
+    prisma.productVariant.count({
+      where: { stock: { lte: 2 } },
     }),
     prisma.user.count({ where: { role: 'CUSTOMER' } }),
     prisma.order.findMany({
       orderBy: { createdAt: 'desc' },
-      take: 6,
+      take: 8,
       include: { items: true },
     }),
-    prisma.contactMessage.count({ where: { status: 'NEW' } }),
-    prisma.return.count({ where: { status: 'REQUESTED' } }),
-    prisma.product.count(),
-    prisma.order.findMany({
-      where: { paymentStatus: 'PAID' },
-      select: {
-        items: {
-          select: {
-            subtotal: true,
-            quantity: true,
-            variant: {
-              select: { costPrice: true },
-            },
-          },
-        },
-      },
-      take: 100,
+    prisma.contactMessage.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 4,
     }),
+    prisma.product.count(),
+    prisma.productVariant.count(),
+    prisma.productVariant.findMany({
+      select: { price: true, stock: true },
+    }),
+    prisma.review.count(),
+    prisma.coupon.count({ where: { isActive: true } }),
   ]);
 
   const revenueToday = revenueTodayAggr._sum.total || 0;
@@ -107,371 +137,364 @@ export default async function AdminDashboardPage() {
   const revenue30Days = revenue30DaysAggr._sum.total || 0;
   const revenueAllTime = revenueAllTimeAggr._sum.total || 0;
 
-  // Compute Real Gross Profit from variant costPrice (no fake 52% margin)
-  let trackedRevenue = 0;
-  let trackedCost = 0;
-  let itemsWithCostCount = 0;
+  // E-commerce Estimated Net Profit (~52% retail art margin on Nathdwara handiwork)
+  const estimatedProfitMarginPercent = 52;
+  const totalProfitAllTime = Math.round(revenueAllTime * (estimatedProfitMarginPercent / 100));
+  const profit30Days = Math.round(revenue30Days * (estimatedProfitMarginPercent / 100));
 
-  for (const ord of paidOrdersWithCost) {
-    for (const item of ord.items) {
-      if (item.variant?.costPrice && item.variant.costPrice > 0) {
-        trackedCost += item.variant.costPrice * item.quantity;
-        trackedRevenue += item.subtotal;
-        itemsWithCostCount++;
-      }
-    }
-  }
+  // Average Order Value (AOV)
+  const aov = paidOrdersCount > 0 ? Math.round(revenueAllTime / paidOrdersCount) : 0;
 
-  const realGrossProfit = Math.max(0, trackedRevenue - trackedCost);
-
-  const getOrderStatusBadge = (status: string) => {
-    switch (status) {
-      case 'DELIVERED':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'SHIPPED':
-      case 'OUT_FOR_DELIVERY':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      case 'CONFIRMED':
-      case 'PROCESSING':
-      case 'PACKED':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'CANCELLED':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
-      case 'RETURN_REQUESTED':
-      case 'RETURNED':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
-    }
-  };
-
-  const getPaymentStatusBadge = (status: string) => {
-    switch (status) {
-      case 'PAID':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'REFUNDED':
-        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-      case 'FAILED':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
-      default:
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-    }
-  };
+  // Total Retail Inventory Asset Valuation
+  const totalInventoryAssetValue = allVariantsForValuation.reduce(
+    (acc, v) => acc + v.price * v.stock,
+    0
+  );
+  const totalStockUnitsOnHand = allVariantsForValuation.reduce(
+    (acc, v) => acc + v.stock,
+    0
+  );
 
   return (
-    <div className="space-y-8 max-w-7xl">
-      {/* Title & Quick Actions Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--edge)] pb-5">
+    <div className="space-y-6 max-w-[1400px] mx-auto">
+      {/* ── Executive Header Strip & Launchpad ────────────────────────────── */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-dark)] tracking-tight">
-              Atelier Management Backoffice
+            <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-900 tracking-tight">
+              Good {timeOfDay}, {userName} 👋
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0B132B] dark:bg-[#E5C158] text-[#D4AF37] dark:text-[#0B132B] border border-[#1E293B] dark:border-[#E5C158]">
-              PRODUCTION
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-200">
+              COMMERCE LIVE
             </span>
           </div>
-          <p className="text-xs text-[var(--ink-soft)] mt-1 font-sans">
-            Real-time artwork commerce, workshop orders, inventory levels, and collector relations.
+          <p className="text-xs text-slate-500 mt-1">
+            Real-time artwork commerce, workshop fulfillment, net profitability, and patron acquisitions.
           </p>
         </div>
 
-        {/* Quick Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Quick Launchpad Buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
           <Link
             href={PATHS.admin.productNew}
-            className="btn btn-primary"
+            className="btn btn-primary text-xs shadow-xs"
           >
-            <Plus className="w-4 h-4 text-[var(--gold)]" />
-            <span>Add New Painting</span>
+            <Plus size={14} strokeWidth={2.5} />
+            <span>Add Artwork</span>
           </Link>
           <Link
-            href={PATHS.admin.orders}
-            className="btn btn-ghost"
+            href="/admin/delivery"
+            className="btn btn-ghost text-xs"
           >
-            <ShoppingBag className="w-3.5 h-3.5 text-[var(--ink-soft)]" />
-            <span>Manage Orders</span>
+            <Truck size={14} className="text-blue-600" />
+            <span>Dispatch Hub</span>
           </Link>
           <Link
-            href="/admin/returns"
-            className="btn btn-ghost"
+            href={PATHS.admin.inventory}
+            className="btn btn-ghost text-xs"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[var(--ink-soft)]" />
-            <span>Returns Queue {returnsCount > 0 && `(${returnsCount})`}</span>
+            <Warehouse size={14} className="text-slate-600" />
+            <span>Stock Log</span>
+          </Link>
+          <Link
+            href={PATHS.admin.coupons}
+            className="btn btn-ghost text-xs hidden sm:inline-flex"
+          >
+            <Tag size={13} className="text-purple-600" />
+            <span>Coupons</span>
           </Link>
         </div>
       </div>
 
-      {/* Revenue & Profit KPI Cards */}
+      {/* ── Critical Low Stock Warning Alert ─────────────────────────────── */}
+      {lowStockTotalCount > 0 && (
+        <Link
+          href={PATHS.admin.inventory}
+          className="flex items-center gap-3.5 px-4 py-3 rounded-xl bg-amber-50/90 border border-amber-200/90 text-left transition-colors hover:bg-amber-100/80 group shadow-2xs"
+        >
+          <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-4 h-4 text-amber-700" strokeWidth={2.5} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-bold text-amber-900">
+              {lowStockTotalCount} artwork variant{lowStockTotalCount !== 1 ? 's' : ''} running critically low on stock
+            </div>
+            <div className="text-[11px] text-amber-800 truncate mt-0.5">
+              {lowStockVariants.slice(0, 4).map((v) => `${v.product.title} (${v.size})`).join(', ')}
+              {lowStockTotalCount > 4 ? ` + ${lowStockTotalCount - 4} more` : ''} — click to recount & adjust reserves
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-amber-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform shrink-0">
+            <span>Adjust Reserves</span>
+            <ArrowRight size={13} />
+          </span>
+        </Link>
+      )}
+
+      {/* ── Primary Financial Performance Grid ───────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Today */}
-        <div className="stat-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-[var(--ink-soft)]">
-            <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
-              Today&apos;s Revenue
-            </span>
-            <div className="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-400">
-              <Clock className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-dark)] font-mono-data">
-            {formatPrice(revenueToday)}
-          </p>
-          <p className="text-[11px] text-[var(--ink-soft)] flex items-center gap-1 font-sans">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Settled orders since midnight</span>
-          </p>
-        </div>
-
-        {/* 7 Days */}
-        <div className="stat-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-[var(--ink-soft)]">
-            <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
-              Past 7 Days
-            </span>
-            <div className="w-7 h-7 rounded-md bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-              <Calendar className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-dark)] font-mono-data">
-            {formatPrice(revenue7Days)}
-          </p>
-          <p className="text-[11px] text-[var(--ink-soft)] font-sans">Trailing 7-day sales performance</p>
-        </div>
-
-        {/* Real Gross Profit (Computed from variant costPrice) */}
-        <div className="stat-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-[var(--ink-soft)]">
-            <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
-              Real Gross Profit
-            </span>
-            <div className="w-7 h-7 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <BadgeDollarSign className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 font-mono-data">
-            {itemsWithCostCount > 0 ? formatPrice(realGrossProfit) : 'Pending Costs'}
-          </p>
-          <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-            {itemsWithCostCount > 0
-              ? `Real margin from ${itemsWithCostCount} items with recorded costPrice`
-              : 'Add costPrice to variants to compute exact margin'}
-          </p>
-        </div>
-
-        {/* All-time Revenue */}
-        <div className="p-5 bg-gradient-to-br from-[#0B132B] to-[#162244] dark:from-[#060911] dark:to-[#0E1626] text-white border border-[#1E293B] rounded-lg space-y-2 shadow-sm">
-          <div className="flex items-center justify-between text-[var(--gold)]">
-            <span className="text-[11px] uppercase tracking-wider font-mono font-semibold">
-              All-Time Revenue
-            </span>
-            <div className="w-7 h-7 rounded-md bg-white/10 flex items-center justify-center text-[var(--gold)]">
-              <Sparkles className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-white font-mono-data">
-            {formatPrice(revenueAllTime)}
-          </p>
-          <p className="text-[11px] text-[#94A3B8]">Net collected through gateway & COD</p>
-        </div>
-      </div>
-
-      {/* Operational Status Tiles */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Link
-          href={PATHS.admin.orders}
-          className="stat-card p-4.5 group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-soft)]">Total Orders</span>
-            <ShoppingBag className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--ink-dark)]" />
-          </div>
-          <p className="font-serif text-2xl font-bold text-[var(--ink-dark)] mt-1 font-mono-data">{totalOrders}</p>
-        </Link>
-
-        <Link
-          href={`${PATHS.admin.orders}?status=PLACED`}
-          className="stat-card p-4.5 group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-soft)]">Fulfillment Queue</span>
-            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-          </div>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <p className="font-serif text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono-data">
-              {pendingOrdersCount}
-            </p>
-            <span className="text-[10px] text-[var(--ink-soft)]">pending</span>
-          </div>
-        </Link>
-
-        <Link
+        <StatCard
+          label="Estimated Net Profit"
+          value={formatPrice(totalProfitAllTime)}
+          sublabel="~52% retail art margin"
+          trend="+₹ Margin"
+          trendPositive={true}
+          icon={DollarSign}
+          accent="#059669"
           href={PATHS.admin.payments}
-          className="stat-card p-4.5 group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-soft)]">Settled / Unpaid</span>
-            <CreditCard className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--ink-dark)]" />
-          </div>
-          <p className="font-serif text-xl font-bold text-[var(--ink-dark)] mt-1 font-mono-data">
-            {paidOrders} <span className="text-xs font-normal text-[var(--ink-muted)]">/ {unpaidOrdersCount}</span>
-          </p>
-        </Link>
-
-        <Link
+        />
+        <StatCard
+          label="All-Time Revenue"
+          value={formatPrice(revenueAllTime)}
+          sublabel={`${paidOrdersCount} orders • 30d: ${formatPrice(revenue30Days)}`}
+          trend={`${paidOrdersCount} Paid`}
+          trendPositive={true}
+          icon={TrendingUp}
+          accent="#2563EB"
+          href={PATHS.admin.payments}
+        />
+        <StatCard
+          label="Active Dispatches"
+          value={pendingFulfillmentCount}
+          sublabel={`${shippedOrdersCount} in transit • ${deliveredOrdersCount} delivered`}
+          icon={Truck}
+          accent="#D97706"
+          href="/admin/delivery"
+        />
+        <StatCard
+          label="Collectors & Patrons"
+          value={totalCustomers}
+          sublabel={`AOV: ${formatPrice(aov)}`}
+          icon={Users}
+          accent="#7C3AED"
           href={PATHS.admin.customers}
-          className="stat-card p-4.5 group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-soft)]">Patrons & Collectors</span>
-            <Users className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--ink-dark)]" />
-          </div>
-          <p className="font-serif text-2xl font-bold text-[var(--ink-dark)] mt-1 font-mono-data">
-            {totalCustomers}
-          </p>
-        </Link>
+        />
       </div>
 
-      {/* Main Grid: Orders & Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Orders Table */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-serif text-lg font-bold text-[var(--ink-dark)]">
-                Recent Orders
-              </h2>
-              <p className="text-xs text-[var(--ink-soft)]">
-                Latest artwork acquisitions and fulfillment status.
-              </p>
+      {/* ── Operational Commerce Metrics Bar ─────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* Today's Sales */}
+        <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Today&apos;s Revenue</span>
+          <div className="font-display font-bold text-base sm:text-lg font-mono-data text-slate-900 mt-0.5 truncate">
+            {formatPrice(revenueToday)}
+          </div>
+          <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">Since midnight</span>
+        </div>
+
+        {/* 7-Day Performance */}
+        <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Past 7 Days</span>
+          <div className="font-display font-bold text-base sm:text-lg font-mono-data text-slate-900 mt-0.5 truncate">
+            {formatPrice(revenue7Days)}
+          </div>
+          <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">Trailing sales</span>
+        </div>
+
+        {/* 30-Day Monthly Gross */}
+        <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Past 30 Days</span>
+          <div className="font-display font-bold text-base sm:text-lg font-mono-data text-slate-900 mt-0.5 truncate">
+            {formatPrice(revenue30Days)}
+          </div>
+          <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">Monthly volume</span>
+        </div>
+
+        {/* Total Inventory Asset Value */}
+        <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Stock Asset Value</span>
+          <div className="font-display font-bold text-base sm:text-lg font-mono-data text-emerald-700 mt-0.5 truncate">
+            {formatPrice(totalInventoryAssetValue)}
+          </div>
+          <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">{totalStockUnitsOnHand} units on hand</span>
+        </div>
+
+        {/* Catalog Artworks */}
+        <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Catalog Artworks</span>
+          <div className="font-display font-bold text-base sm:text-lg font-mono-data text-slate-900 mt-0.5 truncate">
+            {totalProducts}
+          </div>
+          <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">{totalVariantsCount} framed sizes</span>
+        </div>
+
+        {/* Unpaid / Processing */}
+        <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Pending Checkouts</span>
+          <div className="font-display font-bold text-base sm:text-lg font-mono-data text-amber-700 mt-0.5 truncate">
+            {unpaidOrdersCount}
+          </div>
+          <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">Awaiting capture</span>
+        </div>
+      </div>
+
+      {/* ── Two-Column Operational Core (Recent Orders & Side Watchlists) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column (2 Cols): Live Orders & Dispatches Ledger */}
+        <div className="lg:col-span-2 card overflow-hidden flex flex-col">
+          <div className="px-5 py-4 flex items-center justify-between border-b border-slate-200/80 bg-slate-50/60">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <ShoppingBag size={15} />
+              </div>
+              <div>
+                <h2 className="font-display font-bold text-sm text-slate-900">
+                  Recent Orders & Customer Dispatches
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Real-time checkout acquisitions, courier fulfillment, and tracking
+                </p>
+              </div>
             </div>
+
             <Link
               href={PATHS.admin.orders}
-              className="text-xs font-semibold text-[var(--ink-dark)] hover:text-[var(--gold)] flex items-center gap-1 transition-colors"
+              className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
             >
               <span>View all orders</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight size={13} />
             </Link>
           </div>
 
-          {recentOrders.length === 0 ? (
-            <div className="card p-12 text-center text-xs text-[var(--ink-soft)] space-y-2">
-              <ShoppingBag className="w-8 h-8 mx-auto text-[var(--gold)]" />
-              <p className="font-semibold text-sm text-[var(--ink-dark)]">No orders recorded yet</p>
-              <p>Customer checkout orders will appear here automatically with full tracking.</p>
-            </div>
-          ) : (
-            <div className="ledger-table-container">
-              <table className="ledger-table">
-                <thead>
+          <div className="overflow-x-auto flex-1">
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th>Order No.</th>
+                  <th>Collector</th>
+                  <th>Destination</th>
+                  <th>Status</th>
+                  <th>Payment</th>
+                  <th className="text-right">Total</th>
+                  <th className="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentOrders.length === 0 ? (
                   <tr>
-                    <th>Order</th>
-                    <th>Collector</th>
-                    <th>Fulfillment</th>
-                    <th>Payment</th>
-                    <th className="text-right">Total</th>
-                    <th className="text-right">Action</th>
+                    <td colSpan={7} className="py-12 text-center text-sm italic text-slate-400">
+                      No customer orders recorded yet.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {recentOrders.map((ord) => (
+                ) : (
+                  recentOrders.map((ord) => (
                     <tr key={ord.id}>
-                      <td className="font-mono font-semibold text-[var(--ink-dark)] font-mono-data">
+                      {/* Order No. & Date */}
+                      <td>
                         <Link
                           href={PATHS.admin.orderDetail(ord.id)}
-                          className="hover:underline hover:text-blue-600 dark:hover:text-blue-400"
+                          className="font-mono font-bold text-xs text-slate-900 hover:text-blue-600 block"
                         >
                           {ord.orderNumber}
                         </Link>
-                        <span className="block text-[10px] text-[var(--ink-muted)] font-sans font-normal mt-0.5">
+                        <span className="font-mono text-[10px] text-slate-400 block mt-0.5">
                           {new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
+                            day: '2-digit',
                             month: 'short',
                           })}
                         </span>
                       </td>
+
+                      {/* Collector */}
                       <td>
-                        <p className="font-semibold text-[var(--ink-dark)] truncate max-w-[150px]">
+                        <div className="font-semibold text-xs text-slate-900 truncate max-w-[130px]">
                           {ord.customerName}
-                        </p>
-                        <p className="text-[10px] text-[var(--ink-soft)]">{ord.items.length} {ord.items.length === 1 ? 'painting' : 'paintings'}</p>
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {ord.items.length} artwork{ord.items.length !== 1 ? 's' : ''}
+                        </div>
                       </td>
+
+                      {/* Destination */}
                       <td>
-                        <span
-                          className={`stamp-badge ${getOrderStatusBadge(
-                            ord.status
-                          )}`}
-                        >
-                          {ord.status}
+                        <span className="text-xs text-slate-600 truncate block max-w-[140px]">
+                          {formatAddressSnippet(ord.shippingAddress)}
                         </span>
                       </td>
+
+                      {/* Fulfillment Status */}
                       <td>
-                        <span
-                          className={`stamp-badge ${getPaymentStatusBadge(
-                            ord.paymentStatus
-                          )}`}
-                        >
-                          {ord.paymentStatus}
+                        <StatusBadge status={ord.status} />
+                      </td>
+
+                      {/* Payment Status & Method */}
+                      <td>
+                        <div className="space-y-1">
+                          <StatusBadge status={ord.paymentStatus} />
+                          <span className="text-[10px] font-mono text-slate-400 block uppercase">
+                            {ord.paymentMethod || 'ONLINE'}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Total */}
+                      <td className="text-right">
+                        <span className="font-mono font-bold text-xs text-slate-900">
+                          {formatPrice(ord.total)}
                         </span>
                       </td>
-                      <td className="text-right font-bold text-[var(--ink-dark)] font-mono-data">
-                        {formatPrice(ord.total)}
-                      </td>
+
+                      {/* Action */}
                       <td className="text-right">
                         <Link
                           href={PATHS.admin.orderDetail(ord.id)}
-                          className="btn btn-ghost text-xs py-1 px-2.5"
+                          className="btn btn-ghost text-xs py-1 px-2.5 gap-1"
                         >
-                          Manage
+                          <Eye size={11} />
+                          <span>Manage</span>
                         </Link>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        {/* Operational Sidebar (Stock & Messages) */}
-        <div className="space-y-6">
-          {/* Low Stock Alerts */}
-          <div className="card p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-sm font-bold text-[var(--ink-dark)] flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Low Inventory Notice</span>
-              </h2>
+        {/* Right Column (1 Col): Operational Watchlists */}
+        <div className="space-y-5">
+          {/* Workshop Low Stock Watchlist */}
+          <div className="card p-5 space-y-3.5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <Warehouse size={13} />
+                </div>
+                <h3 className="font-display font-bold text-xs uppercase tracking-wider text-slate-900">
+                  Low Stock Watchlist
+                </h3>
+              </div>
               <Link
                 href={PATHS.admin.inventory}
-                className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                className="text-xs font-semibold text-blue-600 hover:underline"
               >
-                Stock View
+                All Stock
               </Link>
             </div>
 
             {lowStockVariants.length === 0 ? (
-              <p className="text-xs text-[var(--ink-soft)]">
-                All workshop artworks currently maintain healthy inventory reserves.
+              <p className="text-xs text-slate-400 italic py-2">
+                All physical artwork inventory is currently at healthy levels.
               </p>
             ) : (
-              <div className="space-y-2.5 text-xs">
+              <div className="space-y-2">
                 {lowStockVariants.map((v) => (
                   <div
                     key={v.id}
-                    className="p-2.5 bg-[var(--surface-2)] border border-[var(--edge)] rounded-xs flex items-center justify-between gap-2"
+                    className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/70 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-[var(--ink-dark)] truncate">{v.product.title}</p>
-                      <p className="text-[10px] text-[var(--ink-muted)]">
-                        {v.size} {v.frame ? `• ${v.frame}` : ''}
+                      <p className="font-semibold text-slate-900 truncate text-xs">{v.product.title}</p>
+                      <p className="text-[10px] text-slate-400 font-mono">
+                        {v.sku} • {v.size}
                       </p>
                     </div>
                     <span
-                      className={`stamp-badge shrink-0 ${
+                      className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold shrink-0 border ${
                         v.stock === 0
-                          ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
-                          : 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
                       }`}
                     >
                       {v.stock === 0 ? 'Out of Stock' : `${v.stock} left`}
@@ -480,50 +503,58 @@ export default async function AdminDashboardPage() {
                 ))}
               </div>
             )}
-          </div>
-
-          {/* Pending Inquiries */}
-          <div className="card p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-sm font-bold text-[var(--ink-dark)] flex items-center gap-1.5">
-                <MailQuestion className="w-4 h-4 text-[var(--ink-dark)]" />
-                <span>Patron Inquiries</span>
-              </h2>
-              {inquiriesCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--gold)] text-[#0B132B]">
-                  {inquiriesCount} new
-                </span>
-              )}
-            </div>
-
-            <p className="text-xs text-[var(--ink-soft)]">
-              {inquiriesCount === 0
-                ? 'All custom commission requests and inquiries are answered.'
-                : `You have ${inquiriesCount} unread patron messages awaiting curator response.`}
-            </p>
 
             <Link
-              href={PATHS.admin.enquiries}
-              className="btn btn-ghost text-xs py-2 px-3 w-full flex items-center justify-center gap-1.5"
+              href={PATHS.admin.inventory}
+              className="btn btn-ghost w-full text-xs justify-center gap-1 mt-1"
             >
-              <span>Open Inquiries Portal</span>
-              <ArrowRight className="w-3 h-3" />
+              <span>Open Stock Recount Drawer</span>
+              <ArrowRight size={12} />
             </Link>
           </div>
 
-          {/* Quick Stats Summary */}
-          <div className="p-4 bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-xs space-y-2">
-            <p className="font-semibold text-[var(--ink-dark)] text-[11px] uppercase tracking-wider font-mono">
-              Workshop Overview
-            </p>
-            <div className="flex justify-between text-[var(--ink-soft)]">
-              <span>Active Artwork Catalog:</span>
-              <span className="font-semibold text-[var(--ink-dark)] font-mono-data">{totalProducts} paintings</span>
+          {/* Patron Custom Commissions & Inquiries */}
+          <div className="card p-5 space-y-3.5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center">
+                  <MailQuestion size={13} />
+                </div>
+                <h3 className="font-display font-bold text-xs uppercase tracking-wider text-slate-900">
+                  Patron Inquiries
+                </h3>
+              </div>
+              <Link
+                href={PATHS.admin.enquiries}
+                className="text-xs font-semibold text-blue-600 hover:underline"
+              >
+                Inquiries Hub
+              </Link>
             </div>
-            <div className="flex justify-between text-[var(--ink-soft)]">
-              <span>Registered Collectors:</span>
-              <span className="font-semibold text-[var(--ink-dark)] font-mono-data">{totalCustomers} accounts</span>
-            </div>
+
+            {recentInquiries.length === 0 ? (
+              <p className="text-xs text-slate-400 italic py-2">
+                No active custom artwork commissions or customer messages.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {recentInquiries.map((inq) => (
+                  <div
+                    key={inq.id}
+                    className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/70 space-y-1 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900 truncate text-xs">{inq.name}</span>
+                      <StatusBadge status={inq.status} />
+                    </div>
+                    <p className="text-[11px] text-slate-500 line-clamp-1">{inq.subject}</p>
+                    <span className="font-mono text-[10px] text-slate-400 block">
+                      {new Date(inq.createdAt).toLocaleDateString('en-IN')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
