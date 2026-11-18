@@ -3,15 +3,26 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Plus, Trash2, Upload, AlertCircle, CheckCircle2, ArrowLeft, Loader2 } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  Upload,
+  AlertCircle,
+  CheckCircle2,
+  ArrowLeft,
+  Loader2,
+  GripVertical,
+  ChevronUp,
+  ChevronDown,
+  Star,
+  Sparkles,
+} from 'lucide-react';
 import Link from 'next/link';
 import { PATHS } from '@/lib/paths';
 import {
   compressImageForUpload,
   uploadFileWithProgress,
   formatUploadErrorMessage,
-  COMPRESSION_PROFILES,
-  type CompressionQualityProfile,
 } from '@/lib/image-compression';
 
 interface VariantInput {
@@ -20,13 +31,8 @@ interface VariantInput {
   frame: string;
   priceRupees: number;
   mrpRupees?: number;
-  costPriceRupees?: number;
   sku: string;
   stock: number;
-  lowStockThreshold?: number;
-  weight?: number;
-  hsnCode?: string;
-  madeToOrderDays?: number;
   isDefault: boolean;
 }
 
@@ -52,13 +58,8 @@ interface InitialVariant {
   frame: string;
   price: number;
   mrp?: number | null;
-  costPrice?: number | null;
   sku: string;
   stock: number;
-  lowStockThreshold?: number;
-  weight?: number | null;
-  hsnCode?: string | null;
-  madeToOrderDays?: number | null;
   isDefault?: boolean;
 }
 
@@ -83,6 +84,15 @@ export interface InitialProduct {
 interface ProductFormProps {
   initialProduct?: InitialProduct | null;
   categories: Array<{ id: string; name: string }>;
+}
+
+interface UploadProgressState {
+  currentFile: number;
+  totalFiles: number;
+  fileName: string;
+  stageText: string;
+  percent: number;
+  totalSavedKB?: number;
 }
 
 export function ProductForm({ initialProduct, categories }: ProductFormProps) {
@@ -126,13 +136,8 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
       frame: v.frame,
       priceRupees: Math.round(v.price / 100),
       mrpRupees: v.mrp ? Math.round(v.mrp / 100) : undefined,
-      costPriceRupees: v.costPrice ? Math.round(v.costPrice / 100) : undefined,
       sku: v.sku,
       stock: v.stock,
-      lowStockThreshold: v.lowStockThreshold ?? 2,
-      weight: v.weight ?? undefined,
-      hsnCode: v.hsnCode || '9701.10.00',
-      madeToOrderDays: v.madeToOrderDays ?? undefined,
       isDefault: Boolean(v.isDefault),
     })) || [
       {
@@ -140,32 +145,23 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         frame: 'Unframed / Rolled',
         priceRupees: 18000,
         mrpRupees: 21000,
-        costPriceRupees: 9000,
-        sku: 'SAW-NEW-01',
+        sku: 'SAW-NEW-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
         stock: 3,
-        lowStockThreshold: 2,
-        weight: 1200,
-        hsnCode: '9701.10.00',
         isDefault: true,
       },
     ]
   );
 
-  interface UploadProgressState {
-    stage: 'compressing' | 'uploading';
-    percent: number;
-    fileSizeKB?: number;
-    fileName?: string;
-  }
-
   const [uploading, setUploading] = useState(false);
-  const [qualityProfile, setQualityProfile] = useState<CompressionQualityProfile>('art-gallery');
   const [uploadState, setUploadState] = useState<UploadProgressState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Auto generate slug from title if new
+  // Drag and Drop state
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
   const handleTitleChange = (val: string) => {
     setTitle(val);
     if (!isEditing) {
@@ -177,90 +173,124 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
     }
   };
 
+  /**
+   * Unified image upload handler:
+   * Handles single or multiple files with a single progress bar and single high-fidelity optimization.
+   */
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
 
+    const files = Array.from(fileList);
     setUploading(true);
     setError(null);
-    setUploadState({
-      stage: 'compressing',
-      percent: 0,
-      fileName: file.name,
-    });
+    setSuccessMsg(null);
+
+    const totalFiles = files.length;
+    let totalSaved = 0;
+    const uploadedImagesList: Array<{ url: string; altText: string }> = [];
 
     try {
-      // Step 1: Compress image on client side with real-time compression progress
-      const compression = await compressImageForUpload(file, {
-        profile: qualityProfile,
-        onProgress: (progress) => {
-          setUploadState((prev) =>
-            prev ? { ...prev, stage: 'compressing', percent: Math.round(progress) } : null
+      for (let i = 0; i < totalFiles; i++) {
+        const file = files[i];
+        const fileWeight = 100 / totalFiles;
+        const basePercent = i * fileWeight;
+
+        // Stage 1: Compressing
+        setUploadState({
+          currentFile: i + 1,
+          totalFiles,
+          fileName: file.name,
+          stageText: `Optimizing photo ${i + 1} of ${totalFiles}...`,
+          percent: Math.round(basePercent + 10),
+        });
+
+        // Use single optimal profile: art-gallery
+        const compression = await compressImageForUpload(file, {
+          profile: 'art-gallery',
+          onProgress: (progress) => {
+            const compContribution = (progress / 100) * (fileWeight * 0.45);
+            setUploadState((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    percent: Math.min(98, Math.round(basePercent + compContribution)),
+                  }
+                : null
+            );
+          },
+        });
+
+        if (compression.isCompressed) {
+          totalSaved += Math.max(0, compression.originalSize - compression.compressedSize);
+        }
+
+        if (compression.file.size > 4.5 * 1024 * 1024) {
+          throw new Error(
+            `Image "${file.name}" exceeds upload limits even after compression. Please use a smaller photo.`
           );
-        },
-      });
+        }
 
-      const compressedKB = Math.round(compression.compressedSize / 1024);
+        // Stage 2: Uploading
+        setUploadState({
+          currentFile: i + 1,
+          totalFiles,
+          fileName: compression.file.name,
+          stageText: `Uploading photo ${i + 1} of ${totalFiles}...`,
+          percent: Math.round(basePercent + fileWeight * 0.5),
+        });
 
-      // Step 2: Switch to uploading state
-      setUploadState({
-        stage: 'uploading',
-        percent: 0,
-        fileSizeKB: compressedKB,
-        fileName: compression.file.name,
-      });
+        const formData = new FormData();
+        formData.append('file', compression.file);
 
-      // Guard: Ensure the file can never exceed Vercel's serverless function payload limit
-      if (compression.file.size > 4 * 1024 * 1024) {
-        throw new Error(
-          'Image size could not be optimized below server limit. Please choose a different photo.'
-        );
+        const data = await uploadFileWithProgress(PATHS.api.upload, formData, (upPercent) => {
+          const upContribution = fileWeight * 0.5 + (upPercent / 100) * (fileWeight * 0.5);
+          setUploadState((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  percent: Math.min(99, Math.round(basePercent + upContribution)),
+                }
+              : null
+          );
+        });
+
+        uploadedImagesList.push({
+          url: data.url,
+          altText: `${title || 'Devotional Artwork'} photo`,
+        });
       }
 
-      const formData = new FormData();
-      formData.append('file', compression.file);
-
-      // Step 3: Upload with real-time transfer progress tracking
-      const data = await uploadFileWithProgress(PATHS.api.upload, formData, (uploadPercent) => {
-        setUploadState((prev) =>
-          prev ? { ...prev, stage: 'uploading', percent: uploadPercent } : null
-        );
-      });
-
+      // Append or replace placeholder
       setImages((prev) => {
-        // If only the placeholder image exists, replace it with the uploaded image
         const hasOnlyPlaceholder =
           prev.length === 1 && prev[0].url === '/placeholder-artwork.svg';
 
-        if (hasOnlyPlaceholder) {
-          return [
-            {
-              url: data.url,
-              altText: `${title || 'Artwork'} photo 1`,
-              displayOrder: 0,
-              isPrimary: true,
-            },
-          ];
-        }
+        const existing = hasOnlyPlaceholder ? [] : prev;
+        const startIdx = existing.length;
 
-        return [
-          ...prev,
-          {
-            url: data.url,
-            altText: `${title || 'Artwork'} photo ${prev.length + 1}`,
-            displayOrder: prev.length,
-            isPrimary: prev.length === 0,
-          },
-        ];
+        const newItems: ImageInput[] = uploadedImagesList.map((item, idx) => ({
+          url: item.url,
+          altText: `${item.altText} ${startIdx + idx + 1}`,
+          displayOrder: startIdx + idx,
+          isPrimary: startIdx === 0 && idx === 0,
+        }));
+
+        const combined = [...existing, ...newItems];
+        return combined.map((img, idx) => ({
+          ...img,
+          displayOrder: idx,
+          isPrimary: idx === 0,
+        }));
       });
 
-      if (compression.isCompressed) {
-        const origMB = (compression.originalSize / (1024 * 1024)).toFixed(2);
-        setSuccessMsg(
-          `High-fidelity photo uploaded! Preserved${compression.width && compression.height ? ` at ${compression.width}x${compression.height}px` : ''}${compression.qualityUsed ? ` (${Math.round(compression.qualityUsed * 100)}% WebP)` : ''}, reduced from ${origMB} MB to ${compressedKB} KB (-${compression.compressionRatio}%).`
-        );
-        setTimeout(() => setSuccessMsg(null), 6000);
-      }
+      const savedKB = Math.round(totalSaved / 1024);
+      setSuccessMsg(
+        totalFiles === 1
+          ? `Photo successfully optimized and uploaded! ${savedKB > 0 ? `Saved ${savedKB} KB with high-fidelity WebP.` : ''}`
+          : `Successfully processed and uploaded ${totalFiles} photos!`
+      );
+      setTimeout(() => setSuccessMsg(null), 6000);
     } catch (err: unknown) {
       setError(formatUploadErrorMessage(err));
     } finally {
@@ -270,6 +300,60 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
     }
   };
 
+  // Drag and drop handlers
+  const handleDragStart = (idx: number) => {
+    setDraggedIdx(idx);
+  };
+
+  const handleDragOver = (e: React.DragEvent, idx: number) => {
+    e.preventDefault();
+    if (draggedIdx === null || draggedIdx === idx) return;
+    setDragOverIdx(idx);
+  };
+
+  const handleDrop = (e: React.DragEvent, targetIdx: number) => {
+    e.preventDefault();
+    if (draggedIdx === null || draggedIdx === targetIdx) return;
+
+    setImages((prev) => {
+      const list = [...prev];
+      const [moved] = list.splice(draggedIdx, 1);
+      list.splice(targetIdx, 0, moved);
+      return list.map((item, i) => ({
+        ...item,
+        displayOrder: i,
+        isPrimary: i === 0,
+      }));
+    });
+
+    setDraggedIdx(null);
+    setDragOverIdx(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIdx(null);
+    setDragOverIdx(null);
+  };
+
+  const moveImage = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= images.length) return;
+    setImages((prev) => {
+      const list = [...prev];
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      return list.map((item, i) => ({
+        ...item,
+        displayOrder: i,
+        isPrimary: i === 0,
+      }));
+    });
+  };
+
+  const setAsCover = (idx: number) => {
+    if (idx === 0) return;
+    moveImage(idx, 0);
+  };
+
   const addVariant = () => {
     setVariants((prev) => [
       ...prev,
@@ -277,13 +361,8 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         size: '36 x 48 in',
         frame: 'Teak Wood Frame',
         priceRupees: 25000,
-        mrpRupees: 29000,
-        costPriceRupees: 12000,
         sku: `SAW-VAR-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
         stock: 2,
-        lowStockThreshold: 2,
-        weight: 2400,
-        hsnCode: '9701.10.00',
         isDefault: false,
       },
     ]);
@@ -291,7 +370,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
 
   const removeVariant = (index: number) => {
     if (variants.length <= 1) {
-      setError('A painting must have at least one size/framing variant.');
+      setError('An artwork must have at least one variant.');
       return;
     }
     setVariants((prev) => {
@@ -317,82 +396,85 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
     setError(null);
     setSuccessMsg(null);
 
-    // Pre-flight client validations
     if (!title.trim()) {
       setError('Please enter a painting title.');
       return;
     }
+
     if (!slug.trim()) {
-      setError('Please provide a URL slug.');
+      setError('Please provide a unique URL slug.');
       return;
     }
+
     if (!categoryId) {
       setError('Please select an artwork category.');
       return;
     }
+
     if (variants.length === 0) {
-      setError('Please configure at least one size/framing variant.');
+      setError('Please provide at least one size & frame variant.');
       return;
     }
-    if (variants.some((v) => !v.sku || !v.sku.trim())) {
-      setError('Every variant must have a valid SKU code.');
-      return;
-    }
-    const skuSet = new Set<string>();
+
     for (const v of variants) {
-      const s = v.sku.trim().toLowerCase();
-      if (skuSet.has(s)) {
-        setError(`Duplicate SKU "${v.sku}" found. Each variant SKU must be unique.`);
+      if (!v.size.trim() || !v.sku.trim()) {
+        setError('Every variant must specify a Size and unique SKU.');
         return;
       }
-      skuSet.add(s);
+      if (isNaN(v.priceRupees) || v.priceRupees <= 0) {
+        setError('Variant price must be greater than zero.');
+        return;
+      }
+    }
+
+    const validImages = images.filter((img) => img.url.trim().length > 0);
+    if (validImages.length === 0) {
+      setError('Please upload at least one image of the artwork.');
+      return;
     }
 
     setSubmitting(true);
 
     try {
-      const hasDefault = variants.some((v) => v.isDefault);
       const payload = {
-        title,
-        slug,
-        description,
+        title: title.trim(),
+        slug: slug.trim(),
+        description: description.trim(),
         categoryId,
-        medium,
-        dimensions,
-        careInstructions,
-        tags,
+        medium: medium.trim(),
+        dimensions: dimensions.trim(),
+        careInstructions: careInstructions.trim(),
+        tags: tags.trim(),
         featured,
         status,
-        seoTitle,
-        seoDescription,
-        images: images.map((img, idx) => ({
+        seoTitle: seoTitle.trim() || null,
+        seoDescription: seoDescription.trim() || null,
+        images: validImages.map((img, idx) => ({
+          id: img.id,
           url: img.url,
-          altText: img.altText || `${title} photo ${idx + 1}`,
+          altText: img.altText.trim() || `${title} photo ${idx + 1}`,
           displayOrder: idx,
           isPrimary: idx === 0,
         })),
-        variants: variants.map((v, idx) => ({
-          size: v.size,
-          frame: v.frame,
+        variants: variants.map((v) => ({
+          id: v.id,
+          size: v.size.trim(),
+          frame: v.frame.trim(),
           price: Math.round(v.priceRupees * 100),
           mrp: v.mrpRupees ? Math.round(v.mrpRupees * 100) : null,
-          costPrice: v.costPriceRupees ? Math.round(v.costPriceRupees * 100) : null,
-          lowStockThreshold: v.lowStockThreshold != null ? Number(v.lowStockThreshold) : 2,
-          weight: v.weight ? Number(v.weight) : null,
-          hsnCode: v.hsnCode || '9701.10.00',
-          madeToOrderDays: v.madeToOrderDays ? Number(v.madeToOrderDays) : null,
-          sku: v.sku,
-          stock: parseInt(String(v.stock), 10),
-          isDefault: hasDefault ? v.isDefault : idx === 0,
+          sku: v.sku.trim(),
+          stock: Number(v.stock) || 0,
+          isDefault: v.isDefault,
         })),
       };
 
-      const url = isEditing && initialProduct?.id
+      const endpoint = isEditing && initialProduct?.id
         ? PATHS.api.admin.product(initialProduct.id)
         : PATHS.api.admin.products;
-      const method = isEditing && initialProduct?.id ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const res = await fetch(endpoint, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -400,32 +482,34 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to save painting');
+        throw new Error(data.error || 'Failed to save artwork record');
       }
 
-      setSuccessMsg('Painting saved successfully.');
-      setTimeout(() => {
-        router.push(PATHS.admin.products);
-        router.refresh();
-      }, 1000);
+      setSuccessMsg(isEditing ? 'Painting updated successfully!' : 'Painting added to gallery catalog!');
+      router.push(PATHS.admin.products);
+      router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error saving product');
+      setError(err instanceof Error ? err.message : 'Technical error saving product');
+    } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!isEditing || !initialProduct?.id) return;
-    if (!confirm(`Are you sure you want to delete "${title}"? This cannot be undone.`)) return;
+    if (!initialProduct?.id) return;
+    if (!confirm(`Are you sure you want to permanently delete "${initialProduct.title}"?`)) {
+      return;
+    }
 
     try {
       const res = await fetch(PATHS.api.admin.product(initialProduct.id), {
         method: 'DELETE',
       });
-      const data = await res.json();
       if (!res.ok) {
+        const data = await res.json();
         throw new Error(data.error || 'Failed to delete');
       }
+
       router.push(PATHS.admin.products);
       router.refresh();
     } catch (err: unknown) {
@@ -434,21 +518,22 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
-      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+    <form onSubmit={handleSubmit} className="space-y-6 max-w-6xl">
+      {/* Top action bar (FundsRoom style) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200/80 rounded-xl p-4 shadow-xs">
         <div className="flex items-center gap-3">
           <Link
             href={PATHS.admin.products}
-            className="p-1.5 text-slate-500 hover:text-slate-900 border border-[#E2E8F0] bg-white rounded-md transition-colors"
+            className="p-2 text-slate-500 hover:text-slate-800 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="font-serif text-2xl font-bold text-[#0F172A]">
-              {isEditing && initialProduct ? `Edit: ${initialProduct.title}` : 'Add New Devotional Artwork'}
+            <h1 className="font-semibold text-xl text-slate-900 tracking-tight">
+              {isEditing && initialProduct ? `Edit: ${initialProduct.title}` : 'Add New Artwork'}
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Specify artwork details, stone pigments, dimensions, and sizes.
+            <p className="text-xs text-slate-500">
+              Configure artwork title, dimensions, variants, pricing, and high-fidelity photos.
             </p>
           </div>
         </div>
@@ -458,73 +543,75 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
             <button
               type="button"
               onClick={handleDelete}
-              className="admin-btn-secondary text-xs py-2 px-3 text-rose-700 hover:bg-rose-50 border-rose-200"
+              className="px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
             >
-              Delete Painting
+              Delete Artwork
             </button>
           )}
           <button
             type="submit"
             disabled={submitting}
-            className="admin-btn-primary text-xs py-2 px-4 disabled:opacity-60"
+            className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-xs disabled:opacity-60 flex items-center gap-1.5"
           >
-            {submitting ? 'Saving...' : 'Save Painting'}
+            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{submitting ? 'Saving Artwork...' : isEditing ? 'Save Changes' : 'Publish Artwork'}</span>
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+        <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md text-xs text-emerald-800 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Details (2 Cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column (2 Cols): Details & Variants */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="admin-card p-6 space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#0F172A]">
-              Painting Details
+          {/* Main Info Card */}
+          <div className="bg-white border border-slate-200/80 rounded-xl p-6 space-y-4 shadow-xs">
+            <h2 className="font-semibold text-base text-slate-900 border-b border-slate-100 pb-3">
+              Artwork Specifications
             </h2>
 
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-600">Painting Title *</label>
+              <label className="block text-xs font-medium text-slate-700">Painting Title *</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-slate-900 outline-none"
                 placeholder="e.g. Shreenathji Kamal Talai Pichwai"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-600">URL Slug *</label>
+              <label className="block text-xs font-medium text-slate-700">URL Slug *</label>
               <input
                 type="text"
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)] font-mono"
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 font-mono text-slate-900 outline-none"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-600">Category *</label>
+                <label className="block text-xs font-medium text-slate-700">Category *</label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -535,174 +622,155 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-600">Dimensions *</label>
+                <label className="block text-xs font-medium text-slate-700">Dimensions *</label>
                 <input
                   type="text"
                   required
                   value={dimensions}
                   onChange={(e) => setDimensions(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
                   placeholder="e.g. 24 x 36 inches / 60 x 90 cm"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-600">Medium and Materials *</label>
+              <label className="block text-xs font-medium text-slate-700">Medium & Materials *</label>
               <input
                 type="text"
                 required
                 value={medium}
                 onChange={(e) => setMedium(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
                 placeholder="e.g. Natural stone pigments on cotton cloth"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-600">Description and Iconography *</label>
+              <label className="block text-xs font-medium text-slate-700">Description & Iconography *</label>
               <textarea
                 rows={4}
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
+                placeholder="Describe spiritual significance, color symbolism, and heritage details..."
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-600">Care & Preservation</label>
+              <label className="block text-xs font-medium text-slate-700">Care & Preservation</label>
               <input
                 type="text"
                 value={careInstructions}
                 onChange={(e) => setCareInstructions(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors text-[var(--ink-dark)]"
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
                 placeholder="e.g. Keep away from moisture. Dust gently with dry cloth."
               />
             </div>
           </div>
 
-          {/* Variants Table (Size, Frame, Price in INR, MRP, SKU, Stock) */}
-          <div className="admin-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
+          {/* Variants Card */}
+          <div className="bg-white border border-slate-200/80 rounded-xl p-6 space-y-4 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="font-serif text-base font-semibold text-[#0F172A]">
-                  Size and Framing Variants ({variants.length})
+                <h2 className="font-semibold text-base text-slate-900">
+                  Size & Framing Variants ({variants.length})
                 </h2>
-                <p className="text-[11px] text-slate-500">
-                  Each variant has its own price, stock count, and SKU.
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Manage independent dimensions, frames, prices in INR, SKUs, and stock levels.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={addVariant}
-                className="admin-btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"
+                className="px-3 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors flex items-center gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Plus className="w-3.5 h-3.5" />
                 <span>Add Variant</span>
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               {variants.map((v, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 bg-[var(--surface-2)] border border-[var(--edge)] rounded-md space-y-3 text-xs"
+                  className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-center text-xs"
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-7 gap-2.5 items-end">
-                    <div className="space-y-0.5 sm:col-span-1">
-                      <span className="text-[10px] font-medium text-[var(--ink-soft)]">Size</span>
-                      <input
-                        type="text"
-                        value={v.size}
-                        placeholder="e.g. 24 x 36 in"
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].size = e.target.value;
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-xs border border-[var(--edge)] rounded-md bg-[var(--surface)] text-[var(--ink-dark)] focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase font-mono">Size</span>
+                    <input
+                      type="text"
+                      value={v.size}
+                      onChange={(e) => {
+                        const copy = [...variants];
+                        copy[idx].size = e.target.value;
+                        setVariants(copy);
+                      }}
+                      className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white text-slate-900"
+                    />
+                  </div>
 
-                    <div className="space-y-0.5 sm:col-span-1">
-                      <span className="text-[10px] font-medium text-[var(--ink-soft)]">Framing</span>
-                      <input
-                        type="text"
-                        value={v.frame}
-                        placeholder="e.g. Teak Wood"
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].frame = e.target.value;
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-xs border border-[var(--edge)] rounded-md bg-[var(--surface)] text-[var(--ink-dark)] focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase font-mono">Framing</span>
+                    <input
+                      type="text"
+                      value={v.frame}
+                      onChange={(e) => {
+                        const copy = [...variants];
+                        copy[idx].frame = e.target.value;
+                        setVariants(copy);
+                      }}
+                      className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white text-slate-900"
+                    />
+                  </div>
 
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase font-mono">Price (₹)</span>
+                    <input
+                      type="number"
+                      value={v.priceRupees}
+                      onChange={(e) => {
+                        const copy = [...variants];
+                        copy[idx].priceRupees = parseInt(e.target.value || '0', 10);
+                        setVariants(copy);
+                      }}
+                      className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white font-mono text-slate-900 font-semibold"
+                    />
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase font-mono">MRP (₹)</span>
+                    <input
+                      type="number"
+                      value={v.mrpRupees || ''}
+                      placeholder="Optional"
+                      onChange={(e) => {
+                        const copy = [...variants];
+                        copy[idx].mrpRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
+                        setVariants(copy);
+                      }}
+                      className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white font-mono text-slate-700"
+                    />
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase font-mono">Stock</span>
+                    <input
+                      type="number"
+                      value={v.stock}
+                      onChange={(e) => {
+                        const copy = [...variants];
+                        copy[idx].stock = parseInt(e.target.value || '0', 10);
+                        setVariants(copy);
+                      }}
+                      className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white font-mono font-bold text-slate-900"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 sm:pt-0">
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-[var(--ink-soft)]">Price (₹)</span>
-                      <input
-                        type="number"
-                        value={v.priceRupees}
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].priceRupees = parseInt(e.target.value || '0', 10);
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-medium font-mono focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-slate-500">MRP (₹)</span>
-                      <input
-                        type="number"
-                        value={v.mrpRupees || ''}
-                        placeholder="Strikethrough"
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].mrpRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-[#D4AF37]">Cost (₹)</span>
-                        <span className="text-[9px] text-slate-400">Profit audit</span>
-                      </div>
-                      <input
-                        type="number"
-                        value={v.costPriceRupees || ''}
-                        placeholder="Atelier cost"
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].costPriceRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-amber-50/40 text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-slate-500">Stock</span>
-                      <input
-                        type="number"
-                        value={v.stock}
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].stock = parseInt(e.target.value || '0', 10);
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] font-medium text-slate-500">SKU</span>
+                      <span className="text-[10px] font-semibold text-slate-500 uppercase font-mono">SKU</span>
                       <input
                         type="text"
                         value={v.sku}
@@ -711,88 +779,27 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].sku = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-1.5 py-1 text-xs border border-[#E2E8F0] rounded-md bg-white font-mono text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Secondary row: Logistics, GST HSN, Alert threshold */}
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-[#E2E8F0] items-center">
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] text-slate-500">Low Stock Alert</span>
-                      <input
-                        type="number"
-                        value={v.lowStockThreshold ?? 2}
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].lowStockThreshold = parseInt(e.target.value || '2', 10);
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
+                        className="w-24 px-2 py-1 text-xs border border-slate-200 rounded-lg bg-white font-mono text-slate-800"
                       />
                     </div>
 
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] text-slate-500">Weight (grams)</span>
-                      <input
-                        type="number"
-                        value={v.weight || ''}
-                        placeholder="e.g. 1500"
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].weight = e.target.value ? parseInt(e.target.value, 10) : undefined;
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] text-slate-500">HSN Code</span>
-                      <input
-                        type="text"
-                        value={v.hsnCode || '9701.10.00'}
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].hsnCode = e.target.value;
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] font-mono focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] text-slate-500">Made to Order (Days)</span>
-                      <input
-                        type="number"
-                        value={v.madeToOrderDays || ''}
-                        placeholder="Optional"
-                        onChange={(e) => {
-                          const copy = [...variants];
-                          copy[idx].madeToOrderDays = e.target.value ? parseInt(e.target.value, 10) : undefined;
-                          setVariants(copy);
-                        }}
-                        className="w-full px-2 py-1 text-[11px] border border-[#E2E8F0] rounded-md bg-white text-[#0F172A] focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-end gap-1.5 pt-3 sm:pt-0">
+                    <div className="flex items-center gap-1.5 mt-2">
                       <button
                         type="button"
                         onClick={() => setDefaultVariant(idx)}
-                        className={`px-2.5 py-1 text-[10px] rounded-md border font-medium transition-colors ${
+                        className={`px-2 py-1 text-[10px] rounded-lg border font-semibold transition-colors ${
                           v.isDefault
-                            ? 'bg-[#0B132B] text-white border-[#0B132B] shadow-xs'
-                            : 'bg-white text-slate-500 border-[#E2E8F0] hover:text-[#0F172A]'
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
                         }`}
-                        title={v.isDefault ? 'Default variant shown in catalog' : 'Set as default variant'}
+                        title={v.isDefault ? 'Default variant' : 'Set as default'}
                       >
-                        {v.isDefault ? 'Default' : 'Set Default'}
+                        {v.isDefault ? 'Default' : 'Set'}
                       </button>
                       <button
                         type="button"
                         onClick={() => removeVariant(idx)}
-                        className="text-slate-400 hover:text-rose-600 p-1 border border-transparent hover:border-rose-200 rounded-md transition-colors"
+                        className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
                         title="Remove variant"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -805,66 +812,64 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
           </div>
         </div>
 
-        {/* Sidebar: Images, Status, SEO (1 Col) */}
+        {/* Right Column (1 Col): Images (Drag & Drop), Status, SEO */}
         <div className="space-y-6">
           {/* Status & Featured */}
-          <div className="admin-card p-6 space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#0F172A]">
+          <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-4 shadow-xs">
+            <h2 className="font-semibold text-sm text-slate-900 border-b border-slate-100 pb-2">
               Catalog Status
             </h2>
 
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-600">Publish Status</label>
+              <label className="block text-xs font-medium text-slate-700">Publishing State</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-[var(--ink-dark)] focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 font-medium outline-none"
               >
-                <option value="ACTIVE">Active (Visible in Catalog)</option>
+                <option value="ACTIVE">Active (Live in Catalog)</option>
                 <option value="DRAFT">Draft (Hidden)</option>
                 <option value="ARCHIVED">Archived (Unlisted)</option>
               </select>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-[#0F172A] cursor-pointer pt-2">
+            <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
               <input
                 type="checkbox"
                 checked={featured}
                 onChange={(e) => setFeatured(e.target.checked)}
-                className="rounded-sm accent-[#0B132B]"
+                className="w-4 h-4 text-blue-600 rounded-sm border-slate-300 focus:ring-blue-500"
               />
               <span className="font-medium">Feature on Gallery Homepage</span>
             </label>
           </div>
 
-          {/* Artwork Photos */}
-          <div className="admin-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
+          {/* Artwork Photos (Single unified compression + Drag & drop order + Single progress bar) */}
+          <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-4 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="font-serif text-base font-semibold text-[#0F172A]">
-                  Images ({images.length})
+                <h2 className="font-semibold text-sm text-slate-900">
+                  Artwork Images ({images.length})
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  High-fidelity stepped Canvas downscaling preserves gold foil and fine pigments.
+                <p className="text-[11px] text-slate-500">
+                  Drag & drop cards to reorder. First image is the Cover.
                 </p>
               </div>
+
               <label
-                className={`admin-btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5 transition-all ${
+                className={`px-3 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-all flex items-center gap-1.5 ${
                   uploading ? 'opacity-70 cursor-not-allowed pointer-events-none' : 'cursor-pointer'
                 }`}
               >
                 {uploading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
                 ) : (
-                  <Upload className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <Upload className="w-3.5 h-3.5" />
                 )}
-                <span>
-                  {uploadState
-                    ? `${uploadState.stage === 'compressing' ? 'Optimizing' : 'Uploading'} ${uploadState.percent}%`
-                    : 'Upload Photo'}
-                </span>
+                <span>{uploading ? 'Processing...' : 'Upload Photos'}</span>
                 <input
                   type="file"
+                  multiple
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleFileUpload}
                   disabled={uploading}
@@ -873,151 +878,171 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </label>
             </div>
 
-            {/* Quality Profile Selector */}
-            <div className="space-y-1.5 pt-1">
-              <label className="block text-xs font-medium text-slate-600">
-                Image Optimization Profile
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {(
-                  Object.keys(COMPRESSION_PROFILES) as CompressionQualityProfile[]
-                ).map((key) => {
-                  const prof = COMPRESSION_PROFILES[key];
-                  const isActive = qualityProfile === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setQualityProfile(key)}
-                      disabled={uploading}
-                      className={`text-left p-2.5 rounded-md border transition-all ${
-                        isActive
-                          ? 'border-[#D4AF37] bg-amber-50/50 shadow-xs'
-                          : 'border-[#E2E8F0] bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`text-xs font-semibold ${
-                            isActive ? 'text-[#0B132B]' : 'text-slate-700'
-                          }`}
-                        >
-                          {prof.name}
-                        </span>
-                        {isActive && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-500 mt-1 leading-snug">
-                        {prof.maxDimension}px • {Math.round(prof.quality * 100)}% quality
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Real-time Loading & Progress Bar State */}
+            {/* SINGLE Unified Loading & Progress Bar (No double bars!) */}
             {uploadState && (
-              <div className="p-3 bg-white border border-[#E2E8F0] rounded-md space-y-2 shadow-xs">
+              <div className="p-4 bg-blue-50/60 border border-blue-200 rounded-xl space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#0F172A] flex items-center gap-2">
-                    <Loader2 className="w-3.5 h-3.5 text-[#D4AF37] animate-spin shrink-0" />
-                    <span>
-                      {uploadState.stage === 'compressing'
-                        ? 'Preserving fine detail (stepped downsampling)...'
-                        : 'Uploading to gallery storage...'}
-                    </span>
-                  </span>
-                  <span className="font-mono font-semibold text-[#0B132B]">
+                  <div className="flex items-center gap-2 font-medium text-slate-900">
+                    <Loader2 className="w-4 h-4 text-blue-600 animate-spin shrink-0" />
+                    <span>{uploadState.stageText}</span>
+                  </div>
+                  <span className="font-mono font-bold text-blue-600 text-sm">
                     {uploadState.percent}%
                   </span>
                 </div>
 
-                {/* Visual Progress Bar */}
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                {/* Single Smooth Progress Bar */}
+                <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#0B132B] h-full rounded-full transition-all duration-150 ease-out"
+                    className="bg-blue-600 h-full rounded-full transition-all duration-200 ease-out"
                     style={{ width: `${Math.max(4, uploadState.percent)}%` }}
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono">
                   <span className="truncate max-w-[200px]" title={uploadState.fileName}>
-                    {uploadState.fileName || 'Artwork image'}
+                    {uploadState.fileName}
                   </span>
-                  <span>
-                    {uploadState.stage === 'compressing'
-                      ? `Max ${COMPRESSION_PROFILES[qualityProfile].maxDimension}px (${Math.round(COMPRESSION_PROFILES[qualityProfile].quality * 100)}% WebP)`
-                      : `${uploadState.fileSizeKB ?? ''} KB`}
-                  </span>
+                  <span>High-Fidelity WebP Optimization</span>
                 </div>
               </div>
             )}
 
-            <div className="space-y-3">
-              {images.map((img, idx) => (
-                <div
-                  key={idx}
-                  className="p-2.5 bg-[var(--surface-2)] border border-[var(--edge)] rounded-md flex items-center gap-3 text-xs"
-                >
-                  <div className="relative w-12 h-14 bg-[var(--surface)] border border-[var(--edge)] shrink-0 overflow-hidden rounded-md">
-                    <Image src={img.url} alt={img.altText} fill className="object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <input
-                      type="text"
-                      value={img.altText}
-                      onChange={(e) => {
-                        const copy = [...images];
-                        copy[idx].altText = e.target.value;
-                        setImages(copy);
-                      }}
-                      placeholder="Alt text description"
-                      className="w-full px-2 py-1 text-xs border border-[var(--edge)] rounded-md bg-[var(--surface)] text-[var(--ink-dark)] focus:border-[#D4AF37] focus:outline-none"
-                    />
-                    <span className="text-[10px] text-[var(--ink-muted)]">
-                      {idx === 0 ? 'Primary Gallery Cover' : `Photo ${idx + 1}`}
-                    </span>
-                  </div>
-                  {images.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[var(--ink-muted)] hover:text-rose-600 p-1 transition-colors"
-                      title="Remove image"
+            {/* Drag & Drop Reorderable Images List */}
+            <div className="space-y-2.5">
+              {images.map((img, idx) => {
+                const isDragSource = draggedIdx === idx;
+                const isDragOver = dragOverIdx === idx;
+
+                return (
+                  <div
+                    key={img.id || img.url + idx}
+                    draggable
+                    onDragStart={() => handleDragStart(idx)}
+                    onDragOver={(e) => handleDragOver(e, idx)}
+                    onDrop={(e) => handleDrop(e, idx)}
+                    onDragEnd={handleDragEnd}
+                    className={`p-2.5 rounded-xl border transition-all duration-150 flex items-center gap-2.5 text-xs bg-slate-50/80 hover:bg-slate-50 cursor-grab active:cursor-grabbing ${
+                      isDragSource
+                        ? 'opacity-40 border-dashed border-blue-500 scale-98'
+                        : isDragOver
+                        ? 'border-blue-500 ring-2 ring-blue-300 bg-blue-50/40'
+                        : 'border-slate-200'
+                    }`}
+                  >
+                    {/* Drag Handle Grip */}
+                    <div
+                      className="text-slate-400 hover:text-slate-600 p-1 cursor-grab"
+                      title="Drag to reorder"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              ))}
+                      <GripVertical className="w-4 h-4" />
+                    </div>
+
+                    {/* Image Preview with Cover Indicator */}
+                    <div className="relative w-12 h-14 bg-white border border-slate-200 shrink-0 overflow-hidden rounded-lg">
+                      <Image src={img.url} alt={img.altText} fill className="object-cover" />
+                      {idx === 0 && (
+                        <div className="absolute top-0 left-0 right-0 bg-blue-600 text-white text-[8px] font-bold text-center py-0.5 tracking-wider uppercase">
+                          Cover
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Image Info & Alt text */}
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <input
+                        type="text"
+                        value={img.altText}
+                        onChange={(e) => {
+                          const copy = [...images];
+                          copy[idx].altText = e.target.value;
+                          setImages(copy);
+                        }}
+                        placeholder="Alt description for search & SEO"
+                        className="w-full px-2 py-1 text-xs border border-slate-200 rounded-lg bg-white text-slate-800"
+                      />
+                      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                        <span className="font-mono font-semibold">
+                          #{idx + 1}
+                        </span>
+                        {idx === 0 ? (
+                          <span className="inline-flex items-center gap-1 font-semibold text-blue-600">
+                            <Star className="w-3 h-3 fill-blue-600" /> Primary Cover Image
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setAsCover(idx)}
+                            className="text-blue-600 hover:underline font-medium"
+                          >
+                            Set as Cover
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Quick Move Up/Down Buttons */}
+                    <div className="flex flex-col gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveImage(idx, idx - 1)}
+                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20 rounded"
+                        title="Move Up"
+                      >
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === images.length - 1}
+                        onClick={() => moveImage(idx, idx + 1)}
+                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-20 rounded"
+                        title="Move Down"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Remove button */}
+                    {images.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors shrink-0"
+                        title="Delete photo"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {/* SEO Metadata */}
-          <div className="admin-card p-6 space-y-3 text-xs">
-            <h2 className="font-serif text-base font-semibold text-[var(--ink-dark)]">
-              SEO & Metadata
+          <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-3 shadow-xs">
+            <h2 className="font-semibold text-sm text-slate-900 border-b border-slate-100 pb-2">
+              SEO & Social Sharing
             </h2>
             <div className="space-y-1">
-              <label className="block text-slate-600 font-medium">SEO Meta Title</label>
+              <label className="block text-xs font-medium text-slate-700">SEO Meta Title</label>
               <input
                 type="text"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
-                placeholder="Custom meta title..."
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-[var(--ink-dark)] focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors"
+                placeholder="Custom title tag..."
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-slate-600 font-medium">SEO Meta Description</label>
+              <label className="block text-xs font-medium text-slate-700">SEO Meta Description</label>
               <textarea
                 rows={2}
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
-                placeholder="Custom meta description..."
-                className="w-full px-3 py-2 text-xs bg-[var(--surface-2)] border border-[var(--edge)] rounded-md text-[var(--ink-dark)] focus:bg-[var(--surface)] focus:border-[#D4AF37] focus:outline-none transition-colors"
+                placeholder="Google search summary..."
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 text-slate-900 outline-none"
               />
             </div>
           </div>
@@ -1026,4 +1051,3 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
     </form>
   );
 }
-
