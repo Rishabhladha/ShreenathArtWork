@@ -2,6 +2,10 @@ import { put } from '@vercel/blob';
 import fs from 'fs';
 import path from 'path';
 
+export function isBlobConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
 export async function uploadImage(file: File): Promise<{ url: string }> {
   const cleanName = path.basename(file.name).replace(/[^a-zA-Z0-9.-]/g, '_');
   const filename = `${Date.now()}-${cleanName}`;

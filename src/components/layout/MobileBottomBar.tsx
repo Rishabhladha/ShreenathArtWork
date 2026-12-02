@@ -19,7 +19,7 @@ export function MobileBottomBar() {
 
   const cartItemCount = useCartStore((state) => state.getItemCount());
   const setCartDrawerOpen = useCartStore((state) => state.setDrawerOpen);
-  const wishlistCount = useWishlistStore((state) => state.items.length);
+  const wishlistCount = useWishlistStore((state) => (Array.isArray(state.items) ? state.items.length : 0));
 
   // Hidden on administrative dashboard views to keep backoffice clear
   if (pathname.startsWith('/admin')) {

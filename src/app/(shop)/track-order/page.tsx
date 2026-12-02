@@ -77,64 +77,69 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderProps) 
   const isUserLoggedIn = Boolean(session?.user);
 
   // 1. If user is logged in, automatically fetch all their orders (latest first)
-  if (isUserLoggedIn && session?.user) {
-    userOrders = await prisma.order.findMany({
-      where: {
-        OR: [
-          ...(session.user.id ? [{ userId: session.user.id }] : []),
-          ...(session.user.email ? [{ customerEmail: session.user.email.toLowerCase().trim() }] : []),
-        ],
-      },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        items: true,
-        statusHistory: { orderBy: { createdAt: 'desc' } },
-      },
-    });
-
-    if (userOrders.length > 0) {
-      if (orderNumber) {
-        const found = userOrders.find(
-          (o) => o.orderNumber.toLowerCase() === orderNumber.trim().toLowerCase()
-        );
-        activeOrder = found || userOrders[0];
-      } else {
-        // Automatically default to the latest order on top
-        activeOrder = userOrders[0];
-      }
-    }
-  }
-
-  // 2. If not found in user orders, or if a guest is performing a manual lookup
-  if (!activeOrder && orderNumber) {
-    if (!contact || !contact.trim()) {
-      errorMsg = 'Please enter both your Order Reference Number and matching Customer Email or Mobile.';
-    } else {
-      const foundOrder = await prisma.order.findUnique({
-        where: { orderNumber: orderNumber.trim() },
+  try {
+    if (isUserLoggedIn && session?.user) {
+      userOrders = await prisma.order.findMany({
+        where: {
+          OR: [
+            ...(session.user.id ? [{ userId: session.user.id }] : []),
+            ...(session.user.email ? [{ customerEmail: session.user.email.toLowerCase().trim() }] : []),
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
         include: {
           items: true,
           statusHistory: { orderBy: { createdAt: 'desc' } },
         },
       });
 
-      if (!foundOrder) {
-        errorMsg = `No order found with number "${orderNumber}". Please verify your order confirmation.`;
-      } else {
-        const cleanContact = contact.trim().toLowerCase();
-        const emailMatches = foundOrder.customerEmail.toLowerCase() === cleanContact;
-        const cleanPhone = cleanContact.replace(/\D/g, '');
-        const orderPhoneClean = foundOrder.customerPhone.replace(/\D/g, '');
-        const phoneMatches =
-          cleanPhone.length >= 10 && orderPhoneClean.endsWith(cleanPhone.slice(-10));
-
-        if (!emailMatches && !phoneMatches) {
-          errorMsg = 'The email or phone provided does not match our records for this order.';
+      if (userOrders.length > 0) {
+        if (orderNumber) {
+          const found = userOrders.find(
+            (o) => o.orderNumber.toLowerCase() === orderNumber.trim().toLowerCase()
+          );
+          activeOrder = found || userOrders[0];
         } else {
-          activeOrder = foundOrder;
+          // Automatically default to the latest order on top
+          activeOrder = userOrders[0];
         }
       }
     }
+
+    // 2. If not found in user orders, or if a guest is performing a manual lookup
+    if (!activeOrder && orderNumber) {
+      if (!contact || !contact.trim()) {
+        errorMsg = 'Please enter both your Order Reference Number and matching Customer Email or Mobile.';
+      } else {
+        const foundOrder = await prisma.order.findUnique({
+          where: { orderNumber: orderNumber.trim() },
+          include: {
+            items: true,
+            statusHistory: { orderBy: { createdAt: 'desc' } },
+          },
+        });
+
+        if (!foundOrder) {
+          errorMsg = `No order found with number "${orderNumber}". Please verify your order confirmation.`;
+        } else {
+          const cleanContact = contact.trim().toLowerCase();
+          const emailMatches = foundOrder.customerEmail.toLowerCase() === cleanContact;
+          const cleanPhone = cleanContact.replace(/\D/g, '');
+          const orderPhoneClean = foundOrder.customerPhone.replace(/\D/g, '');
+          const phoneMatches =
+            cleanPhone.length >= 10 && orderPhoneClean.endsWith(cleanPhone.slice(-10));
+
+          if (!emailMatches && !phoneMatches) {
+            errorMsg = 'The email or phone provided does not match our records for this order.';
+          } else {
+            activeOrder = foundOrder;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Track order database query notice:', err);
+    errorMsg = 'Order tracking service is temporarily unavailable. Please try again shortly.';
   }
 
   const currentStep = activeOrder ? getStepIndex(activeOrder.status) : 0;

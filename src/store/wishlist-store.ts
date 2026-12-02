@@ -22,15 +22,18 @@ export const useWishlistStore = create<WishlistState>()(
     (set, get) => ({
       items: [],
       addItem: (item) => {
-        if (!get().items.some((i) => i.productId === item.productId)) {
-          set({ items: [...get().items, item] });
+        const current = Array.isArray(get().items) ? get().items : [];
+        if (!current.some((i) => i.productId === item.productId)) {
+          set({ items: [...current, item] });
         }
       },
       removeItem: (productId) => {
-        set({ items: get().items.filter((i) => i.productId !== productId) });
+        const current = Array.isArray(get().items) ? get().items : [];
+        set({ items: current.filter((i) => i.productId !== productId) });
       },
       isInWishlist: (productId) => {
-        return get().items.some((i) => i.productId === productId);
+        const current = get().items;
+        return Array.isArray(current) && current.some((i) => i.productId === productId);
       },
       clearWishlist: () => {
         set({ items: [] });

@@ -25,7 +25,7 @@ export function Header() {
 
   const cartItemCount = useCartStore((state) => state.getItemCount());
   const setCartDrawerOpen = useCartStore((state) => state.setDrawerOpen);
-  const wishlistCount = useWishlistStore((state) => state.items.length);
+  const wishlistCount = useWishlistStore((state) => (Array.isArray(state.items) ? state.items.length : 0));
 
   const navLinks = [
     { href: PATHS.catalog(), label: 'All Paintings' },

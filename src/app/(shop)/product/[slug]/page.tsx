@@ -1,6 +1,7 @@
 import React, { Suspense, cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { logActivityEvent } from '@/lib/events';
 import { ImageGallery } from '@/components/shop/ImageGallery';
@@ -17,14 +18,19 @@ interface ProductPageProps {
 
 // Deduplicate database queries across generateMetadata and ProductDetailPage
 const getProduct = cache(async (slug: string) => {
-  return prisma.product.findUnique({
-    where: { slug },
-    include: {
-      category: true,
-      images: { orderBy: { displayOrder: 'asc' } },
-      variants: { orderBy: { price: 'asc' } },
-    },
-  });
+  try {
+    return await prisma.product.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+        images: { orderBy: { displayOrder: 'asc' } },
+        variants: { orderBy: { price: 'asc' } },
+      },
+    });
+  } catch (err) {
+    console.error('Failed to get product:', err);
+    return null;
+  }
 });
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
@@ -60,18 +66,31 @@ async function RelatedProductsSection({
   categoryName: string;
   categorySlug: string;
 }) {
-  const relatedProducts = await prisma.product.findMany({
-    where: {
-      categoryId,
-      id: { not: productId },
-      status: 'ACTIVE',
-    },
-    include: {
-      images: { orderBy: { displayOrder: 'asc' }, take: 1 },
-      variants: { orderBy: { price: 'asc' } },
-    },
-    take: 3,
-  });
+  let relatedProducts: Array<
+    Prisma.ProductGetPayload<{
+      include: {
+        images: true;
+        variants: true;
+      };
+    }>
+  > = [];
+
+  try {
+    relatedProducts = await prisma.product.findMany({
+      where: {
+        categoryId,
+        id: { not: productId },
+        status: 'ACTIVE',
+      },
+      include: {
+        images: { orderBy: { displayOrder: 'asc' }, take: 1 },
+        variants: { orderBy: { price: 'asc' } },
+      },
+      take: 3,
+    });
+  } catch (err) {
+    console.error('Failed to load related products:', err);
+  }
 
   if (relatedProducts.length === 0) return null;
 
