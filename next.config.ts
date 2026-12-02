@@ -17,6 +17,7 @@ try {
 
 const nextConfig: NextConfig = {
   experimental: {
+    agentUpgrade: "security",
     turbopackAdditionalRoots: additionalRoots,
   },
   images: {
