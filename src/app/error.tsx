@@ -26,14 +26,23 @@ export default function ErrorBoundary({
         <p className="text-xs sm:text-sm text-[#5C554C] leading-relaxed">
           An unexpected technical error occurred while loading this page. Our team has been notified.
         </p>
-        <div className="pt-4 flex justify-center gap-3">
+        <div className="pt-4 flex flex-wrap justify-center gap-3">
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.location.reload();
+              } else {
+                reset();
+              }
+            }}
             className="btn-primary text-xs py-2.5 px-5"
           >
-            Try Again
+            Reload Page
           </button>
+          <Link href="/catalog" className="btn-secondary text-xs py-2.5 px-5">
+            Browse Paintings
+          </Link>
           <Link href="/" className="btn-secondary text-xs py-2.5 px-5">
             Return Home
           </Link>

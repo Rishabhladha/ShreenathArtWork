@@ -23,9 +23,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const currentCategory = params.category || '';
   const currentSearch = params.search || '';
   const currentSort = params.sort || 'newest';
-  const currentPage = Math.max(1, parseInt(params.page || '1', 10));
-  const minPrice = params.minPrice ? parseInt(params.minPrice, 10) : undefined;
-  const maxPrice = params.maxPrice ? parseInt(params.maxPrice, 10) : undefined;
+  const rawPage = parseInt(params.page || '1', 10);
+  const currentPage = isNaN(rawPage) ? 1 : Math.max(1, rawPage);
+  const rawMin = params.minPrice ? parseInt(params.minPrice, 10) : undefined;
+  const minPrice = rawMin !== undefined && !isNaN(rawMin) ? rawMin : undefined;
+  const rawMax = params.maxPrice ? parseInt(params.maxPrice, 10) : undefined;
+  const maxPrice = rawMax !== undefined && !isNaN(rawMax) ? rawMax : undefined;
   const inStockOnly = params.inStock === 'true';
 
   const pageSize = 9;
@@ -64,13 +67,13 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     where.variants = { some: variantConditions };
   }
 
-  // Optimize: run category fetch in parallel with main queries
-  const categoriesPromise = prisma.category.findMany({
-    orderBy: { displayOrder: 'asc' },
-    select: { id: true, name: true, slug: true },
-  });
+  const includeRelations = {
+    category: true,
+    images: { orderBy: { displayOrder: 'asc' as const }, take: 1 },
+    variants: { orderBy: { price: 'asc' as const } },
+  };
 
-  // Query products with pagination
+  let categories: Array<{ id: string; name: string; slug: string }> = [];
   let totalCount = 0;
   let products: Array<
     Prisma.ProductGetPayload<{
@@ -81,43 +84,48 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       };
     }>
   > = [];
+  let loadError = false;
 
-  const includeRelations = {
-    category: true,
-    images: { orderBy: { displayOrder: 'asc' as const }, take: 1 },
-    variants: { orderBy: { price: 'asc' as const } },
-  };
-
-  if (currentSort === 'price-asc' || currentSort === 'price-desc') {
-    const allMatching = await prisma.product.findMany({
-      where,
-      include: includeRelations,
-    });
-    totalCount = allMatching.length;
-
-    allMatching.sort((a, b) => {
-      const priceA = a.variants[0]?.price || 0;
-      const priceB = b.variants[0]?.price || 0;
-      return currentSort === 'price-asc' ? priceA - priceB : priceB - priceA;
+  try {
+    const categoriesPromise = prisma.category.findMany({
+      orderBy: { displayOrder: 'asc' },
+      select: { id: true, name: true, slug: true },
     });
 
-    products = allMatching.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  } else {
-    const [count, items] = await Promise.all([
-      prisma.product.count({ where }),
-      prisma.product.findMany({
+    if (currentSort === 'price-asc' || currentSort === 'price-desc') {
+      const allMatching = await prisma.product.findMany({
         where,
         include: includeRelations,
-        orderBy: currentSort === 'oldest' ? { createdAt: 'asc' } : { createdAt: 'desc' },
-        skip: (currentPage - 1) * pageSize,
-        take: pageSize,
-      }),
-    ]);
-    totalCount = count;
-    products = items;
-  }
+      });
+      totalCount = allMatching.length;
 
-  const categories = await categoriesPromise;
+      allMatching.sort((a, b) => {
+        const priceA = a.variants?.[0]?.price || 0;
+        const priceB = b.variants?.[0]?.price || 0;
+        return currentSort === 'price-asc' ? priceA - priceB : priceB - priceA;
+      });
+
+      products = allMatching.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    } else {
+      const [count, items] = await Promise.all([
+        prisma.product.count({ where }),
+        prisma.product.findMany({
+          where,
+          include: includeRelations,
+          orderBy: currentSort === 'oldest' ? { createdAt: 'asc' } : { createdAt: 'desc' },
+          skip: (currentPage - 1) * pageSize,
+          take: pageSize,
+        }),
+      ]);
+      totalCount = count;
+      products = items;
+    }
+
+    categories = (await categoriesPromise) || [];
+  } catch (err) {
+    console.error('Catalog page database query notice:', err);
+    loadError = true;
+  }
 
   const totalPages = Math.ceil(totalCount / pageSize);
   const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
@@ -353,7 +361,19 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </div>
 
           {/* Paintings Grid - Responsive 1 col mobile, 2 col tablet, 3 col desktop */}
-          {products.length === 0 ? (
+          {loadError ? (
+            <div className="text-center py-20 bg-white border border-[#DEC99C] rounded-xs space-y-4 shadow-xs">
+              <p className="font-serif text-xl text-[#231C10] font-semibold">Artworks Collection Unavailable</p>
+              <p className="text-xs text-[#7A694F] max-w-sm mx-auto">
+                Unable to load artworks at this moment. Please check your network connection and reload.
+              </p>
+              <div className="pt-2">
+                <Link href={PATHS.catalog()} className="btn-primary text-xs py-2.5 px-5 min-h-[44px]">
+                  Reload Paintings
+                </Link>
+              </div>
+            </div>
+          ) : products.length === 0 ? (
             <div className="text-center py-20 bg-white border border-[#DEC99C] rounded-xs space-y-4">
               <p className="font-serif text-xl text-[#231C10] font-semibold">No artworks found</p>
               <p className="text-xs text-[#7A694F] max-w-sm mx-auto">
@@ -368,9 +388,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {products.map((p) => {
-                const defaultVariant = p.variants.find((v) => v.isDefault) || p.variants[0];
-                const primaryImg = p.images[0]?.url || '/placeholder-artwork.svg';
-                const totalStock = p.variants.reduce((acc, v) => acc + v.stock, 0);
+                const defaultVariant = p.variants?.find((v) => v.isDefault) || p.variants?.[0];
+                const primaryImg = p.images?.[0]?.url || '/placeholder-artwork.svg';
+                const totalStock = (p.variants || []).reduce((acc, v) => acc + (v.stock || 0), 0);
 
                 return (
                   <ProductCard

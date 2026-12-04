@@ -149,11 +149,17 @@ export const useCartStore = create<CartState>()(
       },
 
       getSubtotal: () => {
-        return get().items.reduce((total, item) => total + item.price * item.quantity, 0);
+        const items = get().items;
+        return Array.isArray(items)
+          ? items.reduce((total, item) => total + item.price * item.quantity, 0)
+          : 0;
       },
 
       getItemCount: () => {
-        return get().items.reduce((total, item) => total + item.quantity, 0);
+        const items = get().items;
+        return Array.isArray(items)
+          ? items.reduce((total, item) => total + item.quantity, 0)
+          : 0;
       },
     }),
     {
