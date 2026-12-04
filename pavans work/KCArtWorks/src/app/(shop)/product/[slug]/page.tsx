@@ -8,9 +8,7 @@ import { ProductCard } from '@/components/shop/ProductCard';
 import { ProductViewTracker } from '@/components/shop/ProductViewTracker';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { buildProductBreadcrumbs } from '@/lib/paths';
-import { formatPrice } from '@/lib/money';
-import { getSiteSettings } from '@/lib/settings';
-import { ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { Truck, Maximize2, Sparkles } from 'lucide-react';
 
 export const revalidate = 60;
 
@@ -137,16 +135,12 @@ function RelatedProductsSkeleton() {
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const [product, settings] = await Promise.all([
-    getProduct(slug),
-    getSiteSettings(),
-  ]);
+  const product = await getProduct(slug);
 
   if (!product || product.status !== 'ACTIVE') {
     notFound();
   }
 
-  const freeShippingThreshold = settings?.freeShippingThreshold ?? 500000;
   const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
   const primaryImg = product.images[0]?.url || '/placeholder-artwork.svg';
 
@@ -245,23 +239,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5 text-xs sm:text-sm text-slate-700">
               <div className="flex items-start gap-2.5">
-                <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  {freeShippingThreshold <= 0
-                    ? 'Free insured shipping on all orders in reinforced wooden packaging.'
-                    : `Free insured shipping on orders above ${formatPrice(freeShippingThreshold)} in reinforced wooden packaging.`}
+                  Carefully packed and dispatched within 3–5 business days across India.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <Maximize2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Authenticity certificate from our Nathdwara studio included.
+                  Custom sizes and framing options available on request.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <RotateCcw className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Transit damage protection with prompt replacement or refund.
+                  Crafted for home temples, pooja rooms, living spaces, and auspicious gifting.
                 </span>
               </div>
             </div>
