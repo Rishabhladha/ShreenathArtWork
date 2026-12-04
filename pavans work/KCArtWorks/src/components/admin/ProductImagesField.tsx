@@ -634,19 +634,11 @@ export function ProductImagesField({
         <label
           htmlFor={fileInputId}
           className={`btn-secondary !min-h-[40px] text-xs py-1.5 px-3 flex items-center gap-1.5 transition-all shrink-0 ${
-            uploading ? 'opacity-70 cursor-not-allowed pointer-events-none' : 'cursor-pointer'
+            uploading ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'cursor-pointer'
           }`}
         >
-          {uploading ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
-          ) : (
-            <Upload className="w-3.5 h-3.5" />
-          )}
-          <span>
-            {uploadState
-              ? `${uploadState.stage === 'compressing' ? 'Optimizing' : 'Uploading'} ${uploadState.percent}%`
-              : 'Upload Photos'}
-          </span>
+          <Upload className="w-3.5 h-3.5" />
+          <span>Upload Photos</span>
           <input
             id={fileInputId}
             type="file"
