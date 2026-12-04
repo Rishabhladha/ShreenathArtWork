@@ -38,10 +38,10 @@ export const COMPRESSION_PROFILES: Record<CompressionQualityProfile, Compression
   },
   'web': {
     name: 'Standard Web',
-    description: '1920px resolution with 85% WebP quality. Fast loading for general catalog display.',
+    description: '1920px resolution with 85% WebP quality. Compact file size for fast loading and maximum storage efficiency.',
     maxDimension: 1920,
     quality: 0.85,
-    maxSizeMB: 2.0,
+    maxSizeMB: 1.0,
   },
 };
 
@@ -269,8 +269,8 @@ async function compressWithNativeCanvas(
 }> {
   options?.onProgress?.(15);
 
-  const profile = options?.profile || 'art-gallery';
-  const profileDefaults = COMPRESSION_PROFILES[profile] || COMPRESSION_PROFILES['art-gallery'];
+  const profile = options?.profile || 'web';
+  const profileDefaults = COMPRESSION_PROFILES[profile] || COMPRESSION_PROFILES['web'];
 
   const maxDimension = options?.maxWidthOrHeight ?? profileDefaults.maxDimension;
   const initialQuality = options?.quality ?? profileDefaults.quality;
@@ -313,10 +313,10 @@ async function compressWithNativeCanvas(
       throw new Error('Failed to encode image from canvas');
     }
 
-    // Adaptive graceful tiering: If the blob exceeds the server payload budget,
+    // Adaptive graceful tiering: If the blob exceeds the storage budget,
     // step down quality gently instead of plummeting straight to low quality.
     if (blob.size > maxSizeBytes) {
-      const fallbackQualities = [0.88, 0.85, 0.82, 0.78, 0.75];
+      const fallbackQualities = [0.88, 0.85, 0.82, 0.78, 0.75, 0.70];
       for (const q of fallbackQualities) {
         if (q >= currentQuality) continue;
         const candidateBlob = await canvasToBlob(encodeTargetCanvas, encodeMimeType, q);
@@ -332,7 +332,7 @@ async function compressWithNativeCanvas(
 
     // Dimension step-down fallback for ultra-dense / noisy high-resolution uploads that still exceed budget
     if (blob.size > maxSizeBytes) {
-      for (const capDim of [2048, 1600]) {
+      for (const capDim of [2048, 1600, 1280]) {
         if (targetWidth <= capDim && targetHeight <= capDim) continue;
         const steppedDims = calculateAspectFitDimensions(targetWidth, targetHeight, capDim);
         const downscaled = renderSteppedCanvas(
@@ -355,7 +355,7 @@ async function compressWithNativeCanvas(
           encodeTargetCanvas = activeCanvas;
         }
 
-        for (const q of [0.85, 0.80, 0.75]) {
+        for (const q of [0.85, 0.80, 0.75, 0.70]) {
           const candidateBlob = await canvasToBlob(encodeTargetCanvas, encodeMimeType, q);
           if (candidateBlob && candidateBlob.type === encodeMimeType) {
             blob = candidateBlob;

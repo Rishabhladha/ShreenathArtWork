@@ -12,8 +12,6 @@ import {
 } from 'lucide-react';
 import { PATHS } from '@/lib/paths';
 import {
-  COMPRESSION_PROFILES,
-  type CompressionQualityProfile,
   compressImageForUpload,
   formatFileSize,
   formatUploadErrorMessage,
@@ -91,7 +89,6 @@ export function ProductImagesField({
   onError,
   onSuccess,
 }: ProductImagesFieldProps) {
-  const [profile, setProfile] = useState<CompressionQualityProfile>('art-gallery');
   const [uploading, setUploading] = useState(false);
   const [uploadState, setUploadState] = useState<UploadProgressState | null>(null);
   const [lastCompressionNote, setLastCompressionNote] = useState<string | null>(null);
@@ -120,7 +117,6 @@ export function ProductImagesField({
   const pendingFocusRef = useRef<{ type: 'handle' | 'up' | 'down'; clientId: string } | null>(null);
   const announceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const profileSelectId = useId();
   const fileInputId = useId();
 
   const announceReorder = useCallback((message: string) => {
@@ -504,9 +500,9 @@ export function ProductImagesField({
           totalFiles: validFiles.length,
         });
 
-        // Step 1: Compress image on client side with real-time compression progress
+        // Step 1: Automatically compress image on client side using compact web profile
         const compression = await compressImageForUpload(file, {
-          profile,
+          profile: 'web',
           onProgress: (progress) => {
             setUploadState((prev) =>
               prev ? { ...prev, stage: 'compressing', percent: Math.round(progress) } : null
@@ -621,8 +617,6 @@ export function ProductImagesField({
     }
   };
 
-  const activeProfile = COMPRESSION_PROFILES[profile];
-
   return (
     <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
       <div className="flex items-start justify-between gap-2">
@@ -665,40 +659,21 @@ export function ProductImagesField({
         </label>
       </div>
 
-      {/* Compression Profile Selector + File Drop Zone */}
+      {/* File Drop Zone */}
       <div
         onDragOver={handleFileDropZoneDragOver}
         onDragLeave={handleFileDropZoneDragLeave}
         onDrop={handleFileDropZoneDrop}
-        className={`p-3 rounded-md border border-dashed transition-colors space-y-2 ${
+        className={`p-3 rounded-md border border-dashed transition-colors space-y-1.5 ${
           isFileDragOver
             ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 dark:border-blue-500'
             : 'border-slate-200 dark:border-neutral-700 bg-slate-50/60 dark:bg-neutral-800/40'
         }`}
       >
-        <div className="flex items-center justify-between gap-2 text-[11px]">
-          <label
-            htmlFor={profileSelectId}
-            className="font-medium text-slate-700 dark:text-neutral-300 shrink-0"
-          >
-            Client Compression
-          </label>
-          <select
-            id={profileSelectId}
-            value={profile}
-            disabled={uploading}
-            onChange={(e) => setProfile(e.target.value as CompressionQualityProfile)}
-            className="min-h-[32px] px-2 py-1 text-[11px] bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring max-w-[175px]"
-          >
-            <option value="art-gallery">Art Gallery (2560px · 92%)</option>
-            <option value="ultra">Ultra Archival (3200px · 95%)</option>
-            <option value="web">Standard Web (1920px · 85%)</option>
-          </select>
-        </div>
-        <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-snug">
+        <p className="text-[11px] text-slate-600 dark:text-neutral-300 leading-snug">
           {isFileDragOver
-            ? 'Drop image files here to compress and upload...'
-            : `${activeProfile.description} Drag & drop one or multiple files here.`}
+            ? 'Drop photos here to upload...'
+            : 'Drag & drop one or multiple photos here, or click Upload Photos above.'}
         </p>
         {lastCompressionNote && !uploadState && (
           <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">

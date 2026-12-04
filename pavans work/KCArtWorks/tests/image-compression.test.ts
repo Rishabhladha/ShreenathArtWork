@@ -39,11 +39,11 @@ describe('Image Compression Configuration & Profiles', () => {
     expect(profile.maxSizeMB).toBe(3.8);
   });
 
-  it('configures web profile with crisp 1920px bounds', () => {
+  it('configures web profile as compact 1920px storage-efficient tier', () => {
     const profile = COMPRESSION_PROFILES['web'];
     expect(profile.maxDimension).toBe(1920);
     expect(profile.quality).toBe(0.85);
-    expect(profile.maxSizeMB).toBe(2.0);
+    expect(profile.maxSizeMB).toBe(1.0);
   });
 });
 
@@ -260,6 +260,29 @@ describe('Client-side canvas compression behavior', () => {
     expect(result.width).toBe(2048);
     expect(result.compressedSize).toBeLessThanOrEqual(3.5 * 1024 * 1024);
   });
+
+  it('uses the compact web tier by default and compresses oversized raw inputs (25MB+) without an input size cap', async () => {
+    installCanvasMock({
+      sourceWidth: 6000,
+      sourceHeight: 4000,
+      blobSizeForCall: (_mime, quality, width) => {
+        if (width > 1600) return 1.3 * 1024 * 1024;
+        return quality <= 0.80 ? 480 * 1024 : 1.1 * 1024 * 1024;
+      },
+    });
+
+    const raw25MB = new File([new Uint8Array(25 * 1024 * 1024)], 'sanctum-raw.jpg', {
+      type: 'image/jpeg',
+    });
+
+    const result = await compressImageForUpload(raw25MB);
+
+    expect(result.isCompressed).toBe(true);
+    expect(result.file.type).toBe('image/webp');
+    expect(result.width).toBe(1600);
+    expect(result.compressedSize).toBeLessThanOrEqual(1.0 * 1024 * 1024);
+    expect(result.compressionRatio).toBeGreaterThan(95);
+  });
 });
 
 describe('ProductImagesField drag-and-drop reordering', () => {
@@ -289,7 +312,7 @@ describe('ProductImagesField drag-and-drop reordering', () => {
     expect(reorderProductImages(sampleImages, 0, 5)).toBe(sampleImages);
   });
 
-  it('renders multi-upload input, compression selector, and reorder handles/buttons', () => {
+  it('renders multi-upload input without compression preset selector and includes reorder handles/buttons', () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductImagesField, {
         title: 'Shreenathji Pichwai',
@@ -301,8 +324,9 @@ describe('ProductImagesField drag-and-drop reordering', () => {
     );
 
     expect(html).toContain('multiple=""');
-    expect(html).toContain('Client Compression');
-    expect(html).toContain('Art Gallery (2560px · 92%)');
+    expect(html).not.toContain('Client Compression');
+    expect(html).not.toContain('Art Gallery (2560px');
+    expect(html).not.toContain('Crisp 2560px resolution');
     expect(html).toContain('reorder-handle');
     expect(html).toContain('Reorder photo 1 of 3 (Primary Gallery Cover)');
     expect(html).toContain('Move photo 2 up');
