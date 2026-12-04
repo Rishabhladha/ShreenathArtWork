@@ -8,7 +8,7 @@ import { ProductCard } from '@/components/shop/ProductCard';
 import { ProductViewTracker } from '@/components/shop/ProductViewTracker';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { buildProductBreadcrumbs } from '@/lib/paths';
-import { Truck, Maximize2, Sparkles } from 'lucide-react';
+import { Truck, Maximize2, Home } from 'lucide-react';
 
 export const revalidate = 60;
 
@@ -251,7 +251,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <Home className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Crafted for home temples, pooja rooms, living spaces, and auspicious gifting.
                 </span>
