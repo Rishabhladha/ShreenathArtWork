@@ -18,7 +18,7 @@ export function AdminThemeToggle({ className = '' }: AdminThemeToggleProps) {
       onClick={(e) => toggleTheme(e)}
       title={mounted ? (isDark ? 'Switch to light mode' : 'Switch to dark mode') : 'Toggle color mode'}
       aria-pressed={mounted ? isDark : undefined}
-      className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-700 dark:text-amber-300 hover:text-blue-600 dark:hover:text-amber-200 hover:bg-slate-100 dark:hover:bg-neutral-700 transition-colors focus-ring cursor-pointer ${className}`}
+      className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-md border border-[#DEC99C] dark:border-neutral-700 bg-[#F5EFE0] dark:bg-neutral-800 text-[#4A3E2D] dark:text-amber-300 hover:text-[#8C6205] dark:hover:text-amber-200 hover:bg-[#EFE6D2] dark:hover:bg-neutral-700 transition-colors focus-ring cursor-pointer ${className}`}
     >
       <span className="sr-only dark:hidden">Switch to dark mode</span>
       <span className="sr-only hidden dark:inline">Switch to light mode</span>

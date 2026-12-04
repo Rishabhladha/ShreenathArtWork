@@ -85,29 +85,29 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-3">
-        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg divide-y divide-slate-200 dark:divide-neutral-800">
+        <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg divide-y divide-[#DEC99C] dark:divide-neutral-800">
           {categories.length === 0 ? (
-            <div className="p-10 text-center text-xs text-slate-500 dark:text-neutral-400 space-y-1.5">
-              <Layers className="w-6 h-6 mx-auto text-blue-600 dark:text-blue-400" />
-              <p className="font-medium text-slate-900 dark:text-neutral-100">No categories yet</p>
+            <div className="p-10 text-center text-xs text-[#7A694F] dark:text-neutral-400 space-y-1.5">
+              <Layers className="w-6 h-6 mx-auto text-[#8C6205] dark:text-[#E5C158]" />
+              <p className="font-medium text-[#231C10] dark:text-neutral-100">No categories yet</p>
             </div>
           ) : (
             categories.map((c) => (
-              <div key={c.id} className="p-4 flex items-center justify-between gap-4 text-xs hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
+              <div key={c.id} className="p-4 flex items-center justify-between gap-4 text-xs hover:bg-[#F5EFE0] dark:hover:bg-neutral-800/50 transition-colors">
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-sm text-slate-900 dark:text-neutral-100">{c.name}</span>
-                    <span className="text-[11px] text-slate-500 dark:text-neutral-400 font-mono">/catalog?category={c.slug}</span>
+                    <span className="font-semibold text-sm text-[#231C10] dark:text-neutral-100">{c.name}</span>
+                    <span className="text-[11px] text-[#7A694F] dark:text-neutral-400 font-mono">/catalog?category={c.slug}</span>
                   </div>
-                  {c.description && <p className="text-slate-600 dark:text-neutral-300">{c.description}</p>}
-                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                  {c.description && <p className="text-[#4A3E2D] dark:text-neutral-300">{c.description}</p>}
+                  <p className="text-[11px] text-[#7A694F] dark:text-neutral-400">
                     Order: {c.displayOrder} • {c._count.products} {c._count.products === 1 ? 'painting' : 'paintings'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleDelete(c.id, c.name)}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-400 dark:text-neutral-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring shrink-0"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#7A694F] dark:text-neutral-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring shrink-0"
                   title="Delete category"
                   aria-label={`Delete category ${c.name}`}
                 >
@@ -119,8 +119,8 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
         </div>
       </div>
 
-      <div className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4 h-fit">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+      <div className="p-5 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4 h-fit">
+        <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
           Add Category
         </h2>
 
@@ -136,7 +136,7 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
 
         <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="space-y-1">
-            <label htmlFor="category-name" className="block font-medium text-slate-700 dark:text-neutral-300">
+            <label htmlFor="category-name" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
               Category Name *
             </label>
             <input
@@ -146,12 +146,12 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="e.g. Pichwai"
-              className="w-full min-h-[40px] px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
+              className="w-full min-h-[40px] px-2.5 py-2 border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-800 text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="category-slug" className="block font-medium text-slate-700 dark:text-neutral-300">
+            <label htmlFor="category-slug" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
               URL Slug *
             </label>
             <input
@@ -161,12 +161,12 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="pichwai"
-              className="w-full min-h-[40px] px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 font-mono focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
+              className="w-full min-h-[40px] px-2.5 py-2 border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-800 text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 font-mono focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="category-description" className="block font-medium text-slate-700 dark:text-neutral-300">
+            <label htmlFor="category-description" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
               Description
             </label>
             <textarea
@@ -174,12 +174,12 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
+              className="w-full px-2.5 py-2 border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-800 text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="category-order" className="block font-medium text-slate-700 dark:text-neutral-300">
+            <label htmlFor="category-order" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
               Display Order
             </label>
             <input
@@ -187,7 +187,7 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
               type="number"
               value={displayOrder}
               onChange={(e) => setDisplayOrder(e.target.value)}
-              className="w-full min-h-[40px] px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
+              className="w-full min-h-[40px] px-2.5 py-2 border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-800 text-[#231C10] dark:text-neutral-100 focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring"
             />
           </div>
 

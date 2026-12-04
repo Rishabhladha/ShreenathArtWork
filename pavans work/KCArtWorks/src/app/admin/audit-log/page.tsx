@@ -92,63 +92,63 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <div className="border-b border-slate-200 dark:border-neutral-800 pb-4">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100">
+      <div className="border-b border-[#DEC99C] dark:border-neutral-800 pb-4">
+        <h1 className="text-2xl font-bold text-[#231C10] dark:text-neutral-100">
           Audit Log
         </h1>
       </div>
 
       {/* KPI Stats Overview */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
+        <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Total Events</span>
-            <History className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <span className="text-[11px] font-medium text-[#7A694F] dark:text-neutral-400">Total Events</span>
+            <History className="w-4 h-4 text-[#8C6205] dark:text-[#E5C158]" />
           </div>
-          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{totalCount}</p>
+          <p className="text-xl font-bold text-[#231C10] dark:text-neutral-100 mt-1 lining-nums tabular-nums">{totalCount}</p>
         </div>
 
-        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
+        <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Artwork Edits</span>
+            <span className="text-[11px] font-medium text-[#7A694F] dark:text-neutral-400">Artwork Edits</span>
             <Palette className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{productCount}</p>
+          <p className="text-xl font-bold text-[#231C10] dark:text-neutral-100 mt-1 lining-nums tabular-nums">{productCount}</p>
         </div>
 
-        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
+        <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Order Updates</span>
-            <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <span className="text-[11px] font-medium text-[#7A694F] dark:text-neutral-400">Order Updates</span>
+            <ShoppingBag className="w-4 h-4 text-[#8C6205] dark:text-[#E5C158]" />
           </div>
-          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{orderCount}</p>
+          <p className="text-xl font-bold text-[#231C10] dark:text-neutral-100 mt-1 lining-nums tabular-nums">{orderCount}</p>
         </div>
 
-        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
+        <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Security &amp; Auth</span>
+            <span className="text-[11px] font-medium text-[#7A694F] dark:text-neutral-400">Security &amp; Auth</span>
             <Lock className="w-4 h-4 text-red-600 dark:text-red-400" />
           </div>
-          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{securityCount}</p>
+          <p className="text-xl font-bold text-[#231C10] dark:text-neutral-100 mt-1 lining-nums tabular-nums">{securityCount}</p>
         </div>
       </div>
 
       {/* Filter & Search Toolbar */}
-      <div className="bg-white dark:bg-neutral-900 p-4 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3">
+      <div className="bg-[#FFFDF8] dark:bg-neutral-900 p-4 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3">
         <search>
           <form className="flex flex-wrap sm:flex-nowrap gap-2" method="GET" action={PATHS.admin.auditLog}>
             <div className="relative flex-1 min-w-[200px]">
               <label htmlFor="audit-search" className="sr-only">
                 Search audit trail by administrator email, title, SKU, order number, or action
               </label>
-              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[#7A694F] dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="audit-search"
                 type="search"
                 name="search"
                 defaultValue={search || ''}
                 placeholder="Search by admin email, title, SKU, order number, or action..."
-                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus:border-blue-600 dark:focus:border-blue-500 focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
               />
             </div>
             {entity && <input type="hidden" name="entity" value={entity} />}
@@ -169,7 +169,7 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
           </form>
         </search>
 
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-neutral-800">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#DEC99C] dark:border-neutral-800">
           {entityFilters.map((f) => {
             const isActive = (f.key === 'ALL' && (!entity || entity === 'ALL')) || entity === f.key;
             const href =
@@ -185,8 +185,8 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
                 aria-current={isActive ? 'page' : undefined}
                 className={`min-h-[36px] inline-flex items-center px-2.5 py-1 text-xs rounded-md border transition-colors focus-ring ${
                   isActive
-                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                    : 'bg-white dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 border-slate-200 dark:border-neutral-700 hover:bg-slate-50 dark:hover:bg-neutral-700 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
+                    : 'bg-[#FFFDF8] dark:bg-neutral-800 text-[#4A3E2D] dark:text-neutral-300 border-[#DEC99C] dark:border-neutral-700 hover:bg-[#F5EFE0] dark:hover:bg-neutral-700 hover:text-[#231C10] dark:hover:text-white'
                 }`}
               >
                 {f.label}
@@ -197,10 +197,10 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
       </div>
 
       {/* Audit Log Table */}
-      <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg overflow-hidden">
-        <div className="px-4 py-2.5 bg-slate-50 dark:bg-neutral-800/70 border-b border-slate-200 dark:border-neutral-800 flex items-center justify-between text-xs text-slate-600 dark:text-neutral-400">
+      <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#F5EFE0] dark:bg-neutral-800/70 border-b border-[#DEC99C] dark:border-neutral-800 flex items-center justify-between text-xs text-[#4A3E2D] dark:text-neutral-400">
           <span>
-            Showing <strong className="text-slate-900 dark:text-neutral-100">{logs.length}</strong> entries
+            Showing <strong className="text-[#231C10] dark:text-neutral-100">{logs.length}</strong> entries
           </span>
         </div>
 
@@ -211,7 +211,7 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
           className="overflow-x-auto focus-ring"
         >
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border-b border-slate-200 dark:border-neutral-800">
+            <thead className="bg-[#FFFDF8] dark:bg-neutral-900 text-[#4A3E2D] dark:text-neutral-300 border-b border-[#DEC99C] dark:border-neutral-800">
               <tr>
                 <th scope="col" className="py-3 px-4 font-semibold w-40">Timestamp</th>
                 <th scope="col" className="py-3 px-3 font-semibold w-48">Administrator</th>
@@ -219,12 +219,12 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
                 <th scope="col" className="py-3 px-4 font-semibold">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-[#DEC99C] dark:divide-neutral-800">
               {logs.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="py-14 text-center">
-                    <History className="w-8 h-8 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
+                    <History className="w-8 h-8 text-[#8C6205] dark:text-[#E5C158] mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-[#231C10] dark:text-neutral-100">
                       No matching audit entries
                     </p>
                     <Link
@@ -245,16 +245,16 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
                   );
 
                   return (
-                    <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
-                      <td className="py-3.5 px-4 text-slate-500 dark:text-neutral-400 whitespace-nowrap align-top">
-                        <p className="font-medium text-slate-900 dark:text-neutral-100">
+                    <tr key={log.id} className="hover:bg-[#F5EFE0] dark:hover:bg-neutral-800/50 transition-colors">
+                      <td className="py-3.5 px-4 text-[#7A694F] dark:text-neutral-400 whitespace-nowrap align-top">
+                        <p className="font-medium text-[#231C10] dark:text-neutral-100">
                           {new Date(log.createdAt).toLocaleDateString('en-IN', {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
                           })}
                         </p>
-                        <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                        <p className="text-[11px] text-[#7A694F] dark:text-neutral-400">
                           {new Date(log.createdAt).toLocaleTimeString('en-IN', {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -265,11 +265,11 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
 
                       <td className="py-3.5 px-3 align-top">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 flex items-center justify-center text-[10px] font-bold shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-[#F8EED3] dark:bg-[#C59B27]/15 border border-[#DEC99C] dark:border-[#C59B27]/30 text-[#8C6205] dark:text-[#F0D57A] flex items-center justify-center text-[10px] font-bold shrink-0">
                             {log.adminEmail.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <span className="font-medium text-slate-900 dark:text-neutral-100 block truncate max-w-[150px]" title={log.adminEmail}>
+                            <span className="font-medium text-[#231C10] dark:text-neutral-100 block truncate max-w-[150px]" title={log.adminEmail}>
                               {log.adminEmail}
                             </span>
                           </div>

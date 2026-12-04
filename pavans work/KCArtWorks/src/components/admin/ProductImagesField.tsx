@@ -624,14 +624,14 @@ export function ProductImagesField({
   const activeProfile = COMPRESSION_PROFILES[profile];
 
   return (
-    <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+    <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+          <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
             Images ({images.length})
           </h2>
           {images.length > 1 && (
-            <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+            <p className="text-[11px] text-[#7A694F] dark:text-neutral-400">
               Drag the grip handle or use arrows to reorder. Top image is the gallery cover.
             </p>
           )}
@@ -644,7 +644,7 @@ export function ProductImagesField({
           }`}
         >
           {uploading ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8C6205] dark:text-[#E5C158]" />
           ) : (
             <Upload className="w-3.5 h-3.5" />
           )}
@@ -672,14 +672,14 @@ export function ProductImagesField({
         onDrop={handleFileDropZoneDrop}
         className={`p-3 rounded-md border border-dashed transition-colors space-y-2 ${
           isFileDragOver
-            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 dark:border-blue-500'
-            : 'border-slate-200 dark:border-neutral-700 bg-slate-50/60 dark:bg-neutral-800/40'
+            ? 'border-[#9E7205] bg-[#F8EED3]/70 dark:bg-[#3A2B0A]/30 dark:border-[#B8860B]'
+            : 'border-[#DEC99C] dark:border-neutral-700 bg-[#F5EFE0]/60 dark:bg-neutral-800/40'
         }`}
       >
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <label
             htmlFor={profileSelectId}
-            className="font-medium text-slate-700 dark:text-neutral-300 shrink-0"
+            className="font-medium text-[#4A3E2D] dark:text-neutral-300 shrink-0"
           >
             Client Compression
           </label>
@@ -688,14 +688,14 @@ export function ProductImagesField({
             value={profile}
             disabled={uploading}
             onChange={(e) => setProfile(e.target.value as CompressionQualityProfile)}
-            className="min-h-[32px] px-2 py-1 text-[11px] bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring max-w-[175px]"
+            className="min-h-[32px] px-2 py-1 text-[11px] bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring max-w-[175px]"
           >
             <option value="art-gallery">Art Gallery (2560px · 92%)</option>
             <option value="ultra">Ultra Archival (3200px · 95%)</option>
             <option value="web">Standard Web (1920px · 85%)</option>
           </select>
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-snug">
+        <p className="text-[11px] text-[#7A694F] dark:text-neutral-400 leading-snug">
           {isFileDragOver
             ? 'Drop image files here to compress and upload...'
             : `${activeProfile.description} Drag & drop one or multiple files here.`}
@@ -709,10 +709,10 @@ export function ProductImagesField({
 
       {/* Real-time Loading & Progress Bar State */}
       {uploadState && (
-        <div className="p-3 bg-slate-50 dark:bg-neutral-800/60 border border-slate-200 dark:border-neutral-800 rounded-md space-y-2">
+        <div className="p-3 bg-[#F5EFE0] dark:bg-neutral-800/60 border border-[#DEC99C] dark:border-neutral-800 rounded-md space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-slate-900 dark:text-neutral-100 flex items-center gap-2">
-              <Loader2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-spin shrink-0" />
+            <span className="font-medium text-[#231C10] dark:text-neutral-100 flex items-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 text-[#8C6205] dark:text-[#E5C158] animate-spin shrink-0" />
               <span>
                 {uploadState.stage === 'compressing' ? 'Optimizing image' : 'Uploading'}
                 {uploadState.totalFiles > 1
@@ -720,19 +720,19 @@ export function ProductImagesField({
                   : '...'}
               </span>
             </span>
-            <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
+            <span className="font-mono font-semibold text-[#8C6205] dark:text-[#E5C158]">
               {uploadState.percent}%
             </span>
           </div>
 
-          <div className="w-full bg-slate-200 dark:bg-neutral-700 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-[#E8DAC0] dark:bg-neutral-700 h-2 rounded-full overflow-hidden">
             <div
-              className="bg-blue-600 h-full rounded-full transition-all duration-150 ease-out"
+              className="bg-[#9E7205] h-full rounded-full transition-all duration-150 ease-out"
               style={{ width: `${Math.max(4, uploadState.percent)}%` }}
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400">
+          <div className="flex items-center justify-between text-[11px] text-[#7A694F] dark:text-neutral-400">
             <span className="truncate max-w-[200px]" title={uploadState.fileName}>
               {uploadState.fileName || 'Artwork image'}
             </span>
@@ -773,11 +773,11 @@ export function ProductImagesField({
               }
               className={`relative p-2.5 border rounded-md flex items-center gap-2 text-xs transition-shadow ${
                 isDragged
-                  ? 'bg-white dark:bg-neutral-800 border-blue-500 shadow-lg opacity-95'
+                  ? 'bg-[#FFFDF8] dark:bg-neutral-800 border-[#B8860B] shadow-lg opacity-95'
                   : isKeyboardGrabbed
-                    ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-600 shadow-md scale-[1.01]'
-                    : 'bg-slate-50 dark:bg-neutral-800/60 border-slate-200 dark:border-neutral-800'
-              } [&:has(.reorder-handle:focus-visible)]:ring-2 [&:has(.reorder-handle:focus-visible)]:ring-blue-600`}
+                    ? 'bg-[#F8EED3]/70 dark:bg-[#3A2B0A]/30 border-[#9E7205] shadow-md scale-[1.01]'
+                    : 'bg-[#F5EFE0] dark:bg-neutral-800/60 border-[#DEC99C] dark:border-neutral-800'
+              } [&:has(.reorder-handle:focus-visible)]:ring-2 [&:has(.reorder-handle:focus-visible)]:ring-[#B8860B]`}
             >
               {canReorder && (
                 <button
@@ -802,15 +802,15 @@ export function ProductImagesField({
                   title="Drag to reorder (or press Space, then Arrow keys)"
                   className={`reorder-handle min-h-[36px] min-w-[28px] inline-flex items-center justify-center rounded-md transition-colors shrink-0 focus:outline-none ${
                     isKeyboardGrabbed
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-400 dark:text-neutral-500 hover:text-slate-700 dark:hover:text-neutral-200 hover:bg-slate-200/70 dark:hover:bg-neutral-700/60 focus-visible:bg-slate-200/70 dark:focus-visible:bg-neutral-700/60 focus-visible:text-slate-900 dark:focus-visible:text-white'
+                      ? 'bg-[#9E7205] text-white'
+                      : 'text-[#7A694F] dark:text-neutral-500 hover:text-[#231C10] dark:hover:text-neutral-200 hover:bg-[#E8DAC0]/70 dark:hover:bg-neutral-700/60 focus-visible:bg-[#E8DAC0]/70 dark:focus-visible:bg-neutral-700/60 focus-visible:text-[#231C10] dark:focus-visible:text-white'
                   }`}
                 >
                   <GripVertical className="w-4 h-4" aria-hidden="true" />
                 </button>
               )}
 
-              <div className="relative w-12 h-14 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 shrink-0 overflow-hidden rounded-md">
+              <div className="relative w-12 h-14 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-700 shrink-0 overflow-hidden rounded-md">
                 <Image
                   src={img.url}
                   alt={img.altText || `${title || 'Artwork'} photo ${idx + 1}`}
@@ -838,20 +838,20 @@ export function ProductImagesField({
                     );
                   }}
                   placeholder="Alt text description"
-                  className="w-full min-h-[34px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-ring"
+                  className="w-full min-h-[34px] px-2 py-1 text-xs border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus-ring"
                 />
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`text-[10px] font-medium ${
                       idx === 0
-                        ? 'text-blue-700 dark:text-blue-400'
-                        : 'text-slate-500 dark:text-neutral-400'
+                        ? 'text-[#8C6205] dark:text-[#E5C158]'
+                        : 'text-[#7A694F] dark:text-neutral-400'
                     }`}
                   >
                     {idx === 0 ? 'Primary Gallery Cover' : `Photo ${idx + 1}`}
                   </span>
                   {isKeyboardGrabbed && (
-                    <span aria-hidden="true" className="text-[10px] text-blue-600 dark:text-blue-400">
+                    <span aria-hidden="true" className="text-[10px] text-[#8C6205] dark:text-[#E5C158]">
                       · Arrows move · Space drops · Esc cancels
                     </span>
                   )}
@@ -870,7 +870,7 @@ export function ProductImagesField({
                     onClick={() => handleButtonMove(img, idx, 'up')}
                     aria-label={`Move photo ${idx + 1} up`}
                     title="Move up"
-                    className="h-6 w-6 inline-flex items-center justify-center rounded text-slate-500 dark:text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-200/70 dark:hover:bg-neutral-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-ring"
+                    className="h-6 w-6 inline-flex items-center justify-center rounded text-[#7A694F] dark:text-neutral-400 hover:text-[#8C6205] dark:hover:text-[#E5C158] hover:bg-[#E8DAC0]/70 dark:hover:bg-neutral-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-ring"
                   >
                     <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -884,7 +884,7 @@ export function ProductImagesField({
                     onClick={() => handleButtonMove(img, idx, 'down')}
                     aria-label={`Move photo ${idx + 1} down`}
                     title="Move down"
-                    className="h-6 w-6 inline-flex items-center justify-center rounded text-slate-500 dark:text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-200/70 dark:hover:bg-neutral-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-ring"
+                    className="h-6 w-6 inline-flex items-center justify-center rounded text-[#7A694F] dark:text-neutral-400 hover:text-[#8C6205] dark:hover:text-[#E5C158] hover:bg-[#E8DAC0]/70 dark:hover:bg-neutral-700/60 disabled:opacity-30 disabled:pointer-events-none transition-colors focus-ring"
                   >
                     <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -895,7 +895,7 @@ export function ProductImagesField({
                 <button
                   type="button"
                   onClick={() => handleRemoveImage(img.clientId)}
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring shrink-0"
+                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-[#7A694F] dark:text-neutral-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring shrink-0"
                   title="Remove image"
                   aria-label={`Remove image ${idx + 1}`}
                 >

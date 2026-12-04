@@ -195,19 +195,19 @@ export function VariantSelector({
       </div>
 
       {/* Price Card */}
-      <div className="space-y-1.5 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+      <div className="space-y-1.5 p-4 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-2xl sm:text-3xl font-bold text-slate-900 lining-nums tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold text-[#231C10] lining-nums tabular-nums">
               {currentVariant ? formatPrice(currentVariant.price) : 'Unavailable'}
             </span>
             {currentVariant?.mrp && currentVariant.mrp > currentVariant.price && (
-              <span className="text-base text-slate-400 line-through lining-nums tabular-nums">
+              <span className="text-base text-[#7A694F] line-through lining-nums tabular-nums">
                 {formatPrice(currentVariant.mrp)}
               </span>
             )}
             {savingsPercent > 0 && (
-              <span className="px-2 py-0.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold rounded-md lining-nums">
+              <span className="px-2 py-0.5 bg-[#F8EED3] border border-[#DEC99C] text-[#8C6205] text-xs font-semibold rounded-md lining-nums">
                 Save {savingsPercent}%
               </span>
             )}
@@ -220,15 +220,15 @@ export function VariantSelector({
             aria-label={wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
             className={`min-h-[40px] px-3 py-1.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors focus-ring shrink-0 ${
               wishlisted
-                ? 'bg-blue-600 border-blue-600 text-white'
-                : 'bg-white border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-500'
+                ? 'bg-[#9E7205] border-[#9E7205] text-white'
+                : 'bg-[#FFFDF8] border-[#DEC99C] text-[#4A3E2D] hover:text-[#8C6205] hover:border-[#B8860B]'
             }`}
           >
             <Heart className={`w-3.5 h-3.5 ${wishlisted ? 'fill-white text-white' : ''}`} aria-hidden="true" />
             <span>{wishlisted ? 'Saved' : 'Save'}</span>
           </button>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#7A694F]">
           Taxes included
         </p>
       </div>
@@ -236,7 +236,7 @@ export function VariantSelector({
       {/* Size Selector */}
       {sizes.length > 1 && (
         <div className="space-y-2">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
             Size
           </span>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Artwork size">
@@ -253,18 +253,18 @@ export function VariantSelector({
                   onClick={() => handleSelectSize(size)}
                   className={`min-h-[44px] min-w-[64px] px-4 py-2 text-xs rounded-md border transition-colors focus-ring inline-flex items-center gap-1.5 lining-nums ${
                     !isAvailable
-                      ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                      ? 'border-[#DEC99C] bg-[#F5EFE0] text-[#7A694F] cursor-not-allowed'
                       : isSelected
-                      ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'
-                      : 'border-slate-200 bg-white text-slate-800 hover:border-blue-400'
+                      ? 'border-[#9E7205] bg-[#F8EED3] text-[#8C6205] font-semibold'
+                      : 'border-[#DEC99C] bg-[#FFFDF8] text-[#2E2518] hover:border-[#C59B27]'
                   }`}
                 >
                   {isSelected && isAvailable && (
-                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                    <Check className="w-3.5 h-3.5 text-[#8C6205] shrink-0" aria-hidden="true" />
                   )}
                   <span>{size}</span>
                   {!isAvailable && (
-                    <span className="text-[10px] text-slate-400">(Out)</span>
+                    <span className="text-[10px] text-[#7A694F]">(Out)</span>
                   )}
                 </button>
               );
@@ -276,7 +276,7 @@ export function VariantSelector({
       {/* Frame Selector */}
       {frames.length > 1 && (
         <div className="space-y-2">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
             Frame
           </span>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Framing selection">
@@ -304,21 +304,21 @@ export function VariantSelector({
                   onClick={() => handleSelectFrame(frame)}
                   className={`min-h-[44px] min-w-[64px] px-4 py-2 text-xs rounded-md border transition-colors focus-ring inline-flex items-center gap-1.5 lining-nums ${
                     !isAvailableAnywhere
-                      ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                      ? 'border-[#DEC99C] bg-[#F5EFE0] text-[#7A694F] cursor-not-allowed'
                       : isSelected
-                      ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'
-                      : 'border-slate-200 bg-white text-slate-800 hover:border-blue-400'
+                      ? 'border-[#9E7205] bg-[#F8EED3] text-[#8C6205] font-semibold'
+                      : 'border-[#DEC99C] bg-[#FFFDF8] text-[#2E2518] hover:border-[#C59B27]'
                   }`}
                 >
                   {isSelected && isAvailableAnywhere && (
-                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                    <Check className="w-3.5 h-3.5 text-[#8C6205] shrink-0" aria-hidden="true" />
                   )}
                   <span>{frame}</span>
                   {!isAvailableAnywhere ? (
-                    <span className="text-[10px] text-slate-400">(Out)</span>
+                    <span className="text-[10px] text-[#7A694F]">(Out)</span>
                   ) : (
                     otherAvailableVariant && (
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-[#7A694F]">
                         ({otherAvailableVariant.size})
                       </span>
                     )
@@ -334,7 +334,7 @@ export function VariantSelector({
       {variantSwitchNote && (
         <p
           role="status"
-          className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-3 py-2"
+          className="text-xs text-[#8C6205] bg-[#F8EED3] border border-[#DEC99C] rounded-md px-3 py-2"
         >
           {variantSwitchNote}
         </p>
@@ -355,7 +355,7 @@ export function VariantSelector({
             </div>
             <Link
               href={`${PATHS.customOrder}?artwork=${encodeURIComponent(title)}`}
-              className="inline-flex items-center gap-1 font-semibold text-amber-900 underline hover:text-blue-700 focus-ring rounded-sm"
+              className="inline-flex items-center gap-1 font-semibold text-amber-900 underline hover:text-[#7D5903] focus-ring rounded-sm"
             >
               <span>Request a custom commission</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -372,24 +372,24 @@ export function VariantSelector({
       {/* Quantity & Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-2.5">
         {!isOutOfStock && (
-          <div className="flex items-center justify-between sm:justify-start border border-slate-200 bg-white rounded-md">
+          <div className="flex items-center justify-between sm:justify-start border border-[#DEC99C] bg-[#FFFDF8] rounded-md">
             <button
               type="button"
               onClick={() => updateQuantity(Math.max(1, quantity - 1))}
               disabled={quantity <= 1}
-              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-slate-700 hover:text-slate-900 disabled:opacity-30 focus-ring"
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
               aria-label="Decrease quantity"
             >
               -
             </button>
-            <span className="px-4 text-sm font-semibold text-slate-900 lining-nums tabular-nums">
+            <span className="px-4 text-sm font-semibold text-[#231C10] lining-nums tabular-nums">
               {quantity}
             </span>
             <button
               type="button"
               onClick={() => updateQuantity(Math.min(currentVariant.stock, quantity + 1))}
               disabled={quantity >= currentVariant.stock}
-              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-slate-700 hover:text-slate-900 disabled:opacity-30 focus-ring"
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
               aria-label="Increase quantity"
             >
               +
@@ -401,9 +401,9 @@ export function VariantSelector({
           type="button"
           onClick={handleAddToCart}
           disabled={isOutOfStock}
-          className="flex-1 btn-secondary min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 border-blue-600 text-blue-700 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 btn-secondary min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 border-[#9E7205] text-[#8C6205] hover:bg-[#F8EED3] disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {addedAnimation ? <Check className="w-4 h-4 text-blue-600" /> : <ShoppingBag className="w-4 h-4 text-blue-600" />}
+          {addedAnimation ? <Check className="w-4 h-4 text-[#8C6205]" /> : <ShoppingBag className="w-4 h-4 text-[#8C6205]" />}
           <span>{addedAnimation ? 'Added to Cart' : 'Add to Cart'}</span>
         </button>
 
@@ -419,38 +419,38 @@ export function VariantSelector({
       </div>
 
       {/* Specifications */}
-      <div className="border-t border-slate-200 pt-5 space-y-3">
-        <h2 className="text-sm font-semibold text-slate-900">
+      <div className="border-t border-[#DEC99C] pt-5 space-y-3">
+        <h2 className="text-sm font-semibold text-[#231C10]">
           Specifications
         </h2>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs p-4 bg-slate-50 border border-slate-200 rounded-lg">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs p-4 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg">
           {medium && (
             <div>
-              <dt className="text-slate-500">Medium</dt>
-              <dd className="font-medium text-slate-900 mt-0.5">{medium}</dd>
+              <dt className="text-[#7A694F]">Medium</dt>
+              <dd className="font-medium text-[#231C10] mt-0.5">{medium}</dd>
             </div>
           )}
           <div>
-            <dt className="text-slate-500">Dimensions</dt>
-            <dd className="font-medium text-slate-900 mt-0.5 lining-nums tabular-nums">
+            <dt className="text-[#7A694F]">Dimensions</dt>
+            <dd className="font-medium text-[#231C10] mt-0.5 lining-nums tabular-nums">
               {formatVariantDimensions(currentVariant?.size, dimensions)}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">Framing</dt>
-            <dd className="font-medium text-slate-900 mt-0.5">
+            <dt className="text-[#7A694F]">Framing</dt>
+            <dd className="font-medium text-[#231C10] mt-0.5">
               {currentVariant?.frame || 'Standard Gallery Presentation'}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">SKU</dt>
-            <dd className="font-medium text-slate-900 mt-0.5 lining-nums tabular-nums">
+            <dt className="text-[#7A694F]">SKU</dt>
+            <dd className="font-medium text-[#231C10] mt-0.5 lining-nums tabular-nums">
               {currentVariant?.sku || 'N/A'}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">Packaging</dt>
-            <dd className="font-medium text-slate-900 mt-0.5">
+            <dt className="text-[#7A694F]">Packaging</dt>
+            <dd className="font-medium text-[#231C10] mt-0.5">
               {currentVariant?.frame.toLowerCase().includes('unframed') ||
               currentVariant?.frame.toLowerCase().includes('rolled')
                 ? 'Protective tube • 5–7 business days'
@@ -458,8 +458,8 @@ export function VariantSelector({
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">Origin</dt>
-            <dd className="font-medium text-slate-900 mt-0.5">
+            <dt className="text-[#7A694F]">Origin</dt>
+            <dd className="font-medium text-[#231C10] mt-0.5">
               Nathdwara, Rajasthan
             </dd>
           </div>

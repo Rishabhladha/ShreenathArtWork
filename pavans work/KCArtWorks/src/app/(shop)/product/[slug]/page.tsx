@@ -79,9 +79,9 @@ async function RelatedProductsSection({
   if (relatedProducts.length === 0) return null;
 
   return (
-    <section className="pt-10 border-t border-slate-200 space-y-5">
+    <section className="pt-10 border-t border-[#DEC99C] space-y-5">
       <div>
-        <h2 className="text-xl sm:text-2xl font-semibold text-slate-900">
+        <h2 className="text-xl sm:text-2xl font-semibold text-[#231C10]">
           More from {categoryName}
         </h2>
       </div>
@@ -116,18 +116,18 @@ async function RelatedProductsSection({
 
 function RelatedProductsSkeleton() {
   return (
-    <div className="pt-10 border-t border-slate-200 space-y-5">
-      <div className="h-6 w-52 bg-slate-200 rounded-md animate-pulse" />
+    <div className="pt-10 border-t border-[#DEC99C] space-y-5">
+      <div className="h-6 w-52 bg-[#E8DAC0] rounded-md animate-pulse" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 animate-pulse"
+            className="bg-[#FFFDF8] border border-[#DEC99C] rounded-lg p-4 space-y-3 animate-pulse"
           >
-            <div className="aspect-[4/5] bg-slate-100 rounded-md w-full" />
-            <div className="h-4 w-20 bg-slate-200 rounded-md" />
-            <div className="h-5 w-3/4 bg-slate-200 rounded-md" />
-            <div className="h-4 w-24 bg-slate-100 rounded-md" />
+            <div className="aspect-[4/5] bg-[#EFE6D2] rounded-md w-full" />
+            <div className="h-4 w-20 bg-[#E8DAC0] rounded-md" />
+            <div className="h-5 w-3/4 bg-[#E8DAC0] rounded-md" />
+            <div className="h-4 w-24 bg-[#EFE6D2] rounded-md" />
           </div>
         ))}
       </div>
@@ -200,7 +200,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           </div>
 
           <div className="space-y-6">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10] leading-snug">
               {product.title}
             </h1>
 
@@ -223,29 +223,29 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               }))}
             />
 
-            <div className="border-t border-slate-200 pt-6 space-y-2.5">
-              <h2 className="text-sm font-semibold text-slate-900">
+            <div className="border-t border-[#DEC99C] pt-6 space-y-2.5">
+              <h2 className="text-sm font-semibold text-[#231C10]">
                 Description
               </h2>
-              <div className="text-sm text-slate-600 leading-relaxed space-y-2 whitespace-pre-line">
+              <div className="text-sm text-[#4A3E2D] leading-relaxed space-y-2 whitespace-pre-line">
                 {product.description}
               </div>
             </div>
 
             {product.careInstructions && (
-              <div className="border-t border-slate-200 pt-6 space-y-2">
-                <h3 className="text-sm font-semibold text-slate-900">
+              <div className="border-t border-[#DEC99C] pt-6 space-y-2">
+                <h3 className="text-sm font-semibold text-[#231C10]">
                   Care Instructions
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-[#4A3E2D] leading-relaxed">
                   {product.careInstructions}
                 </p>
               </div>
             )}
 
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5 text-xs sm:text-sm text-slate-700">
+            <div className="p-4 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg space-y-2.5 text-xs sm:text-sm text-[#4A3E2D]">
               <div className="flex items-start gap-2.5">
-                <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <Truck className="w-4 h-4 text-[#8C6205] shrink-0 mt-0.5" />
                 <span>
                   {freeShippingThreshold <= 0
                     ? 'Free insured shipping on all orders in reinforced wooden packaging.'
@@ -253,13 +253,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[#8C6205] shrink-0 mt-0.5" />
                 <span>
                   Authenticity certificate from our Nathdwara studio included.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <RotateCcw className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <RotateCcw className="w-4 h-4 text-[#8C6205] shrink-0 mt-0.5" />
                 <span>
                   Transit damage protection with prompt replacement or refund.
                 </span>

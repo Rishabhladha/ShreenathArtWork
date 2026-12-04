@@ -4,25 +4,32 @@
 
 @layer base {
   :root {
-    /* Surfaces & Neutrals (Pure White & Slate) */
-    --bg-white: #FFFFFF;
-    --surface-subtle: #F8FAFC;
+    /* Warm Golden Ivory & Sand Surfaces */
+    --bg-ivory: #FAF7EE;
+    --surface-sand: #F5EFE0;
+    --surface-card: #FFFDF8;
 
-    /* Borders */
-    --border-default: #E2E8F0;
-    --border-strong: #CBD5E1;
+    /* Warm Champagne Gold Borders */
+    --border-default: #DEC99C;
+    --border-muted: #E8DAC0;
+    --border-strong: #C59B27;
 
-    /* Typography Colors */
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --text-muted: #64748B;
+    /* Warm Charcoal & Umber Typography */
+    --text-primary: #231C10;
+    --text-secondary: #4A3E2D;
+    --text-muted: #7A694F;
 
-    /* Blue Accent System */
-    --accent-blue: #2563EB;
-    --accent-blue-hover: #1D4ED8;
+    /* Burnished Gold Accent System */
+    --accent-gold: #9E7205;
+    --accent-gold-hover: #7D5903;
+    --accent-gold-bright: #C59B27;
+    --accent-gold-tint: #F8EED3;
+    --accent-charcoal: #231C10;
 
-    /* Radii & Subtle Elevation */
+    /* Radii */
     --radius-sm: 6px;
+
+    accent-color: #9E7205;
   }
 
   html {
@@ -32,7 +39,7 @@
   }
 
   body {
-    background-color: var(--bg-white);
+    background-color: var(--bg-ivory);
     color: var(--text-primary);
     font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-variant-numeric: lining-nums tabular-nums;
@@ -43,11 +50,21 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-serif), Georgia, serif;
     font-variant-numeric: lining-nums tabular-nums;
     font-feature-settings: "lnum" 1, "tnum" 1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     text-wrap: balance;
+  }
+
+  .admin-shell h1,
+  .admin-shell h2,
+  .admin-shell h3,
+  .admin-shell h4,
+  .admin-shell h5,
+  .admin-shell h6 {
+    font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: -0.02em;
   }
 
   .tabular-nums {
@@ -60,8 +77,8 @@
   }
 
   ::selection {
-    background-color: #DBEAFE;
-    color: #0F172A;
+    background-color: #F8D98C;
+    color: #231C10;
   }
 
   dialog:modal {
@@ -71,7 +88,7 @@
   dialog::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background-color: rgba(15, 23, 42, 0.45);
+    background-color: rgba(35, 28, 16, 0.5);
   }
 }
 
@@ -94,38 +111,75 @@
   outline: none;
 }
 .focus-ring:focus-visible {
-  outline: 2px solid var(--accent-blue);
+  outline: 2px solid var(--accent-gold-bright);
   outline-offset: 2px;
 }
 
-/* Minimal White & Blue Button Primitives */
+/* Golden Heritage Button Primitives */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background-color: var(--accent-blue);
+  background-color: var(--accent-gold);
   color: #FFFFFF;
   font-size: 0.875rem;
   font-weight: 500;
   min-height: 44px;
   padding: 0.625rem 1.25rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--accent-blue);
-  transition: background-color 150ms ease, border-color 150ms ease;
+  border: 1px solid var(--accent-gold);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
   cursor: pointer;
 }
 .btn-primary:hover {
-  background-color: var(--accent-blue-hover);
-  border-color: var(--accent-blue-hover);
+  background-color: var(--accent-gold-hover);
+  border-color: var(--accent-gold-hover);
+}
+.btn-primary:active {
+  transform: scale(0.985);
 }
 .btn-primary:focus-visible {
-  outline: 2px solid var(--accent-blue);
+  outline: 2px solid var(--accent-charcoal);
   outline-offset: 2px;
 }
 .btn-primary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+}
+
+.btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--accent-charcoal);
+  color: #FAF7EE;
+  font-size: 0.875rem;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-charcoal);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
+  cursor: pointer;
+}
+.btn-accent:hover {
+  background-color: #382D1C;
+  border-color: var(--accent-gold-bright);
+}
+.btn-accent:active {
+  transform: scale(0.985);
+}
+.btn-accent:focus-visible {
+  outline: 2px solid var(--accent-gold-bright);
+  outline-offset: 2px;
+}
+.btn-accent:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .btn-secondary {
@@ -133,7 +187,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background-color: #FFFFFF;
+  background-color: var(--surface-card);
   color: var(--text-primary);
   font-size: 0.875rem;
   font-weight: 500;
@@ -141,20 +195,24 @@
   padding: 0.625rem 1.25rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 100ms ease;
   cursor: pointer;
 }
 .btn-secondary:hover {
-  background-color: var(--surface-subtle);
-  border-color: var(--border-strong);
+  background-color: var(--surface-sand);
+  border-color: var(--accent-gold-bright);
+}
+.btn-secondary:active {
+  transform: scale(0.985);
 }
 .btn-secondary:focus-visible {
-  outline: 2px solid var(--accent-blue);
+  outline: 2px solid var(--accent-gold-bright);
   outline-offset: 2px;
 }
 .btn-secondary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+  transform: none;
 }
 
 /* Layered Top-Layer Slide-Over Drawer */
@@ -188,7 +246,7 @@
     height: 100%;
     max-height: 100dvh;
     overscroll-behavior: contain;
-    background-color: #FFFFFF;
+    background-color: var(--surface-card);
     opacity: 1;
   }
 
@@ -213,7 +271,7 @@
     dialog.gallery-drawer[open]::backdrop {
       transition: background-color 180ms ease-out;
       @starting-style {
-        background-color: rgba(15, 23, 42, 0);
+        background-color: rgba(35, 28, 16, 0);
       }
     }
   }
@@ -240,7 +298,7 @@
 }
 
 [data-admin-theme="dark"] .admin-shell ::selection {
-  background-color: rgba(59, 130, 246, 0.35);
+  background-color: rgba(197, 155, 39, 0.35);
   color: #fafafa;
 }
 
@@ -299,13 +357,13 @@ html.theme-color-transition .admin-shell * {
   [data-admin-theme="dark"] .admin-shell {
     color-scheme: light;
     background-color: #ffffff !important;
-    color: #0f172a !important;
+    color: #231c10 !important;
   }
 
   [data-admin-theme="dark"] .admin-shell * {
     background-color: transparent !important;
-    color: #0f172a !important;
-    border-color: #cbd5e1 !important;
+    color: #231c10 !important;
+    border-color: #dec99c !important;
   }
 }
 
@@ -336,8 +394,8 @@ html.theme-color-transition .admin-shell * {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  border: 2px solid var(--drop-marker-color, #2563eb);
-  background-color: #ffffff;
+  border: 2px solid var(--drop-marker-color, #9e7205);
+  background-color: #fffdf8;
 }
 
 .reorder-list[data-drop="true"]::after {
@@ -346,7 +404,7 @@ html.theme-color-transition .admin-shell * {
   width: max(0px, calc(var(--drop-w, 0px) - 4px));
   height: 2px;
   border-radius: 9999px;
-  background-color: var(--drop-marker-color, #2563eb);
+  background-color: var(--drop-marker-color, #9e7205);
 }
 
 @media (forced-colors: active) {

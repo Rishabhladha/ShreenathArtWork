@@ -92,14 +92,14 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
   };
 
   const inputClass =
-    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900';
+    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#DEC99C] rounded-md focus:border-[#9E7205] focus-ring text-[#231C10]';
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div className="flex items-center justify-between border-b border-[#DEC99C] pb-3">
         <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-blue-600" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-slate-900">Saved Delivery Address</h2>
+          <MapPin className="w-4 h-4 text-[#8C6205]" aria-hidden="true" />
+          <h2 className="text-lg font-semibold text-[#231C10]">Saved Delivery Address</h2>
         </div>
         {address && !editing && (
           <button
@@ -125,22 +125,22 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
       )}
 
       {!editing && address ? (
-        <div className="p-5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-600 space-y-1">
-          <p className="font-semibold text-slate-900">{address.name}</p>
+        <div className="p-5 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg text-xs sm:text-sm text-[#4A3E2D] space-y-1">
+          <p className="font-semibold text-[#231C10]">{address.name}</p>
           <p>{address.addressLine1}</p>
           {address.addressLine2 && <p>{address.addressLine2}</p>}
           {address.landmark && <p>Landmark: {address.landmark}</p>}
           <p className="lining-nums tabular-nums">
             {address.city}, {address.state} - {address.postalCode}
           </p>
-          <p className="pt-1 text-slate-700 lining-nums tabular-nums">
+          <p className="pt-1 text-[#4A3E2D] lining-nums tabular-nums">
             Phone: <span className="font-medium">{address.phone}</span>
           </p>
         </div>
       ) : (
         <form
           onSubmit={handleSave}
-          className="p-5 bg-white border border-slate-200 rounded-lg space-y-4"
+          className="p-5 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-4"
         >
           {error && (
             <div
@@ -154,7 +154,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="profile-addr-name" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-name" className="block text-xs font-medium text-[#4A3E2D]">
                 Full Name <span aria-hidden="true">*</span>
               </label>
               <input
@@ -170,7 +170,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="profile-addr-phone" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-phone" className="block text-xs font-medium text-[#4A3E2D]">
                 Mobile Phone (10 digits) <span aria-hidden="true">*</span>
               </label>
               <input
@@ -187,7 +187,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="profile-addr-line1" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-line1" className="block text-xs font-medium text-[#4A3E2D]">
                 House / Flat / Building Address <span aria-hidden="true">*</span>
               </label>
               <input
@@ -203,7 +203,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="profile-addr-line2" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-line2" className="block text-xs font-medium text-[#4A3E2D]">
                 Area / Locality (Optional)
               </label>
               <input
@@ -217,7 +217,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="profile-addr-landmark" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-landmark" className="block text-xs font-medium text-[#4A3E2D]">
                 Landmark (Optional)
               </label>
               <input
@@ -230,7 +230,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="profile-addr-city" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-city" className="block text-xs font-medium text-[#4A3E2D]">
                 City <span aria-hidden="true">*</span>
               </label>
               <input
@@ -245,7 +245,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="profile-addr-state" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-state" className="block text-xs font-medium text-[#4A3E2D]">
                 State <span aria-hidden="true">*</span>
               </label>
               <select
@@ -263,7 +263,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="profile-addr-pin" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-addr-pin" className="block text-xs font-medium text-[#4A3E2D]">
                 Postal PIN Code (6 digits) <span aria-hidden="true">*</span>
               </label>
               <input

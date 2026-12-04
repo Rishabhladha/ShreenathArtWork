@@ -61,18 +61,18 @@ export function ProductCard({
   const productUrl = PATHS.product(slug);
 
   return (
-    <article className="group bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col transition-colors hover:border-blue-500 relative">
+    <article className="group bg-[#FFFDF8] border border-[#DEC99C] rounded-lg overflow-hidden flex flex-col transition-all duration-300 shadow-[0_2px_10px_rgba(35,28,16,0.04)] hover:shadow-[0_12px_28px_rgba(184,134,11,0.14)] hover:border-[#B8860B] relative">
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {wishlistStatus}
       </span>
 
-      {/* Clean Image Container */}
+      {/* Artwork Image Container */}
       <Link
         href={productUrl}
         prefetch={true}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block aspect-[4/5] bg-slate-50 border-b border-slate-100 overflow-hidden"
+        className="relative block aspect-[4/5] bg-[#F5EFE0] border-b border-[#E8DAC0] overflow-hidden"
       >
         <Image
           src={imgSrc}
@@ -89,7 +89,7 @@ export function ProductCard({
         />
 
         {discountPercent > 0 && (
-          <div className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-blue-600 text-white text-[11px] font-semibold rounded-md z-10">
+          <div className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#9E7205] text-white text-[11px] font-semibold rounded-md z-10 shadow-xs">
             -{discountPercent}%
           </div>
         )}
@@ -101,10 +101,10 @@ export function ProductCard({
         onClick={toggleWishlist}
         aria-pressed={wishlisted}
         aria-label={wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
-        className={`absolute top-2.5 right-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md border transition-colors focus-ring z-10 ${
+        className={`absolute top-2.5 right-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md border transition-colors focus-ring z-10 shadow-xs ${
           wishlisted
-            ? 'bg-blue-600 border-blue-600 text-white'
-            : 'bg-white/95 border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-500'
+            ? 'bg-[#9E7205] border-[#9E7205] text-white'
+            : 'bg-[#FFFDF8]/95 border-[#DEC99C] text-[#4A3E2D] hover:text-[#8C6205] hover:border-[#B8860B]'
         }`}
       >
         <Heart
@@ -113,41 +113,41 @@ export function ProductCard({
       </button>
 
       {/* Details */}
-      <div className="p-4 flex-1 flex flex-col justify-between space-y-2.5 bg-white">
+      <div className="p-4 flex-1 flex flex-col justify-between space-y-2.5 bg-[#FFFDF8]">
         <div className="space-y-1">
           {(categoryName || (variantCount && variantCount > 1)) && (
             <div className="flex items-center justify-between gap-2">
               {categoryName ? (
-                <p className="text-[11px] font-medium text-blue-600 truncate">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C6205] truncate">
                   {categoryName}
                 </p>
               ) : (
                 <span />
               )}
               {variantCount && variantCount > 1 && (
-                <span className="text-[11px] text-slate-500 shrink-0 lining-nums tabular-nums">
+                <span className="text-[11px] text-[#7A694F] shrink-0 lining-nums tabular-nums">
                   {variantCount} options
                 </span>
               )}
             </div>
           )}
-          <h3 className="text-sm sm:text-base font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-blue-600 transition-colors">
+          <h3 className="font-serif text-base sm:text-lg font-semibold text-[#231C10] leading-snug line-clamp-2 group-hover:text-[#8C6205] transition-colors">
             <Link href={productUrl} prefetch={true} className="focus-ring rounded-sm">
               {title}
             </Link>
           </h3>
         </div>
 
-        <div className="pt-2 border-t border-slate-100 flex items-baseline justify-between gap-2">
+        <div className="pt-2 border-t border-[#E8DAC0] flex items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-1.5 min-w-0 lining-nums tabular-nums">
             {hasPriceRange && (
-              <span className="text-[11px] text-slate-500 font-normal">From</span>
+              <span className="text-[11px] text-[#7A694F] font-normal">From</span>
             )}
-            <span className="font-semibold text-base text-slate-900">
+            <span className="font-semibold text-base text-[#231C10]">
               {formatPrice(price)}
             </span>
             {mrp && mrp > price && (
-              <span className="text-xs text-slate-400 line-through">
+              <span className="text-xs text-[#7A694F] line-through">
                 {formatPrice(mrp)}
               </span>
             )}
@@ -157,7 +157,7 @@ export function ProductCard({
               In stock
             </span>
           ) : (
-            <span className="text-[11px] text-slate-500 font-medium shrink-0">
+            <span className="text-[11px] text-[#7A694F] font-medium shrink-0">
               Commission
             </span>
           )}

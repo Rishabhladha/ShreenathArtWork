@@ -36,15 +36,15 @@ export default async function ShippingReturnsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">
+      <div className="border-b border-[#DEC99C] pb-5">
+        <h1 className="text-2xl sm:text-4xl font-bold text-[#231C10]">
           Shipping and Returns
         </h1>
       </div>
 
-      <div className="space-y-5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+      <div className="space-y-5 text-xs sm:text-sm text-[#4A3E2D] leading-relaxed">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             1. Domestic Shipping Coverage and Timelines
           </h2>
           <p>
@@ -52,19 +52,19 @@ export default async function ShippingReturnsPage() {
           </p>
           <ul className="list-disc list-inside space-y-1.5 pl-2">
             <li>
-              <strong className="text-slate-900">Ready to ship framed paintings:</strong> Dispatched within 2 to 3 business days from Nathdwara.
+              <strong className="text-[#231C10]">Ready to ship framed paintings:</strong> Dispatched within 2 to 3 business days from Nathdwara.
             </li>
             <li>
-              <strong className="text-slate-900">Transit duration:</strong> Typically 4 to 7 business days depending on destination.
+              <strong className="text-[#231C10]">Transit duration:</strong> Typically 4 to 7 business days depending on destination.
             </li>
             <li>
-              <strong className="text-slate-900">Custom commissions:</strong> Execution takes 2 to 4 weeks, followed by standard transit.
+              <strong className="text-[#231C10]">Custom commissions:</strong> Execution takes 2 to 4 weeks, followed by standard transit.
             </li>
           </ul>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             2. Insured Wooden Crate Packaging
           </h2>
           <p>
@@ -78,8 +78,8 @@ export default async function ShippingReturnsPage() {
           </ol>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             3. Shipping Charges
           </h2>
           {!hasStandardCharge || !hasFreeThreshold ? (
@@ -99,8 +99,8 @@ export default async function ShippingReturnsPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             4. Damaged Transit Replacement and Returns
           </h2>
           <p>
@@ -119,8 +119,8 @@ export default async function ShippingReturnsPage() {
           </ul>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             5. Handcrafted Artwork Disclaimer
           </h2>
           <p>
@@ -129,8 +129,8 @@ export default async function ShippingReturnsPage() {
         </section>
 
         {policyParagraphs.length > 0 && (
-          <section className="p-6 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
-            <h2 className="text-lg font-semibold text-slate-900">
+          <section className="p-6 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg space-y-2.5">
+            <h2 className="text-lg font-semibold text-[#231C10]">
               Gallery Shipping Notice
             </h2>
             {policyParagraphs.map((paragraph, index) => (

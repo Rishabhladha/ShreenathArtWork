@@ -159,10 +159,10 @@ export default function ForgotPasswordPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
       <div className="text-center space-y-1.5">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">
           {step === 'SUCCESS' ? 'Password Updated' : 'Reset Password'}
         </h1>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-[#4A3E2D]">
           {step === 'EMAIL' && 'Enter your email to receive a 6-digit verification code.'}
           {step === 'OTP' && `Enter the 6-digit code sent to ${email}.`}
           {step === 'NEW_PASSWORD' && 'Choose a new password for your account.'}
@@ -179,10 +179,10 @@ export default function ForgotPasswordPage() {
                 aria-current={idx === activeIdx ? 'step' : undefined}
                 className={`py-2 px-3 text-center rounded-md border ${
                   idx === activeIdx
-                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                    ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
                     : idx < activeIdx
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-slate-50 text-slate-500 border-slate-200'
+                    : 'bg-[#F5EFE0] text-[#7A694F] border-[#DEC99C]'
                 }`}
               >
                 {s.label}
@@ -192,7 +192,7 @@ export default function ForgotPasswordPage() {
         </nav>
       )}
 
-      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
+      <div className="p-6 sm:p-8 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-5">
         {error && (
           <div
             id="forgot-error"
@@ -205,14 +205,14 @@ export default function ForgotPasswordPage() {
         )}
 
         {devCodeHint && step === 'OTP' && (
-          <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-slate-900 flex items-center justify-between">
+          <div className="p-3 bg-[#F8EED3] border border-[#DEC99C] rounded-md text-xs text-[#231C10] flex items-center justify-between">
             <span>
               Dev Code: <strong className="font-mono text-sm">{devCodeHint}</strong>
             </span>
             <button
               type="button"
               onClick={() => setOtp(devCodeHint)}
-              className="min-h-[36px] px-2 text-xs underline font-semibold text-blue-600 hover:text-blue-700 focus-ring rounded-sm"
+              className="min-h-[36px] px-2 text-xs underline font-semibold text-[#8C6205] hover:text-[#7D5903] focus-ring rounded-sm"
             >
               Auto-fill
             </button>
@@ -222,7 +222,7 @@ export default function ForgotPasswordPage() {
         {step === 'EMAIL' && (
           <form onSubmit={handleSendOtp} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="forgot-email" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="forgot-email" className="block text-xs font-medium text-[#4A3E2D]">
                 Registered Email <span aria-hidden="true">*</span>
               </label>
               <input
@@ -237,7 +237,7 @@ export default function ForgotPasswordPage() {
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'forgot-error' : undefined}
                 placeholder="name@example.com"
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#DEC99C] rounded-md focus:border-[#9E7205] focus-ring text-[#231C10]"
                 autoFocus
               />
             </div>
@@ -254,7 +254,7 @@ export default function ForgotPasswordPage() {
             <div className="pt-2 text-center">
               <Link
                 href={PATHS.account.login()}
-                className="min-h-[40px] px-2 text-xs text-slate-500 hover:text-blue-600 inline-flex items-center gap-1.5 focus-ring rounded-md"
+                className="min-h-[40px] px-2 text-xs text-[#7A694F] hover:text-[#8C6205] inline-flex items-center gap-1.5 focus-ring rounded-md"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Back to Sign In</span>
@@ -267,7 +267,7 @@ export default function ForgotPasswordPage() {
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="forgot-otp" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="forgot-otp" className="block text-xs font-medium text-[#4A3E2D]">
                   6-Digit Code <span aria-hidden="true">*</span>
                 </label>
                 <button
@@ -276,7 +276,7 @@ export default function ForgotPasswordPage() {
                     setStep('EMAIL');
                     setError(null);
                   }}
-                  className="min-h-[36px] px-2 text-xs text-blue-600 hover:underline focus-ring rounded-sm"
+                  className="min-h-[36px] px-2 text-xs text-[#8C6205] hover:underline focus-ring rounded-sm"
                 >
                   Change Email
                 </button>
@@ -294,10 +294,10 @@ export default function ForgotPasswordPage() {
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'forgot-error' : 'forgot-otp-hint'}
                 placeholder="123456"
-                className="w-full min-h-[48px] text-center tracking-[0.5em] font-mono text-xl py-3 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
+                className="w-full min-h-[48px] text-center tracking-[0.5em] font-mono text-xl py-3 bg-[#FFFDF8] border border-[#DEC99C] rounded-md focus:border-[#9E7205] focus-ring text-[#231C10]"
                 autoFocus
               />
-              <p id="forgot-otp-hint" className="text-[11px] text-slate-500 text-center">
+              <p id="forgot-otp-hint" className="text-[11px] text-[#7A694F] text-center">
                 Code is valid for 10 minutes.
               </p>
             </div>
@@ -315,7 +315,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="button"
                 onClick={() => setStep('EMAIL')}
-                className="min-h-[40px] px-2 text-slate-500 hover:text-slate-900 flex items-center gap-1 focus-ring rounded-md"
+                className="min-h-[40px] px-2 text-[#7A694F] hover:text-[#231C10] flex items-center gap-1 focus-ring rounded-md"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Back</span>
@@ -325,7 +325,7 @@ export default function ForgotPasswordPage() {
                 type="button"
                 disabled={resendCooldown > 0 || loading}
                 onClick={() => handleSendOtp()}
-                className="min-h-[40px] px-2 text-blue-600 hover:underline disabled:opacity-50 disabled:no-underline flex items-center gap-1.5 font-medium focus-ring rounded-md"
+                className="min-h-[40px] px-2 text-[#8C6205] hover:underline disabled:opacity-50 disabled:no-underline flex items-center gap-1.5 font-medium focus-ring rounded-md"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>
@@ -339,7 +339,7 @@ export default function ForgotPasswordPage() {
         {step === 'NEW_PASSWORD' && (
           <form onSubmit={handleResetPassword} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="forgot-new-password" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="forgot-new-password" className="block text-xs font-medium text-[#4A3E2D]">
                 New Password (min 8 characters) <span aria-hidden="true">*</span>
               </label>
               <PasswordInput
@@ -351,14 +351,14 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'forgot-error' : undefined}
-                className="min-h-[44px] py-2 text-sm bg-white border-slate-200 text-slate-900"
+                className="min-h-[44px] py-2 text-sm bg-[#FFFDF8] border-[#DEC99C] text-[#231C10]"
                 placeholder="Enter new password"
                 autoFocus
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="forgot-confirm-password" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="forgot-confirm-password" className="block text-xs font-medium text-[#4A3E2D]">
                 Confirm New Password <span aria-hidden="true">*</span>
               </label>
               <PasswordInput
@@ -370,7 +370,7 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'forgot-error' : undefined}
-                className="min-h-[44px] py-2 text-sm bg-white border-slate-200 text-slate-900"
+                className="min-h-[44px] py-2 text-sm bg-[#FFFDF8] border-[#DEC99C] text-[#231C10]"
                 placeholder="Re-type new password"
               />
             </div>
@@ -392,10 +392,10 @@ export default function ForgotPasswordPage() {
               <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-[#231C10]">
                 Password Updated
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-[#4A3E2D]">
                 Your password has been updated. You can now sign in.
               </p>
             </div>

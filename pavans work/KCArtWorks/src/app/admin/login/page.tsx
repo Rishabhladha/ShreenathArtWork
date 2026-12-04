@@ -73,33 +73,33 @@ function AdminLoginForm() {
       </div>
       <div className="max-w-md w-full space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 bg-blue-600 text-white rounded-lg flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 bg-[#9E7205] text-white rounded-lg flex items-center justify-center mx-auto">
             <Shield className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100">
+          <h1 className="text-2xl font-bold text-[#231C10] dark:text-neutral-100">
             Admin Sign In
           </h1>
         </div>
 
-        <div className="p-6 sm:p-8 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-5">
+        <div className="p-6 sm:p-8 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-5">
           {isCustomerLoggedIn && (
-            <div className="p-3.5 bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 rounded-md text-xs text-slate-700 dark:text-neutral-300 space-y-2">
+            <div className="p-3.5 bg-[#F8EED3] dark:bg-[#C59B27]/15 border border-[#DEC99C] dark:border-[#C59B27]/30 rounded-md text-xs text-[#4A3E2D] dark:text-neutral-300 space-y-2">
               <div className="flex items-start gap-2">
-                <Info className="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#8C6205] dark:text-[#E5C158]" />
                 <div>
-                  <p className="font-semibold text-slate-900 dark:text-neutral-100">
+                  <p className="font-semibold text-[#231C10] dark:text-neutral-100">
                     Signed in as customer ({session.user.email})
                   </p>
-                  <p className="text-[11px] text-slate-600 dark:text-neutral-400 mt-0.5">
+                  <p className="text-[11px] text-[#4A3E2D] dark:text-neutral-400 mt-0.5">
                     Use an administrator account to continue.
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-blue-200 dark:border-blue-500/30 flex items-center justify-between text-[11px]">
+              <div className="pt-2 border-t border-[#DEC99C] dark:border-[#C59B27]/30 flex items-center justify-between text-[11px]">
                 <Link
                   href={PATHS.account.profile}
-                  className="text-blue-600 dark:text-blue-400 hover:underline font-medium min-h-[36px] inline-flex items-center"
+                  className="text-[#8C6205] dark:text-[#E5C158] hover:underline font-medium min-h-[36px] inline-flex items-center"
                 >
                   Go to Account
                 </Link>
@@ -127,7 +127,7 @@ function AdminLoginForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
-              <label htmlFor="admin-email" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="admin-email" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                 Admin Email
               </label>
               <input
@@ -136,7 +136,7 @@ function AdminLoginForm() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus:border-blue-600 dark:focus:border-blue-500 focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
+                className="w-full min-h-[44px] px-3 py-2 text-sm bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
                 placeholder="owner@kcartworks.com"
                 autoComplete="email"
               />
@@ -170,7 +170,7 @@ export default function AdminLoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-md mx-auto p-12 text-center text-xs text-slate-500">
+        <div className="max-w-md mx-auto p-12 text-center text-xs text-[#7A694F]">
           Loading...
         </div>
       }

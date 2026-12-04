@@ -100,18 +100,18 @@ function VerifyEmailForm() {
   return (
     <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 bg-blue-50 text-blue-600 border border-blue-200 rounded-lg flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 bg-[#F8EED3] text-[#8C6205] border border-[#DEC99C] rounded-lg flex items-center justify-center mx-auto">
           <ShieldCheck className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">
           Verify Your Email
         </h1>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-[#4A3E2D]">
           Enter the 6-digit code sent to your inbox.
         </p>
       </div>
 
-      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
+      <div className="p-6 sm:p-8 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-5">
         {verifiedSuccess ? (
           <div
             role="status"
@@ -122,7 +122,7 @@ function VerifyEmailForm() {
             <p className="text-base font-semibold text-emerald-700">
               Email Verified
             </p>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#4A3E2D]">
               Your account is active. Redirecting...
             </p>
           </div>
@@ -143,16 +143,16 @@ function VerifyEmailForm() {
               <div
                 role="status"
                 aria-live="polite"
-                className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-slate-700 flex items-start gap-2"
+                className="p-3 bg-[#F8EED3] border border-[#DEC99C] rounded-md text-xs text-[#4A3E2D] flex items-start gap-2"
               >
-                <Mail className="w-4 h-4 shrink-0 mt-0.5 text-blue-600" aria-hidden="true" />
+                <Mail className="w-4 h-4 shrink-0 mt-0.5 text-[#8C6205]" aria-hidden="true" />
                 <span>{message}</span>
               </div>
             )}
 
             <form onSubmit={handleVerify} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="verify-email" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="verify-email" className="block text-xs font-medium text-[#4A3E2D]">
                   Email Address <span aria-hidden="true">*</span>
                 </label>
                 <input
@@ -164,17 +164,17 @@ function VerifyEmailForm() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#DEC99C] rounded-md focus:border-[#9E7205] focus-ring text-[#231C10]"
                   placeholder="name@example.com"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="verify-otp" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="verify-otp" className="block text-xs font-medium text-[#4A3E2D]">
                     6-Digit Code <span aria-hidden="true">*</span>
                   </label>
-                  <span className="text-[11px] text-slate-500">Valid for 10 min</span>
+                  <span className="text-[11px] text-[#7A694F]">Valid for 10 min</span>
                 </div>
                 <input
                   id="verify-otp"
@@ -187,7 +187,7 @@ function VerifyEmailForm() {
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'verify-error' : undefined}
-                  className="w-full min-h-[48px] px-3 py-2.5 text-center font-mono text-xl tracking-[0.4em] bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900 font-bold"
+                  className="w-full min-h-[48px] px-3 py-2.5 text-center font-mono text-xl tracking-[0.4em] bg-[#FFFDF8] border border-[#DEC99C] rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] font-bold"
                   placeholder="------"
                   autoComplete="one-time-code"
                 />
@@ -203,12 +203,12 @@ function VerifyEmailForm() {
               </button>
             </form>
 
-            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <div className="pt-3 border-t border-[#DEC99C] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A3E2D]">
               <button
                 type="button"
                 onClick={handleResendOtp}
                 disabled={cooldown > 0 || resending}
-                className="min-h-[40px] px-2 text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline flex items-center gap-1.5 font-medium focus-ring rounded-md"
+                className="min-h-[40px] px-2 text-[#8C6205] hover:underline disabled:text-[#7A694F] disabled:no-underline flex items-center gap-1.5 font-medium focus-ring rounded-md"
               >
                 <RotateCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>
@@ -218,7 +218,7 @@ function VerifyEmailForm() {
 
               <Link
                 href={PATHS.account.login(callbackUrl)}
-                className="min-h-[40px] px-2 inline-flex items-center text-slate-700 hover:text-blue-600 hover:underline focus-ring rounded-md"
+                className="min-h-[40px] px-2 inline-flex items-center text-[#4A3E2D] hover:text-[#8C6205] hover:underline focus-ring rounded-md"
               >
                 Back to Sign In
               </Link>
@@ -234,7 +234,7 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-md mx-auto p-12 text-center text-xs text-slate-500">
+        <div className="max-w-md mx-auto p-12 text-center text-xs text-[#7A694F]">
           Loading...
         </div>
       }

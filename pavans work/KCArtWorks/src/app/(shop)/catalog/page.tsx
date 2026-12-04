@@ -154,17 +154,17 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       {/* Page Title & Active Filter Summary */}
-      <div className="border-b border-slate-200 pb-5 space-y-4">
+      <div className="border-b border-[#DEC99C] pb-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">
             {currentCategory
               ? categories.find((c) => c.slug === currentCategory)?.name || 'Paintings'
               : 'All Paintings'}
           </h1>
 
-          <p className="text-xs text-slate-500 shrink-0 lining-nums tabular-nums">
-            Showing <span className="font-semibold text-slate-900">{startItem}–{endItem}</span> of{' '}
-            <span className="font-semibold text-slate-900">{totalCount}</span>
+          <p className="text-xs text-[#7A694F] shrink-0 lining-nums tabular-nums">
+            Showing <span className="font-semibold text-[#231C10]">{startItem}–{endItem}</span> of{' '}
+            <span className="font-semibold text-[#231C10]">{totalCount}</span>
           </p>
         </div>
 
@@ -178,8 +178,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             aria-current={!currentCategory ? 'page' : undefined}
             className={`shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full text-xs border inline-flex items-center transition-colors focus-ring ${
               !currentCategory
-                ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
+                : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
             }`}
           >
             All Paintings
@@ -193,8 +193,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 aria-current={isActive ? 'page' : undefined}
                 className={`shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full text-xs border inline-flex items-center transition-colors focus-ring ${
                   isActive
-                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                    ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
+                    : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
                 }`}
               >
                 {cat.name}
@@ -209,7 +209,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             {currentCategory && (
               <Link
                 href={createFilterUrl({ category: undefined })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8EED3] border border-[#DEC99C] rounded-md text-xs text-[#8C6205] font-medium hover:bg-[#F3E3B8] transition-colors min-h-[36px] focus-ring"
               >
                 <span>{categories.find((c) => c.slug === currentCategory)?.name}</span>
                 <X className="w-3.5 h-3.5" />
@@ -218,7 +218,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             {currentSearch && (
               <Link
                 href={createFilterUrl({ search: undefined })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8EED3] border border-[#DEC99C] rounded-md text-xs text-[#8C6205] font-medium hover:bg-[#F3E3B8] transition-colors min-h-[36px] focus-ring"
               >
                 <span>Search: &ldquo;{currentSearch}&rdquo;</span>
                 <X className="w-3.5 h-3.5" />
@@ -227,7 +227,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             {hasPriceFilter && (
               <Link
                 href={createFilterUrl({ minPrice: undefined, maxPrice: undefined })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8EED3] border border-[#DEC99C] rounded-md text-xs text-[#8C6205] font-medium hover:bg-[#F3E3B8] transition-colors min-h-[36px] focus-ring"
               >
                 <span>{formatPriceRangeLabel(minPrice, maxPrice)}</span>
                 <X className="w-3.5 h-3.5" />
@@ -236,7 +236,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             {inStockOnly && (
               <Link
                 href={createFilterUrl({ inStock: undefined })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8EED3] border border-[#DEC99C] rounded-md text-xs text-[#8C6205] font-medium hover:bg-[#F3E3B8] transition-colors min-h-[36px] focus-ring"
               >
                 <span>In stock only</span>
                 <X className="w-3.5 h-3.5" />
@@ -244,7 +244,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             )}
             <Link
               href={PATHS.catalog()}
-              className="text-xs font-medium text-slate-600 hover:text-blue-600 px-2 min-h-[36px] inline-flex items-center focus-ring rounded-md"
+              className="text-xs font-medium text-[#4A3E2D] hover:text-[#8C6205] px-2 min-h-[36px] inline-flex items-center focus-ring rounded-md"
             >
               Reset all
             </Link>
@@ -255,14 +255,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Left Sidebar Filters (Desktop) */}
         <aside className="hidden lg:block space-y-5">
-          <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-6">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-3 text-slate-900">
-              <SlidersHorizontal className="w-4 h-4 text-blue-600" />
+          <div className="bg-[#FFFDF8] border border-[#DEC99C] rounded-lg p-5 space-y-6">
+            <div className="flex items-center gap-2 border-b border-[#DEC99C] pb-3 text-[#231C10]">
+              <SlidersHorizontal className="w-4 h-4 text-[#8C6205]" />
               <p className="text-sm font-semibold">Filters</p>
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
                 Categories
               </p>
               <ul className="space-y-1 text-xs">
@@ -272,12 +272,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                     aria-current={!currentCategory ? 'page' : undefined}
                     className={`flex items-center justify-between py-2 px-3 rounded-md transition-colors min-h-[40px] focus-ring ${
                       !currentCategory
-                        ? 'bg-blue-50 text-blue-700 font-semibold'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[#F8EED3] text-[#8C6205] font-semibold'
+                        : 'text-[#4A3E2D] hover:bg-[#F5EFE0]'
                     }`}
                   >
                     <span>All Paintings</span>
-                    {!currentCategory && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                    {!currentCategory && <Check className="w-3.5 h-3.5 text-[#8C6205]" />}
                   </Link>
                 </li>
                 {categories.map((cat) => {
@@ -289,12 +289,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                         aria-current={isActive ? 'page' : undefined}
                         className={`flex items-center justify-between py-2 px-3 rounded-md transition-colors min-h-[40px] focus-ring ${
                           isActive
-                            ? 'bg-blue-50 text-blue-700 font-semibold'
-                            : 'text-slate-700 hover:bg-slate-50'
+                            ? 'bg-[#F8EED3] text-[#8C6205] font-semibold'
+                            : 'text-[#4A3E2D] hover:bg-[#F5EFE0]'
                         }`}
                       >
                         <span>{cat.name}</span>
-                        {isActive && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                        {isActive && <Check className="w-3.5 h-3.5 text-[#8C6205]" />}
                       </Link>
                     </li>
                   );
@@ -302,8 +302,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               </ul>
             </div>
 
-            <div className="border-t border-slate-200 pt-5 space-y-2.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <div className="border-t border-[#DEC99C] pt-5 space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
                 Price Range
               </p>
               <ul className="space-y-1 text-xs">
@@ -319,12 +319,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                         aria-current={isActive ? 'true' : undefined}
                         className={`flex items-center justify-between py-2 px-3 rounded-md transition-colors min-h-[40px] focus-ring ${
                           isActive
-                            ? 'bg-blue-50 text-blue-700 font-semibold'
-                            : 'text-slate-700 hover:bg-slate-50'
+                            ? 'bg-[#F8EED3] text-[#8C6205] font-semibold'
+                            : 'text-[#4A3E2D] hover:bg-[#F5EFE0]'
                         }`}
                       >
                         <span>{preset.label}</span>
-                        {isActive && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                        {isActive && <Check className="w-3.5 h-3.5 text-[#8C6205]" />}
                       </Link>
                     </li>
                   );
@@ -332,8 +332,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               </ul>
             </div>
 
-            <div className="border-t border-slate-200 pt-5 space-y-2.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <div className="border-t border-[#DEC99C] pt-5 space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
                 Availability
               </p>
               <Link
@@ -341,12 +341,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 aria-current={inStockOnly ? 'true' : undefined}
                 className={`flex items-center justify-between py-2 px-3 rounded-md text-xs transition-colors min-h-[40px] focus-ring ${
                   inStockOnly
-                    ? 'bg-blue-50 text-blue-700 font-semibold'
-                    : 'text-slate-700 hover:bg-slate-50'
+                    ? 'bg-[#F8EED3] text-[#8C6205] font-semibold'
+                    : 'text-[#4A3E2D] hover:bg-[#F5EFE0]'
                 }`}
               >
                 <span>In stock only</span>
-                {inStockOnly && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                {inStockOnly && <Check className="w-3.5 h-3.5 text-[#8C6205]" />}
               </Link>
             </div>
           </div>
@@ -354,7 +354,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
         {/* Catalog Main Content */}
         <div className="lg:col-span-3 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white border border-slate-200 rounded-lg text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg text-xs">
             <div className="flex items-center gap-3">
               <CatalogFilterControls
                 categories={categories}
@@ -365,8 +365,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 maxPrice={maxPrice}
                 inStockOnly={inStockOnly}
               />
-              <div className="hidden lg:flex items-center gap-2 text-slate-600 pl-1">
-                <ArrowUpDown className="w-3.5 h-3.5 text-blue-600" />
+              <div className="hidden lg:flex items-center gap-2 text-[#4A3E2D] pl-1">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#8C6205]" />
                 <span className="font-medium">Sort:</span>
               </div>
             </div>
@@ -381,8 +381,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                     aria-current={isActive ? 'true' : undefined}
                     className={`min-h-[38px] px-3 py-1.5 rounded-md border transition-colors flex items-center focus-ring ${
                       isActive
-                        ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                        ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
+                        : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
                     }`}
                   >
                     {s.label}
@@ -393,15 +393,15 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </div>
 
           {products.length === 0 ? (
-            <div className="text-center py-14 px-6 bg-white border border-slate-200 rounded-lg space-y-4">
-              <div className="w-11 h-11 mx-auto rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+            <div className="text-center py-14 px-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-4">
+              <div className="w-11 h-11 mx-auto rounded-lg bg-[#F8EED3] border border-[#DEC99C] flex items-center justify-center text-[#8C6205]">
                 <Search className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <p className="text-lg font-semibold text-slate-900">
+                <p className="text-lg font-semibold text-[#231C10]">
                   No paintings match your filters
                 </p>
-                <p className="text-sm text-slate-600 max-w-md mx-auto">
+                <p className="text-sm text-[#4A3E2D] max-w-md mx-auto">
                   Try clearing filters or broadening your search. You can also request a custom painting.
                 </p>
               </div>
@@ -445,12 +445,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           {totalPages > 1 && (
             <nav
               aria-label="Catalog pagination"
-              className="pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"
+              className="pt-6 border-t border-[#DEC99C] flex flex-wrap items-center justify-between gap-3 text-xs"
             >
               {currentPage > 1 ? (
                 <Link
                   href={createFilterUrl({ page: String(currentPage - 1) })}
-                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 hover:border-blue-500 rounded-md transition-colors min-h-[44px] focus-ring"
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-[#DEC99C] bg-[#FFFDF8] text-[#231C10] hover:bg-[#F5EFE0] hover:border-[#B8860B] rounded-md transition-colors min-h-[44px] focus-ring"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Previous</span>
@@ -458,7 +458,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               ) : (
                 <span
                   aria-disabled="true"
-                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-100 text-slate-400 rounded-md min-h-[44px] select-none"
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-[#E8DAC0] text-[#7A694F] rounded-md min-h-[44px] select-none"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Previous</span>
@@ -480,7 +480,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                     return (
                       <React.Fragment key={p}>
                         {showEllipsis && (
-                          <span className="px-1.5 text-slate-400 select-none" aria-hidden="true">
+                          <span className="px-1.5 text-[#7A694F] select-none" aria-hidden="true">
                             &hellip;
                           </span>
                         )}
@@ -490,8 +490,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                           aria-label={`Page ${p}`}
                           className={`min-h-[40px] min-w-[40px] px-2.5 rounded-md border inline-flex items-center justify-center transition-colors focus-ring ${
                             isCurrent
-                              ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                              ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
+                              : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
                           }`}
                         >
                           {p}
@@ -504,7 +504,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               {currentPage < totalPages ? (
                 <Link
                   href={createFilterUrl({ page: String(currentPage + 1) })}
-                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 hover:border-blue-500 rounded-md transition-colors min-h-[44px] focus-ring"
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-[#DEC99C] bg-[#FFFDF8] text-[#231C10] hover:bg-[#F5EFE0] hover:border-[#B8860B] rounded-md transition-colors min-h-[44px] focus-ring"
                 >
                   <span>Next</span>
                   <ChevronRight className="w-4 h-4" />
@@ -512,7 +512,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               ) : (
                 <span
                   aria-disabled="true"
-                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-100 text-slate-400 rounded-md min-h-[44px] select-none"
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-[#E8DAC0] text-[#7A694F] rounded-md min-h-[44px] select-none"
                 >
                   <span>Next</span>
                   <ChevronRight className="w-4 h-4" />

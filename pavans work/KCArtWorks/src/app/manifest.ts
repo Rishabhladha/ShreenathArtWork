@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Original and print devotional paintings of Shreenathji from Nathdwara, Rajasthan.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FFFFFF',
-    theme_color: '#2563EB',
+    background_color: '#FAF7EE',
+    theme_color: '#B8860B',
     icons: [
       {
         src: '/icon',

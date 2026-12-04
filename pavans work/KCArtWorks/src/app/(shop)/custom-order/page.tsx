@@ -82,15 +82,15 @@ function CustomOrderFormContent() {
   };
 
   const inputClass =
-    'w-full h-11 px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 transition-colors leading-normal';
+    'w-full h-11 px-3.5 py-2 text-sm bg-[#FFFDF8] border rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] transition-colors leading-normal';
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
-      <div className="border-b border-slate-200 pb-5 space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">
+      <div className="border-b border-[#DEC99C] pb-5 space-y-2">
+        <h1 className="text-2xl sm:text-4xl font-bold text-[#231C10]">
           Custom Painting Request
         </h1>
-        <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
+        <p className="text-sm text-[#4A3E2D] leading-relaxed max-w-2xl">
           Request a made-to-order Pichwai or sanctum portrait painted to your exact dimensions, festival theme, or framing preferences.
         </p>
       </div>
@@ -99,18 +99,18 @@ function CustomOrderFormContent() {
         {COMMISSION_STEPS.map((item) => (
           <li
             key={item.step}
-            className="p-5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5"
+            className="p-5 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg space-y-1.5"
           >
-            <span className="font-mono text-xs font-bold text-blue-600 block">
+            <span className="font-mono text-xs font-bold text-[#8C6205] block">
               STEP {item.step}
             </span>
-            <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
-            <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+            <h2 className="text-sm font-semibold text-[#231C10]">{item.title}</h2>
+            <p className="text-xs text-[#4A3E2D] leading-relaxed">{item.description}</p>
           </li>
         ))}
       </ol>
 
-      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-6">
+      <div className="p-6 sm:p-8 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-6">
         {submitted ? (
           <div
             role="status"
@@ -118,10 +118,10 @@ function CustomOrderFormContent() {
             className="p-8 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-3"
           >
             <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" aria-hidden="true" />
-            <h2 className="text-xl font-semibold text-slate-900">
+            <h2 className="text-xl font-semibold text-[#231C10]">
               Request Submitted
             </h2>
-            <p className="text-sm text-slate-600 max-w-md mx-auto">
+            <p className="text-sm text-[#4A3E2D] max-w-md mx-auto">
               Thank you for sharing your requirements. Our studio team will contact you within 24 hours.
             </p>
             <button
@@ -134,8 +134,8 @@ function CustomOrderFormContent() {
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
-            <div className="border-b border-slate-200 pb-3">
-              <h2 className="text-lg font-semibold text-slate-900">
+            <div className="border-b border-[#DEC99C] pb-3">
+              <h2 className="text-lg font-semibold text-[#231C10]">
                 Artwork Specifications
               </h2>
             </div>
@@ -152,7 +152,7 @@ function CustomOrderFormContent() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <div className="space-y-1.5">
-                <label htmlFor="custom-name" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-name" className="block text-xs font-medium text-[#4A3E2D]">
                   Full Name <span aria-hidden="true">*</span>
                 </label>
                 <input
@@ -164,7 +164,7 @@ function CustomOrderFormContent() {
                   {...register('name')}
                   aria-invalid={Boolean(errors.name)}
                   aria-describedby={errors.name ? 'custom-name-error' : undefined}
-                  className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-slate-200'}`}
+                  className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-[#DEC99C]'}`}
                 />
                 {errors.name && (
                   <p id="custom-name-error" className="text-xs text-red-600">
@@ -174,7 +174,7 @@ function CustomOrderFormContent() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="custom-phone" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-phone" className="block text-xs font-medium text-[#4A3E2D]">
                   Mobile Phone <span aria-hidden="true">*</span>
                 </label>
                 <input
@@ -187,7 +187,7 @@ function CustomOrderFormContent() {
                   {...register('phone')}
                   aria-invalid={Boolean(errors.phone)}
                   aria-describedby={errors.phone ? 'custom-phone-error' : undefined}
-                  className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-slate-200'}`}
+                  className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-[#DEC99C]'}`}
                   placeholder="10-digit number"
                 />
                 {errors.phone && (
@@ -198,7 +198,7 @@ function CustomOrderFormContent() {
               </div>
 
               <div className="sm:col-span-2 space-y-1.5">
-                <label htmlFor="custom-email" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-email" className="block text-xs font-medium text-[#4A3E2D]">
                   Email Address <span aria-hidden="true">*</span>
                 </label>
                 <input
@@ -211,7 +211,7 @@ function CustomOrderFormContent() {
                   {...register('email')}
                   aria-invalid={Boolean(errors.email)}
                   aria-describedby={errors.email ? 'custom-email-error' : undefined}
-                  className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-slate-200'}`}
+                  className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-[#DEC99C]'}`}
                 />
                 {errors.email && (
                   <p id="custom-email-error" className="text-xs text-red-600">
@@ -221,13 +221,13 @@ function CustomOrderFormContent() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="custom-medium" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-medium" className="block text-xs font-medium text-[#4A3E2D]">
                   Preferred Medium
                 </label>
                 <select
                   id="custom-medium"
                   {...register('medium')}
-                  className={`${inputClass} border-slate-200 truncate`}
+                  className={`${inputClass} border-[#DEC99C] truncate`}
                 >
                   <option value="Natural stone and vegetable pigments on cotton cloth">
                     Stone pigments on cotton (Pichwai)
@@ -245,7 +245,7 @@ function CustomOrderFormContent() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="custom-dimensions" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-dimensions" className="block text-xs font-medium text-[#4A3E2D]">
                   Dimensions (in / ft)
                 </label>
                 <input
@@ -253,12 +253,12 @@ function CustomOrderFormContent() {
                   type="text"
                   {...register('dimensions')}
                   placeholder="e.g. 36 x 48 inches"
-                  className={`${inputClass} border-slate-200`}
+                  className={`${inputClass} border-[#DEC99C]`}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="custom-budget" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-budget" className="block text-xs font-medium text-[#4A3E2D]">
                   Estimated Budget (INR)
                 </label>
                 <input
@@ -266,12 +266,12 @@ function CustomOrderFormContent() {
                   type="text"
                   {...register('budget')}
                   placeholder="e.g. ₹25,000 to ₹40,000"
-                  className={`${inputClass} border-slate-200`}
+                  className={`${inputClass} border-[#DEC99C]`}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="custom-reference" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-reference" className="block text-xs font-medium text-[#4A3E2D]">
                   Reference Image URL (Optional)
                 </label>
                 <input
@@ -279,12 +279,12 @@ function CustomOrderFormContent() {
                   type="url"
                   {...register('referenceImageUrl')}
                   placeholder="https://..."
-                  className={`${inputClass} border-slate-200`}
+                  className={`${inputClass} border-[#DEC99C]`}
                 />
               </div>
 
               <div className="sm:col-span-2 space-y-1.5">
-                <label htmlFor="custom-description" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="custom-description" className="block text-xs font-medium text-[#4A3E2D]">
                   Description <span aria-hidden="true">*</span>
                 </label>
                 <textarea
@@ -296,8 +296,8 @@ function CustomOrderFormContent() {
                   aria-invalid={Boolean(errors.description)}
                   aria-describedby={errors.description ? 'custom-description-error' : undefined}
                   placeholder="Describe deity form, colors, background elements, and framing preference..."
-                  className={`w-full px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 ${
-                    errors.description ? 'border-red-600' : 'border-slate-200'
+                  className={`w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] ${
+                    errors.description ? 'border-red-600' : 'border-[#DEC99C]'
                   }`}
                 />
                 {errors.description && (
@@ -327,7 +327,7 @@ export default function CustomOrderPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center text-xs text-slate-500">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center text-xs text-[#7A694F]">
           Loading custom order form...
         </div>
       }

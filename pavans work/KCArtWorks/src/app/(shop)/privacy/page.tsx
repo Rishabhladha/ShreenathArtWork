@@ -32,18 +32,18 @@ export default async function PrivacyPolicyPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
-      <div className="border-b border-slate-200 pb-5 space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">
+      <div className="border-b border-[#DEC99C] pb-5 space-y-2">
+        <h1 className="text-2xl sm:text-4xl font-bold text-[#231C10]">
           Privacy Policy
         </h1>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#7A694F]">
           Last revised: November 2026. Drafted in compliance with the Digital Personal Data Protection Act 2023 (DPDP Act, India).
         </p>
       </div>
 
-      <div className="space-y-5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+      <div className="space-y-5 text-xs sm:text-sm text-[#4A3E2D] leading-relaxed">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             1. Overview and Scope
           </h2>
           <p>
@@ -51,29 +51,29 @@ export default async function PrivacyPolicyPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             2. Personal Data We Collect
           </h2>
           <p>We collect only data necessary to fulfill your orders and deliver artworks:</p>
           <ul className="list-disc list-inside space-y-1.5 pl-2">
             <li>
-              <strong className="text-slate-900">Identity and Contact Data:</strong> Name, email address, mobile phone number.
+              <strong className="text-[#231C10]">Identity and Contact Data:</strong> Name, email address, mobile phone number.
             </li>
             <li>
-              <strong className="text-slate-900">Delivery Information:</strong> Physical delivery address in India, state, city, landmark, PIN code.
+              <strong className="text-[#231C10]">Delivery Information:</strong> Physical delivery address in India, state, city, landmark, PIN code.
             </li>
             <li>
-              <strong className="text-slate-900">Transaction History:</strong> Artwork purchased, size, framing selection, order number, and payment status.
+              <strong className="text-[#231C10]">Transaction History:</strong> Artwork purchased, size, framing selection, order number, and payment status.
             </li>
             <li>
-              <strong className="text-slate-900">Communication Records:</strong> Messages submitted via contact or custom commission inquiry forms.
+              <strong className="text-[#231C10]">Communication Records:</strong> Messages submitted via contact or custom commission inquiry forms.
             </li>
           </ul>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             3. Payment Processing Security
           </h2>
           <p>
@@ -81,8 +81,8 @@ export default async function PrivacyPolicyPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             4. Cookies and Session State
           </h2>
           <p>
@@ -90,8 +90,8 @@ export default async function PrivacyPolicyPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             5. Your Rights Under the DPDP Act 2023
           </h2>
           <p>
@@ -99,19 +99,19 @@ export default async function PrivacyPolicyPage() {
           </p>
           <ul className="list-disc list-inside space-y-1.5 pl-2">
             <li>
-              <strong className="text-slate-900">Right to Access:</strong> You may request a summary of the personal data we hold about you.
+              <strong className="text-[#231C10]">Right to Access:</strong> You may request a summary of the personal data we hold about you.
             </li>
             <li>
-              <strong className="text-slate-900">Right to Correction and Erasure:</strong> You may request correction of inaccurate address details or deletion of your customer account.
+              <strong className="text-[#231C10]">Right to Correction and Erasure:</strong> You may request correction of inaccurate address details or deletion of your customer account.
             </li>
             <li>
-              <strong className="text-slate-900">Right of Grievance Redressal:</strong> You have the right to register concerns with our designated Grievance Officer.
+              <strong className="text-[#231C10]">Right of Grievance Redressal:</strong> You have the right to register concerns with our designated Grievance Officer.
             </li>
           </ul>
         </section>
 
-        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             6. Data Retention
           </h2>
           <p>
@@ -120,8 +120,8 @@ export default async function PrivacyPolicyPage() {
         </section>
 
         {policyParagraphs.length > 0 && (
-          <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
-            <h2 className="text-lg font-semibold text-slate-900">
+          <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
+            <h2 className="text-lg font-semibold text-[#231C10]">
               Gallery Privacy Notice
             </h2>
             {policyParagraphs.map((paragraph, index) => (
@@ -132,14 +132,14 @@ export default async function PrivacyPolicyPage() {
           </section>
         )}
 
-        <section className="space-y-3 p-6 bg-slate-50 border border-slate-200 rounded-lg">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <section className="space-y-3 p-6 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg">
+          <h2 className="text-lg font-semibold text-[#231C10]">
             7. Grievance Officer Contact
           </h2>
           <p>
             For any queries, requests for data correction, or privacy grievances, please contact our Grievance Officer:
           </p>
-          <div className="mt-2 text-xs sm:text-sm space-y-1 text-slate-900">
+          <div className="mt-2 text-xs sm:text-sm space-y-1 text-[#231C10]">
             <p><strong>Designation:</strong> Grievance Officer, {businessName}</p>
             <p className="lining-nums tabular-nums"><strong>Address:</strong> {address}</p>
             <p className="lining-nums tabular-nums"><strong>Phone / WhatsApp:</strong> {phone}</p>

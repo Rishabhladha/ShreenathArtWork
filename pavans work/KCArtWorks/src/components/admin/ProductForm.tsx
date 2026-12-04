@@ -297,16 +297,16 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-neutral-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DEC99C] dark:border-neutral-800 pb-4">
         <div className="flex items-center gap-3">
           <Link
             href={PATHS.admin.products}
             aria-label="Back to paintings catalog"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 hover:border-blue-600 dark:hover:border-blue-500 rounded-md transition-colors focus-ring shrink-0"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#4A3E2D] dark:text-neutral-300 hover:text-[#231C10] dark:hover:text-white bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-700 hover:border-[#9E7205] dark:hover:border-[#B8860B] rounded-md transition-colors focus-ring shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100 tracking-tight">
+          <h1 className="text-2xl font-bold text-[#231C10] dark:text-neutral-100 tracking-tight">
             {isEditing && initialProduct ? `Edit: ${initialProduct.title}` : 'Add New Painting'}
           </h1>
         </div>
@@ -355,13 +355,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Details (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
+            <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
               Painting Details
             </h2>
 
             <div className="space-y-1">
-              <label htmlFor="product-title" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-title" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                 Painting Title *
               </label>
               <input
@@ -370,13 +370,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
                 placeholder="e.g. Shreenathji Kamal Talai Pichwai"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="product-slug" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-slug" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                 URL Slug *
               </label>
               <input
@@ -385,20 +385,20 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 font-mono"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus-ring text-[#231C10] dark:text-neutral-100 font-mono"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label htmlFor="product-category" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                <label htmlFor="product-category" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                   Category *
                 </label>
                 <select
                   id="product-category"
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100"
+                  className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus-ring text-[#231C10] dark:text-neutral-100"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -409,7 +409,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="product-dimensions" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                <label htmlFor="product-dimensions" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                   Dimensions *
                 </label>
                 <input
@@ -418,14 +418,14 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                   required
                   value={dimensions}
                   onChange={(e) => setDimensions(e.target.value)}
-                  className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
+                  className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
                   placeholder="e.g. 24 x 36 inches / 60 x 90 cm"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="product-medium" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-medium" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                 Medium and Materials *
               </label>
               <input
@@ -434,13 +434,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={medium}
                 onChange={(e) => setMedium(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
                 placeholder="e.g. Natural stone pigments on cotton cloth"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="product-description" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-description" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                 Description and Iconography *
               </label>
               <textarea
@@ -449,12 +449,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100"
+                className="w-full px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus-ring text-[#231C10] dark:text-neutral-100"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="product-care" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-care" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                 Care & Preservation
               </label>
               <input
@@ -462,16 +462,16 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 type="text"
                 value={careInstructions}
                 onChange={(e) => setCareInstructions(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
                 placeholder="e.g. Keep away from moisture. Dust gently with dry cloth."
               />
             </div>
           </div>
 
           {/* Variants Table (Size, Frame, Price in INR, MRP, SKU, Stock) */}
-          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+              <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
                 Size and Framing Variants ({variants.length})
               </h2>
               <button
@@ -488,10 +488,10 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               {variants.map((v, idx) => (
                 <div
                   key={idx}
-                  className="p-3 bg-slate-50 dark:bg-neutral-800/60 border border-slate-200 dark:border-neutral-800 rounded-md grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end text-xs"
+                  className="p-3 bg-[#F5EFE0] dark:bg-neutral-800/60 border border-[#DEC99C] dark:border-neutral-800 rounded-md grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end text-xs"
                 >
                   <div className="space-y-1">
-                    <label htmlFor={`variant-size-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                    <label htmlFor={`variant-size-${idx}`} className="block text-[10px] font-medium text-[#7A694F] dark:text-neutral-400">
                       Size
                     </label>
                     <input
@@ -503,12 +503,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].size = e.target.value;
                         setVariants(copy);
                       }}
-                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor={`variant-frame-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                    <label htmlFor={`variant-frame-${idx}`} className="block text-[10px] font-medium text-[#7A694F] dark:text-neutral-400">
                       Framing
                     </label>
                     <input
@@ -520,12 +520,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].frame = e.target.value;
                         setVariants(copy);
                       }}
-                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor={`variant-price-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                    <label htmlFor={`variant-price-${idx}`} className="block text-[10px] font-medium text-[#7A694F] dark:text-neutral-400">
                       Price (INR)
                     </label>
                     <input
@@ -537,12 +537,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].priceRupees = parseInt(e.target.value || '0', 10);
                         setVariants(copy);
                       }}
-                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor={`variant-mrp-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                    <label htmlFor={`variant-mrp-${idx}`} className="block text-[10px] font-medium text-[#7A694F] dark:text-neutral-400">
                       MRP (INR)
                     </label>
                     <input
@@ -555,12 +555,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].mrpRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
                         setVariants(copy);
                       }}
-                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-ring"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus-ring"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor={`variant-stock-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                    <label htmlFor={`variant-stock-${idx}`} className="block text-[10px] font-medium text-[#7A694F] dark:text-neutral-400">
                       Stock
                     </label>
                     <input
@@ -572,13 +572,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].stock = parseInt(e.target.value || '0', 10);
                         setVariants(copy);
                       }}
-                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
                   <div className="flex items-end justify-between gap-1.5 pt-2 sm:pt-0">
                     <div className="space-y-1 min-w-0 flex-1">
-                      <label htmlFor={`variant-sku-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                      <label htmlFor={`variant-sku-${idx}`} className="block text-[10px] font-medium text-[#7A694F] dark:text-neutral-400">
                         SKU
                       </label>
                       <input
@@ -590,7 +590,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].sku = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-full px-1.5 py-1 min-h-[36px] text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 font-mono text-slate-900 dark:text-neutral-100 focus-ring"
+                        className="w-full px-1.5 py-1 min-h-[36px] text-xs border border-[#DEC99C] dark:border-neutral-700 rounded-md bg-[#FFFDF8] dark:bg-neutral-900 font-mono text-[#231C10] dark:text-neutral-100 focus-ring"
                       />
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -599,8 +599,8 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         onClick={() => setDefaultVariant(idx)}
                         className={`min-h-[36px] px-2 py-1 text-[10px] rounded-md border transition-colors focus-ring ${
                           v.isDefault
-                            ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                            : 'bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border-slate-200 dark:border-neutral-700 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-600 dark:hover:border-blue-500'
+                            ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
+                            : 'bg-[#FFFDF8] dark:bg-neutral-900 text-[#4A3E2D] dark:text-neutral-300 border-[#DEC99C] dark:border-neutral-700 hover:text-[#8C6205] dark:hover:text-[#E5C158] hover:border-[#9E7205] dark:hover:border-[#B8860B]'
                         }`}
                         title={v.isDefault ? 'Default variant shown in catalog' : 'Set as default variant'}
                       >
@@ -609,7 +609,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                       <button
                         type="button"
                         onClick={() => removeVariant(idx)}
-                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring"
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-[#7A694F] dark:text-neutral-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring"
                         title="Remove variant"
                         aria-label={`Remove variant ${idx + 1}`}
                       >
@@ -626,20 +626,20 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         {/* Sidebar: Images, Status, SEO (1 Col) */}
         <div className="space-y-6">
           {/* Status & Featured */}
-          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
+            <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
               Catalog Status
             </h2>
 
             <div className="space-y-1">
-              <label htmlFor="product-status" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-status" className="block text-xs font-medium text-[#4A3E2D] dark:text-neutral-300">
                 Publish Status
               </label>
               <select
                 id="product-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
               >
                 <option value="ACTIVE">Active</option>
                 <option value="DRAFT">Draft</option>
@@ -647,13 +647,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </select>
             </div>
 
-            <label htmlFor="product-featured" className="flex items-center gap-2.5 text-xs text-slate-900 dark:text-neutral-100 cursor-pointer pt-2 min-h-[36px]">
+            <label htmlFor="product-featured" className="flex items-center gap-2.5 text-xs text-[#231C10] dark:text-neutral-100 cursor-pointer pt-2 min-h-[36px]">
               <input
                 id="product-featured"
                 type="checkbox"
                 checked={featured}
                 onChange={(e) => setFeatured(e.target.checked)}
-                className="rounded accent-blue-600 w-4 h-4 focus-ring"
+                className="rounded accent-[#9E7205] w-4 h-4 focus-ring"
               />
               <span>Feature on Gallery Homepage</span>
             </label>
@@ -669,12 +669,12 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
           />
 
           {/* SEO Metadata */}
-          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3 text-xs">
+            <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
               SEO & Metadata
             </h2>
             <div className="space-y-1">
-              <label htmlFor="product-seo-title" className="block font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-seo-title" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
                 SEO Meta Title
               </label>
               <input
@@ -682,11 +682,11 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 type="text"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="product-seo-description" className="block font-medium text-slate-700 dark:text-neutral-300">
+              <label htmlFor="product-seo-description" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
                 SEO Meta Description
               </label>
               <textarea
@@ -694,7 +694,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                 rows={2}
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
+                className="w-full px-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
               />
             </div>
           </div>

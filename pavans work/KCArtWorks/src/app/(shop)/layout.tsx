@@ -14,7 +14,7 @@ export default async function ShopLayout({
   const settings = await getSiteSettings();
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#FAF7EE] text-[#231C10]">
       <AnnouncementBar
         text={settings?.announcementBarText ?? null}
         active={settings?.announcementBarActive ?? false}

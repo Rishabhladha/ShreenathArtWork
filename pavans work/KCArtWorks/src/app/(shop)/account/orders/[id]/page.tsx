@@ -73,7 +73,7 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
       : isTerminalNegative
       ? 'bg-red-50 text-red-700 border-red-200'
-      : 'bg-blue-50 text-blue-700 border-blue-200';
+      : 'bg-[#F8EED3] text-[#8C6205] border-[#DEC99C]';
 
   let addressData: {
     customerName: string;
@@ -104,7 +104,7 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <Link
           href={PATHS.account.orders}
-          className="min-h-[40px] inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-blue-600 focus-ring rounded-md px-1"
+          className="min-h-[40px] inline-flex items-center gap-1.5 text-xs text-[#7A694F] hover:text-[#8C6205] focus-ring rounded-md px-1"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Back to Orders</span>
@@ -117,13 +117,13 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
       {/* Fulfillment & Shipment Tracking (Hidden when printing invoice) */}
       <section
         aria-label="Order tracking and shipment updates"
-        className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-5 no-print"
+        className="p-5 sm:p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-5 no-print"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DEC99C] pb-4">
           <div className="space-y-0.5">
-            <p className="text-xs text-slate-500">Order Status &amp; Tracking</p>
+            <p className="text-xs text-[#7A694F]">Order Status &amp; Tracking</p>
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-base sm:text-lg font-bold text-slate-900">
+              <span className="text-base sm:text-lg font-bold text-[#231C10]">
                 {order.orderNumber}
               </span>
               <span className={`text-xs px-2.5 py-0.5 rounded-md font-semibold border ${statusBadgeClass}`}>
@@ -158,10 +158,10 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
                   aria-current={isCurrent ? 'step' : undefined}
                   className={`p-3 rounded-md border text-xs flex items-center gap-2 ${
                     isCurrent
-                      ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+                      ? 'bg-[#F8EED3] border-[#9E7205] text-[#8C6205] font-semibold'
                       : isCompleted
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-700 font-medium'
-                      : 'bg-slate-50 border-slate-200 text-slate-400'
+                      : 'bg-[#F5EFE0] border-[#DEC99C] text-[#7A694F]'
                   }`}
                 >
                   {isCompleted ? (
@@ -177,26 +177,26 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
         )}
 
         {/* Courier & Tracking Info */}
-        <div className="p-4 bg-slate-50 border border-slate-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="p-4 bg-[#F5EFE0] border border-[#DEC99C] rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-start gap-2.5">
-            <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <Truck className="w-4 h-4 text-[#8C6205] shrink-0 mt-0.5" aria-hidden="true" />
             {order.courierName || order.trackingNumber ? (
               <div className="space-y-0.5">
-                <p className="font-semibold text-slate-900">
+                <p className="font-semibold text-[#231C10]">
                   {order.courierName ? `Courier: ${order.courierName}` : 'Courier Dispatch Details'}
                 </p>
                 {order.trackingNumber ? (
-                  <p className="text-slate-600 font-mono">
-                    Tracking ID: <strong className="text-slate-900">{order.trackingNumber}</strong>
+                  <p className="text-[#4A3E2D] font-mono">
+                    Tracking ID: <strong className="text-[#231C10]">{order.trackingNumber}</strong>
                   </p>
                 ) : (
-                  <p className="text-slate-500">Tracking number will appear shortly.</p>
+                  <p className="text-[#7A694F]">Tracking number will appear shortly.</p>
                 )}
               </div>
             ) : (
               <div className="space-y-0.5">
-                <p className="font-semibold text-slate-900">Insured Wooden Crate Dispatch</p>
-                <p className="text-slate-600">
+                <p className="font-semibold text-[#231C10]">Insured Wooden Crate Dispatch</p>
+                <p className="text-[#4A3E2D]">
                   Courier partner and tracking number will appear here once dispatched from Nathdwara.
                 </p>
               </div>
@@ -210,26 +210,26 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
         {/* Status Timeline Updates */}
         {order.statusHistory.length > 0 && (
           <div className="space-y-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Package className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#7A694F] flex items-center gap-1.5">
+              <Package className="w-3.5 h-3.5 text-[#8C6205]" aria-hidden="true" />
               <span>Order Updates</span>
             </h2>
-            <ul className="divide-y divide-slate-200 border border-slate-200 rounded-md bg-white">
+            <ul className="divide-y divide-[#DEC99C] border border-[#DEC99C] rounded-md bg-[#FFFDF8]">
               {order.statusHistory.map((entry) => (
                 <li
                   key={entry.id}
                   className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
                 >
                   <div className="flex items-start gap-2">
-                    <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#8C6205] shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
-                      <span className="font-semibold text-slate-900">{entry.status}</span>
-                      {entry.note && <span className="text-slate-600"> — {entry.note}</span>}
+                      <span className="font-semibold text-[#231C10]">{entry.status}</span>
+                      {entry.note && <span className="text-[#4A3E2D]"> — {entry.note}</span>}
                     </div>
                   </div>
                   <time
                     dateTime={new Date(entry.createdAt).toISOString()}
-                    className="text-[11px] text-slate-500 shrink-0 pl-5 sm:pl-0 lining-nums tabular-nums"
+                    className="text-[11px] text-[#7A694F] shrink-0 pl-5 sm:pl-0 lining-nums tabular-nums"
                   >
                     {new Date(entry.createdAt).toLocaleString('en-IN', {
                       day: 'numeric',
@@ -247,28 +247,28 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
       </section>
 
       {/* Invoice Container */}
-      <div className="p-6 sm:p-10 bg-white border border-slate-200 rounded-lg space-y-8 print:border-none print:p-0">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 border-b border-slate-900 pb-6">
+      <div className="p-6 sm:p-10 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-8 print:border-none print:p-0">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 border-b border-[#231C10] pb-6">
           <div>
-            <span className="text-xl font-bold text-slate-900 block">
+            <span className="text-xl font-bold text-[#231C10] block">
               {businessName}
             </span>
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-xs text-[#4A3E2D] mt-1">
               {businessAddress}
             </p>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#4A3E2D]">
               Phone: {businessPhone} | Email: {businessEmail}
             </p>
           </div>
 
           <div className="sm:text-right space-y-1">
-            <span className="text-xs uppercase tracking-wider text-blue-600 block font-semibold">
+            <span className="text-xs uppercase tracking-wider text-[#8C6205] block font-semibold">
               Tax Invoice
             </span>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#231C10]">
               {order.orderNumber}
             </h1>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#4A3E2D]">
               Date:{' '}
               {new Date(order.createdAt).toLocaleDateString('en-IN', {
                 day: 'numeric',
@@ -276,27 +276,27 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
                 year: 'numeric',
               })}
             </p>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#4A3E2D]">
               Payment: {order.paymentMethod} ({order.paymentStatus})
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-slate-600">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-[#4A3E2D]">
           <div className="space-y-1">
-            <p className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
+            <p className="font-semibold text-xs text-[#231C10] uppercase tracking-wider">
               Billed To:
             </p>
-            <p className="font-semibold text-slate-900">{order.customerName}</p>
+            <p className="font-semibold text-[#231C10]">{order.customerName}</p>
             <p>{order.customerEmail}</p>
             <p>Phone: {order.customerPhone}</p>
           </div>
 
           <div className="space-y-1">
-            <p className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
+            <p className="font-semibold text-xs text-[#231C10] uppercase tracking-wider">
               Ship To:
             </p>
-            <p className="font-semibold text-slate-900">{addressData.customerName}</p>
+            <p className="font-semibold text-[#231C10]">{addressData.customerName}</p>
             <p>{addressData.addressLine1}</p>
             {addressData.addressLine2 && <p>{addressData.addressLine2}</p>}
             <p>
@@ -306,12 +306,12 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
           </div>
         </div>
 
-        <div className="border border-slate-200 overflow-x-auto rounded-md">
+        <div className="border border-[#DEC99C] overflow-x-auto rounded-md">
           <table className="w-full text-xs text-left">
             <caption className="sr-only">
               Ordered artworks and pricing breakdown for {order.orderNumber}
             </caption>
-            <thead className="bg-slate-50 text-slate-900 border-b border-slate-200">
+            <thead className="bg-[#F5EFE0] text-[#231C10] border-b border-[#DEC99C]">
               <tr>
                 <th scope="col" className="py-3 px-3.5 font-semibold">Item</th>
                 <th scope="col" className="py-3 px-3 font-semibold text-center">Size</th>
@@ -321,17 +321,17 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
                 <th scope="col" className="py-3 px-3.5 font-semibold text-right">Subtotal</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-[#DEC99C]">
               {order.items.map((i) => (
-                <tr key={i.id} className="text-slate-600">
-                  <td className="py-3 px-3.5 font-semibold text-slate-900">
+                <tr key={i.id} className="text-[#4A3E2D]">
+                  <td className="py-3 px-3.5 font-semibold text-[#231C10]">
                     {i.titleSnapshot}
                   </td>
                   <td className="py-3 px-3 text-center">{i.sizeSnapshot}</td>
                   <td className="py-3 px-3 text-center">{i.frameSnapshot}</td>
                   <td className="py-3 px-3 text-right">{formatPrice(i.priceSnapshot)}</td>
                   <td className="py-3 px-3 text-center">{i.quantity}</td>
-                  <td className="py-3 px-3.5 text-right font-semibold text-slate-900">
+                  <td className="py-3 px-3.5 text-right font-semibold text-[#231C10]">
                     {formatPrice(i.subtotal)}
                   </td>
                 </tr>
@@ -342,7 +342,7 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
 
         <div className="flex justify-end text-xs">
           <div className="w-full sm:w-64 space-y-2">
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-[#4A3E2D]">
               <span>Subtotal:</span>
               <span>{formatPrice(order.subtotal)}</span>
             </div>
@@ -352,25 +352,25 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
                 <span>- {formatPrice(order.discount)}</span>
               </div>
             )}
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-[#4A3E2D]">
               <span>Shipping:</span>
               <span>{order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}</span>
             </div>
             {gstEnabled && gstRatePercent > 0 && (
-              <div className="flex justify-between text-slate-500 text-[11px]">
+              <div className="flex justify-between text-[#7A694F] text-[11px]">
                 <span>GST Included ({gstRatePercent}%):</span>
                 <span>{formatPrice(order.tax)}</span>
               </div>
             )}
-            <div className="border-t border-slate-900 pt-2.5 flex justify-between font-bold text-sm text-slate-900">
+            <div className="border-t border-[#231C10] pt-2.5 flex justify-between font-bold text-sm text-[#231C10]">
               <span>Total:</span>
               <span className="text-base">{formatPrice(order.total)}</span>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-slate-200 pt-5 text-[11px] text-slate-500 space-y-1">
-          <p className="font-semibold text-slate-900">Authenticity Certification</p>
+        <div className="border-t border-[#DEC99C] pt-5 text-[11px] text-[#7A694F] space-y-1">
+          <p className="font-semibold text-[#231C10]">Authenticity Certification</p>
           <p>
             Certified handcrafted devotional artworks executed in Nathdwara, Rajasthan.
           </p>

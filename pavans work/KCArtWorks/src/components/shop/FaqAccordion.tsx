@@ -37,8 +37,8 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
           return (
             <div
               key={idx}
-              className={`bg-white border rounded-lg transition-colors ${
-                isOpen ? 'border-blue-500' : 'border-slate-200'
+              className={`bg-[#FFFDF8] border rounded-lg transition-colors ${
+                isOpen ? 'border-[#B8860B]' : 'border-[#DEC99C]'
               }`}
             >
               <h2 className="m-0">
@@ -48,11 +48,11 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => toggleItem(idx)}
-                  className="w-full min-h-[52px] px-5 py-4 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-semibold text-slate-900 hover:bg-slate-50 transition-colors focus-ring rounded-lg cursor-pointer"
+                  className="w-full min-h-[52px] px-5 py-4 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-semibold text-[#231C10] hover:bg-[#F5EFE0] transition-colors focus-ring rounded-lg cursor-pointer"
                 >
                   <span>{faq.question}</span>
                   <ChevronDown
-                    className={`w-5 h-5 shrink-0 text-blue-600 transition-transform duration-200 ${
+                    className={`w-5 h-5 shrink-0 text-[#8C6205] transition-transform duration-200 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                     aria-hidden="true"
@@ -65,7 +65,7 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
                 role="region"
                 aria-labelledby={buttonId}
                 hidden={!isOpen}
-                className="px-5 pb-5 pt-2 text-sm text-slate-600 leading-relaxed border-t border-slate-100"
+                className="px-5 pb-5 pt-2 text-sm text-[#4A3E2D] leading-relaxed border-t border-[#E8DAC0]"
               >
                 {faq.answer}
               </div>

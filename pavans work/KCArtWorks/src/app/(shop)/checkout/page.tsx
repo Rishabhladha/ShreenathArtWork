@@ -453,7 +453,7 @@ export default function CheckoutPage() {
             contact: formData.customerPhone,
           },
           theme: {
-            color: '#2563EB',
+            color: '#9E7205',
           },
           handler: async (response: {
             razorpay_payment_id: string;
@@ -523,13 +523,13 @@ export default function CheckoutPage() {
         aria-busy="true"
         aria-label="Loading checkout"
       >
-        <div className="h-9 w-64 bg-slate-200 rounded-md" />
+        <div className="h-9 w-64 bg-[#E8DAC0] rounded-md" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <div className="h-64 bg-white border border-slate-200 rounded-lg" />
-            <div className="h-80 bg-white border border-slate-200 rounded-lg" />
+            <div className="h-64 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg" />
+            <div className="h-80 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg" />
           </div>
-          <div className="h-96 bg-white border border-slate-200 rounded-lg" />
+          <div className="h-96 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg" />
         </div>
       </div>
     );
@@ -538,8 +538,8 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-4">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Your cart is empty</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">Your cart is empty</h1>
+        <p className="text-sm text-[#4A3E2D]">
           Please add paintings to your cart before proceeding to checkout.
         </p>
         <div>
@@ -553,34 +553,34 @@ export default function CheckoutPage() {
 
   const errorEntries = Object.entries(errors);
   const inputBaseClass =
-    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 transition-colors';
+    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FFFDF8] border rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] transition-colors';
 
   const renderOrderSummaryContent = () => (
     <>
       <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
         {items.map((i) => (
-          <div key={i.id} className="flex justify-between text-xs text-slate-600 gap-3">
+          <div key={i.id} className="flex justify-between text-xs text-[#4A3E2D] gap-3">
             <div className="min-w-0">
-              <p className="font-medium text-slate-900 truncate">{i.title}</p>
-              <p className="text-[11px] text-slate-500">
+              <p className="font-medium text-[#231C10] truncate">{i.title}</p>
+              <p className="text-[11px] text-[#7A694F]">
                 {i.size} | {i.frame} (Qty: {i.quantity})
               </p>
             </div>
-            <span className="font-semibold text-slate-900 shrink-0">
+            <span className="font-semibold text-[#231C10] shrink-0">
               {formatPrice(i.price * i.quantity)}
             </span>
           </div>
         ))}
       </div>
 
-      <div className="border-t border-slate-200 pt-3">
+      <div className="border-t border-[#DEC99C] pt-3">
         <CouponControl compact />
       </div>
 
-      <div className="border-t border-slate-200 pt-3 space-y-2 text-xs">
-        <div className="flex justify-between text-slate-600">
+      <div className="border-t border-[#DEC99C] pt-3 space-y-2 text-xs">
+        <div className="flex justify-between text-[#4A3E2D]">
           <span>Subtotal</span>
-          <span className="text-slate-900 font-medium lining-nums tabular-nums">{formatPrice(subtotal)}</span>
+          <span className="text-[#231C10] font-medium lining-nums tabular-nums">{formatPrice(subtotal)}</span>
         </div>
 
         {coupon && (
@@ -590,21 +590,21 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <div className="flex justify-between text-slate-600">
+        <div className="flex justify-between text-[#4A3E2D]">
           <span>Insured Shipping</span>
-          <span className={shippingFee === 0 ? 'text-emerald-700 font-semibold' : 'text-slate-900 font-medium lining-nums tabular-nums'}>
+          <span className={shippingFee === 0 ? 'text-emerald-700 font-semibold' : 'text-[#231C10] font-medium lining-nums tabular-nums'}>
             {shippingFee === 0 ? 'FREE' : formatPrice(shippingFee)}
           </span>
         </div>
 
         {gstEnabled && (
-          <div className="flex justify-between text-slate-500 text-[11px] lining-nums tabular-nums">
+          <div className="flex justify-between text-[#7A694F] text-[11px] lining-nums tabular-nums">
             <span>GST ({gstRatePercent}% included)</span>
             <span>{formatPrice(totals.tax)}</span>
           </div>
         )}
 
-        <div className="border-t border-slate-200 pt-3 flex justify-between text-base font-bold text-slate-900">
+        <div className="border-t border-[#DEC99C] pt-3 flex justify-between text-base font-bold text-[#231C10]">
           <span>Total</span>
           <span className="lining-nums tabular-nums">{formatPrice(total)}</span>
         </div>
@@ -615,24 +615,24 @@ export default function CheckoutPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
       {/* Checkout Title */}
-      <div className="border-b border-slate-200 pb-4">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+      <div className="border-b border-[#DEC99C] pb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">
           Checkout
         </h1>
       </div>
 
       {/* Collapsible Mobile Order Summary */}
-      <div className="lg:hidden bg-white border border-slate-200 rounded-lg overflow-hidden">
+      <div className="lg:hidden bg-[#FFFDF8] border border-[#DEC99C] rounded-lg overflow-hidden">
         <button
           type="button"
           onClick={() => setMobileSummaryOpen((prev) => !prev)}
           aria-expanded={mobileSummaryOpen}
           aria-controls="mobile-order-summary-panel"
-          className="w-full min-h-[52px] px-4 py-3 bg-slate-50 flex items-center justify-between text-xs font-semibold text-slate-900 focus-ring"
+          className="w-full min-h-[52px] px-4 py-3 bg-[#F5EFE0] flex items-center justify-between text-xs font-semibold text-[#231C10] focus-ring"
         >
           <span className="flex items-center gap-2">
             <ChevronDown
-              className={`w-4 h-4 text-blue-600 transition-transform ${
+              className={`w-4 h-4 text-[#8C6205] transition-transform ${
                 mobileSummaryOpen ? 'rotate-180' : ''
               }`}
               aria-hidden="true"
@@ -649,7 +649,7 @@ export default function CheckoutPage() {
         <div
           id="mobile-order-summary-panel"
           hidden={!mobileSummaryOpen}
-          className="p-4 space-y-4 border-t border-slate-200"
+          className="p-4 space-y-4 border-t border-[#DEC99C]"
         >
           {renderOrderSummaryContent()}
         </div>
@@ -657,14 +657,14 @@ export default function CheckoutPage() {
 
       {/* Account Requirement Banner */}
       {!session?.user && (
-        <div className="p-4 sm:p-5 bg-blue-50 border border-blue-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+        <div className="p-4 sm:p-5 bg-[#F8EED3] border border-[#DEC99C] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldCheck className="w-5 h-5 text-[#8C6205] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-semibold text-sm text-slate-900">
+              <p className="font-semibold text-sm text-[#231C10]">
                 Sign in required to place an order
               </p>
-              <p className="text-slate-600 mt-0.5 leading-relaxed">
+              <p className="text-[#4A3E2D] mt-0.5 leading-relaxed">
                 Sign in or create an account so you can track shipment updates and access your order history.
               </p>
             </div>
@@ -702,7 +702,7 @@ export default function CheckoutPage() {
             <ul className="list-disc list-inside space-y-1 pl-6">
               {errorEntries.map(([field, msg]) => (
                 <li key={field}>
-                  <a href={`#${field}`} className="underline hover:text-slate-900">
+                  <a href={`#${field}`} className="underline hover:text-[#231C10]">
                     {FIELD_LABELS[field] || field}: {msg}
                   </a>
                 </li>
@@ -717,16 +717,16 @@ export default function CheckoutPage() {
           {/* Shipping & Payment Fields */}
           <div className="lg:col-span-2 space-y-6">
             {/* 1. Contact Information */}
-            <section className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                <h2 className="text-base font-semibold text-slate-900">
+            <section className="p-5 sm:p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEC99C] pb-3">
+                <h2 className="text-base font-semibold text-[#231C10]">
                   1. Contact Details
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="customerName" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="customerName" className="block text-xs font-medium text-[#4A3E2D]">
                     Full Name <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -741,7 +741,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.customerName)}
                     aria-describedby={errors.customerName ? 'customerName-error' : undefined}
                     className={`${inputBaseClass} ${
-                      errors.customerName ? 'border-red-600' : 'border-slate-200'
+                      errors.customerName ? 'border-red-600' : 'border-[#DEC99C]'
                     }`}
                     placeholder="Recipient full name"
                   />
@@ -753,7 +753,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="customerPhone" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="customerPhone" className="block text-xs font-medium text-[#4A3E2D]">
                     Mobile Phone (10 digits) <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -770,7 +770,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.customerPhone)}
                     aria-describedby={errors.customerPhone ? 'customerPhone-error' : undefined}
                     className={`${inputBaseClass} ${
-                      errors.customerPhone ? 'border-red-600' : 'border-slate-200'
+                      errors.customerPhone ? 'border-red-600' : 'border-[#DEC99C]'
                     }`}
                     placeholder="e.g. 9829012345"
                   />
@@ -782,7 +782,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label htmlFor="customerEmail" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="customerEmail" className="block text-xs font-medium text-[#4A3E2D]">
                     Email Address <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -798,7 +798,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.customerEmail)}
                     aria-describedby={errors.customerEmail ? 'customerEmail-error' : undefined}
                     className={`${inputBaseClass} ${
-                      errors.customerEmail ? 'border-red-600' : 'border-slate-200'
+                      errors.customerEmail ? 'border-red-600' : 'border-[#DEC99C]'
                     }`}
                     placeholder="Order confirmation and tracking updates will be sent here"
                   />
@@ -812,14 +812,14 @@ export default function CheckoutPage() {
             </section>
 
             {/* 2. Shipping Address */}
-            <section className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-4">
-              <h2 className="text-base font-semibold text-slate-900 border-b border-slate-200 pb-3">
+            <section className="p-5 sm:p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-4">
+              <h2 className="text-base font-semibold text-[#231C10] border-b border-[#DEC99C] pb-3">
                 2. Delivery Address
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label htmlFor="addressLine1" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="addressLine1" className="block text-xs font-medium text-[#4A3E2D]">
                     House / Flat / Building Address <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -834,7 +834,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.addressLine1)}
                     aria-describedby={errors.addressLine1 ? 'addressLine1-error' : undefined}
                     className={`${inputBaseClass} ${
-                      errors.addressLine1 ? 'border-red-600' : 'border-slate-200'
+                      errors.addressLine1 ? 'border-red-600' : 'border-[#DEC99C]'
                     }`}
                     placeholder="Flat / House number, Building name, Street"
                   />
@@ -846,7 +846,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="addressLine2" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="addressLine2" className="block text-xs font-medium text-[#4A3E2D]">
                     Area / Locality (Optional)
                   </label>
                   <input
@@ -857,13 +857,13 @@ export default function CheckoutPage() {
                     enterKeyHint="next"
                     value={formData.addressLine2}
                     onChange={(e) => updateField('addressLine2', e.target.value)}
-                    className={`${inputBaseClass} border-slate-200`}
+                    className={`${inputBaseClass} border-[#DEC99C]`}
                     placeholder="Locality or Sector"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="landmark" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="landmark" className="block text-xs font-medium text-[#4A3E2D]">
                     Landmark (Optional)
                   </label>
                   <input
@@ -873,13 +873,13 @@ export default function CheckoutPage() {
                     enterKeyHint="next"
                     value={formData.landmark}
                     onChange={(e) => updateField('landmark', e.target.value)}
-                    className={`${inputBaseClass} border-slate-200`}
+                    className={`${inputBaseClass} border-[#DEC99C]`}
                     placeholder="e.g. Near City Temple"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="city" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="city" className="block text-xs font-medium text-[#4A3E2D]">
                     City <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -894,7 +894,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.city)}
                     aria-describedby={errors.city ? 'city-error' : undefined}
                     className={`${inputBaseClass} ${
-                      errors.city ? 'border-red-600' : 'border-slate-200'
+                      errors.city ? 'border-red-600' : 'border-[#DEC99C]'
                     }`}
                   />
                   {errors.city && (
@@ -905,7 +905,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="state" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="state" className="block text-xs font-medium text-[#4A3E2D]">
                     State <span aria-hidden="true">*</span>
                   </label>
                   <select
@@ -917,7 +917,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.state)}
                     aria-describedby={errors.state ? 'state-error' : undefined}
                     className={`${inputBaseClass} ${
-                      errors.state ? 'border-red-600' : 'border-slate-200'
+                      errors.state ? 'border-red-600' : 'border-[#DEC99C]'
                     }`}
                   >
                     {INDIAN_STATES.map((state) => (
@@ -934,7 +934,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="postalCode" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="postalCode" className="block text-xs font-medium text-[#4A3E2D]">
                     Postal PIN Code (6 digits) <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -951,7 +951,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.postalCode)}
                     aria-describedby={errors.postalCode ? 'postalCode-error' : undefined}
                     className={`${inputBaseClass} ${
-                      errors.postalCode ? 'border-red-600' : 'border-slate-200'
+                      errors.postalCode ? 'border-red-600' : 'border-[#DEC99C]'
                     }`}
                     placeholder="e.g. 313301"
                   />
@@ -963,7 +963,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label htmlFor="orderNotes" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="orderNotes" className="block text-xs font-medium text-[#4A3E2D]">
                     Delivery Notes (Optional)
                   </label>
                   <textarea
@@ -972,7 +972,7 @@ export default function CheckoutPage() {
                     rows={2}
                     value={formData.orderNotes}
                     onChange={(e) => updateField('orderNotes', e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
+                    className="w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#DEC99C] rounded-md focus:border-[#9E7205] focus-ring text-[#231C10]"
                     placeholder="Any specific delivery instructions for the courier..."
                   />
                 </div>
@@ -980,8 +980,8 @@ export default function CheckoutPage() {
             </section>
 
             {/* 3. Payment Method Selection */}
-            <fieldset className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-4">
-              <legend className="text-base font-semibold text-slate-900 px-1">
+            <fieldset className="p-5 sm:p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-4">
+              <legend className="text-base font-semibold text-[#231C10] px-1">
                 3. Payment Method
               </legend>
 
@@ -990,8 +990,8 @@ export default function CheckoutPage() {
                   htmlFor="payment-online"
                   className={`flex items-start gap-3.5 p-4 min-h-[60px] border rounded-lg cursor-pointer transition-colors ${
                     formData.paymentMethod === 'ONLINE'
-                      ? 'border-blue-600 bg-blue-50'
-                      : 'border-slate-200 bg-white hover:border-blue-400'
+                      ? 'border-[#9E7205] bg-[#F8EED3]'
+                      : 'border-[#DEC99C] bg-[#FFFDF8] hover:border-[#C59B27]'
                   }`}
                 >
                   <input
@@ -1001,14 +1001,14 @@ export default function CheckoutPage() {
                     value="ONLINE"
                     checked={formData.paymentMethod === 'ONLINE'}
                     onChange={() => updateField('paymentMethod', 'ONLINE')}
-                    className="mt-1 w-4 h-4 accent-blue-600 shrink-0"
+                    className="mt-1 w-4 h-4 accent-[#9E7205] shrink-0"
                   />
                   <div className="flex-1">
-                    <span className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-slate-900">
-                      <CreditCard className="w-4 h-4 text-blue-600" aria-hidden="true" />
+                    <span className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-[#231C10]">
+                      <CreditCard className="w-4 h-4 text-[#8C6205]" aria-hidden="true" />
                       <span>Online Payment (Razorpay)</span>
                     </span>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="text-xs text-[#4A3E2D] mt-1">
                       Pay via UPI (GPay, PhonePe, Paytm), Credit/Debit Card, or Netbanking.
                     </p>
                   </div>
@@ -1019,8 +1019,8 @@ export default function CheckoutPage() {
                     htmlFor="payment-cod"
                     className={`flex items-start gap-3.5 p-4 min-h-[60px] border rounded-lg cursor-pointer transition-colors ${
                       formData.paymentMethod === 'COD'
-                        ? 'border-blue-600 bg-blue-50'
-                        : 'border-slate-200 bg-white hover:border-blue-400'
+                        ? 'border-[#9E7205] bg-[#F8EED3]'
+                        : 'border-[#DEC99C] bg-[#FFFDF8] hover:border-[#C59B27]'
                     }`}
                   >
                     <input
@@ -1030,14 +1030,14 @@ export default function CheckoutPage() {
                       value="COD"
                       checked={formData.paymentMethod === 'COD'}
                       onChange={() => updateField('paymentMethod', 'COD')}
-                      className="mt-1 w-4 h-4 accent-blue-600 shrink-0"
+                      className="mt-1 w-4 h-4 accent-[#9E7205] shrink-0"
                     />
                     <div className="flex-1">
-                      <span className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-slate-900">
-                        <Banknote className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                      <span className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-[#231C10]">
+                        <Banknote className="w-4 h-4 text-[#7A694F]" aria-hidden="true" />
                         <span>Cash on Delivery (COD)</span>
                       </span>
-                      <p className="text-xs text-slate-600 mt-1">
+                      <p className="text-xs text-[#4A3E2D] mt-1">
                         Pay cash or UPI upon delivery at your doorstep.
                       </p>
                     </div>
@@ -1049,9 +1049,9 @@ export default function CheckoutPage() {
 
           {/* Right Column: Sticky Order Summary (Desktop) & Place Order */}
           <aside className="lg:sticky lg:top-20 space-y-6">
-            <div className="lg:p-6 lg:bg-white lg:border lg:border-slate-200 lg:rounded-lg space-y-4">
+            <div className="lg:p-6 lg:bg-[#FFFDF8] lg:border lg:border-[#DEC99C] lg:rounded-lg space-y-4">
               <div className="hidden lg:block space-y-4">
-                <h2 className="text-base font-semibold text-slate-900 border-b border-slate-200 pb-3 lining-nums">
+                <h2 className="text-base font-semibold text-[#231C10] border-b border-[#DEC99C] pb-3 lining-nums">
                   Order Summary ({totalItemCount} {totalItemCount === 1 ? 'item' : 'items'})
                 </h2>
 
@@ -1064,7 +1064,7 @@ export default function CheckoutPage() {
                 disabled={submitting}
                 className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                <Lock className="w-4 h-4 text-blue-100" aria-hidden="true" />
+                <Lock className="w-4 h-4 text-[#FAF7EE]" aria-hidden="true" />
                 <span>
                   {submitting
                     ? 'Processing...'

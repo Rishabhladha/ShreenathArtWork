@@ -116,11 +116,11 @@ function PaymentSimulatorContent() {
   if (!orderId || !providerOrderId) {
     return (
       <div className="max-w-md mx-auto p-8 text-center space-y-4">
-        <AlertTriangle className="w-10 h-10 text-blue-600 mx-auto" aria-hidden="true" />
-        <h1 className="text-xl font-semibold text-slate-900">
+        <AlertTriangle className="w-10 h-10 text-[#8C6205] mx-auto" aria-hidden="true" />
+        <h1 className="text-xl font-semibold text-[#231C10]">
           Invalid Payment Session
         </h1>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-[#4A3E2D]">
           No active payment attempt was found. Please return to your cart.
         </p>
         <button
@@ -136,37 +136,37 @@ function PaymentSimulatorContent() {
 
   return (
     <div className="max-w-xl mx-auto py-10 px-4 sm:px-6">
-      <div className="mb-5 p-4 bg-blue-50 border border-blue-200 rounded-lg text-xs text-slate-800 flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="mb-5 p-4 bg-[#F8EED3] border border-[#DEC99C] rounded-lg text-xs text-[#2E2518] flex items-start gap-3">
+        <ShieldAlert className="w-5 h-5 text-[#8C6205] shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
-          <p className="font-semibold text-sm text-blue-900">
+          <p className="font-semibold text-sm text-[#4A3200]">
             Payment Simulator (Test Mode)
           </p>
-          <p className="text-slate-600 leading-relaxed">
+          <p className="text-[#4A3E2D] leading-relaxed">
             No real money is charged. Use this screen to test payment confirmation, failure handling, and stock reservation.
           </p>
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="p-5 bg-blue-600 text-white flex items-center justify-between">
+      <div className="bg-[#FFFDF8] border border-[#DEC99C] rounded-lg overflow-hidden">
+        <div className="p-5 bg-[#9E7205] text-white flex items-center justify-between">
           <div>
-            <span className="text-[10px] uppercase tracking-widest text-blue-100 font-semibold">
+            <span className="text-[10px] uppercase tracking-widest text-[#FAF7EE] font-semibold">
               Test Checkout
             </span>
             <h1 className="text-lg font-semibold text-white">KC Art Works</h1>
           </div>
           <div className="text-right">
-            <span className="text-[11px] text-blue-100 block">Amount</span>
+            <span className="text-[11px] text-[#FAF7EE] block">Amount</span>
             <span className="text-xl font-bold text-white">{formatPrice(amount)}</span>
           </div>
         </div>
 
-        <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div className="px-5 py-2.5 bg-[#F5EFE0] border-b border-[#DEC99C] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A3E2D]">
           <span>
-            Order: <strong className="text-slate-900">{orderNumber}</strong>
+            Order: <strong className="text-[#231C10]">{orderNumber}</strong>
           </span>
-          <span className="text-[11px] text-slate-500 font-mono">{providerOrderId}</span>
+          <span className="text-[11px] text-[#7A694F] font-mono">{providerOrderId}</span>
         </div>
 
         <div className="p-5 space-y-5">
@@ -174,9 +174,9 @@ function PaymentSimulatorContent() {
             <div
               role="status"
               aria-live="polite"
-              className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-900 flex items-center gap-2"
+              className="p-3 bg-[#F8EED3] border border-[#DEC99C] rounded-md text-xs text-[#4A3200] flex items-center gap-2"
             >
-              <Clock className="w-4 h-4 text-blue-600 animate-spin shrink-0" aria-hidden="true" />
+              <Clock className="w-4 h-4 text-[#8C6205] animate-spin shrink-0" aria-hidden="true" />
               <span>{statusMessage}</span>
             </div>
           )}
@@ -192,7 +192,7 @@ function PaymentSimulatorContent() {
           )}
 
           <div className="space-y-3">
-            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#7A694F]">
               Test Actions:
             </span>
 
@@ -222,7 +222,7 @@ function PaymentSimulatorContent() {
               type="button"
               onClick={handleUserCancelled}
               disabled={processing}
-              className="w-full min-h-[44px] text-xs text-slate-500 hover:text-slate-900 py-2 flex items-center justify-center gap-1.5 transition-colors focus-ring rounded-md"
+              className="w-full min-h-[44px] text-xs text-[#7A694F] hover:text-[#231C10] py-2 flex items-center justify-center gap-1.5 transition-colors focus-ring rounded-md"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Cancel and return to cart</span>
@@ -238,7 +238,7 @@ export default function PaymentSimulatorPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-md mx-auto p-12 text-center text-xs text-slate-500">
+        <div className="max-w-md mx-auto p-12 text-center text-xs text-[#7A694F]">
           Loading payment simulator...
         </div>
       }
