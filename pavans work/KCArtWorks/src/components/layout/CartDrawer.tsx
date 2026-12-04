@@ -37,9 +37,7 @@ export function CartDrawer({
     if (typeof initialStandardShippingCharge === 'number') {
       useSiteSettings.setState({
         standardShippingCharge: initialStandardShippingCharge,
-        loaded: true,
       });
-      return;
     }
     fetchSettings();
   }, [fetchSettings, initialStandardShippingCharge]);
