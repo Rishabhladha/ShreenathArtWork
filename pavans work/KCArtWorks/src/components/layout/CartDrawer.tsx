@@ -9,12 +9,12 @@ import { useMounted } from '@/hooks/use-mounted';
 import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
 import { CouponControl } from '@/components/shop/CouponControl';
-import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, ShieldCheck } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag } from 'lucide-react';
 
 export function CartDrawer({
-  initialFreeShippingThreshold,
+  initialStandardShippingCharge,
 }: {
-  initialFreeShippingThreshold?: number;
+  initialStandardShippingCharge?: number;
 } = {}) {
   const mounted = useMounted();
   const {
@@ -27,22 +27,22 @@ export function CartDrawer({
     getSubtotal,
   } = useCartStore();
 
-  const { freeShippingThreshold, fetchSettings } = useSiteSettings();
+  const { standardShippingCharge, fetchSettings } = useSiteSettings();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const pressedOutsideRef = useRef(false);
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
 
   useEffect(() => {
-    if (typeof initialFreeShippingThreshold === 'number') {
+    if (typeof initialStandardShippingCharge === 'number') {
       useSiteSettings.setState({
-        freeShippingThreshold: initialFreeShippingThreshold,
+        standardShippingCharge: initialStandardShippingCharge,
         loaded: true,
       });
       return;
     }
     fetchSettings();
-  }, [fetchSettings, initialFreeShippingThreshold]);
+  }, [fetchSettings, initialStandardShippingCharge]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -61,10 +61,8 @@ export function CartDrawer({
   const subtotal = mounted ? getSubtotal() : 0;
   const discountAmount = activeCoupon ? activeCoupon.discountAmount : 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const threshold = freeShippingThreshold ?? 500000;
-  const remainingForFreeShipping = threshold > 0 ? Math.max(0, threshold - discountedSubtotal) : 0;
-  const freeShippingProgress =
-    threshold > 0 ? Math.min(100, Math.round((discountedSubtotal / threshold) * 100)) : 100;
+  const shippingCharge = displayItems.length > 0 ? (standardShippingCharge ?? 19900) : 0;
+  const estimatedTotal = discountedSubtotal + shippingCharge;
 
   const handleDialogPointerDown = (e: React.PointerEvent<HTMLDialogElement>) => {
     const sheet = sheetRef.current;
@@ -125,48 +123,6 @@ export function CartDrawer({
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-
-        {/* Free Shipping Progress Bar */}
-        {displayItems.length > 0 && (
-          <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 space-y-2">
-            <div className="flex items-center justify-between text-xs gap-2">
-              {threshold <= 0 || remainingForFreeShipping <= 0 ? (
-                <p className="text-emerald-700 font-medium flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Free insured shipping unlocked</span>
-                </p>
-              ) : (
-                <p className="text-slate-600">
-                  Add{' '}
-                  <span className="font-semibold text-slate-900">
-                    {formatPrice(remainingForFreeShipping)}
-                  </span>{' '}
-                  more for free shipping
-                </p>
-              )}
-              {threshold > 0 && (
-                <span className="text-[11px] font-semibold text-slate-600 shrink-0">
-                  {freeShippingProgress}%
-                </span>
-              )}
-            </div>
-            {threshold > 0 && (
-              <div
-                role="progressbar"
-                aria-label="Free insured shipping threshold progress"
-                aria-valuenow={freeShippingProgress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden"
-              >
-                <div
-                  className="bg-blue-600 h-full transition-all duration-300 rounded-full"
-                  style={{ width: `${freeShippingProgress}%` }}
-                />
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Items List */}
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3">
@@ -285,14 +241,18 @@ export function CartDrawer({
                   <span className="lining-nums tabular-nums">-{formatPrice(discountAmount)}</span>
                 </div>
               )}
-              {activeCoupon && (
-                <div className="flex items-center justify-between text-sm pt-1 border-t border-slate-100">
-                  <span className="font-medium text-slate-900">Estimated Total</span>
-                  <span className="font-bold text-base text-slate-900 lining-nums tabular-nums">
-                    {formatPrice(discountedSubtotal)}
-                  </span>
-                </div>
-              )}
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span>Shipping</span>
+                <span className="font-medium text-slate-900 lining-nums tabular-nums">
+                  {formatPrice(shippingCharge)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-sm pt-1 border-t border-slate-100">
+                <span className="font-medium text-slate-900">Estimated Total</span>
+                <span className="font-bold text-base text-slate-900 lining-nums tabular-nums">
+                  {formatPrice(estimatedTotal)}
+                </span>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3 pt-1">
               <Link

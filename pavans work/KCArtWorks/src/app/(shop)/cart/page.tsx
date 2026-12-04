@@ -15,8 +15,6 @@ import {
   Minus,
   ArrowRight,
   ShoppingBag,
-  ShieldCheck,
-  Truck,
 } from 'lucide-react';
 
 export default function CartPage() {
@@ -31,7 +29,6 @@ export default function CartPage() {
   } = useCartStore();
 
   const {
-    freeShippingThreshold,
     standardShippingCharge,
     gstEnabled,
     gstRatePercent,
@@ -52,7 +49,6 @@ export default function CartPage() {
   const totals = calculateOrderTotals({
     subtotal,
     discount: discountAmount,
-    freeShippingThreshold,
     standardShippingCharge,
     gstEnabled,
     gstRatePercent,
@@ -61,13 +57,6 @@ export default function CartPage() {
   const shippingFee = items.length === 0 ? 0 : totals.shippingFee;
   const estimatedTax = items.length === 0 ? 0 : totals.tax;
   const total = items.length === 0 ? 0 : totals.total;
-
-  const threshold = freeShippingThreshold ?? 500000;
-  const remainingForFreeShipping = threshold > 0 ? Math.max(0, threshold - totals.discountedSubtotal) : 0;
-  const freeShippingProgress =
-    threshold > 0
-      ? Math.min(100, Math.round((totals.discountedSubtotal / threshold) * 100))
-      : 100;
 
   if (!mounted) {
     return (
@@ -80,7 +69,6 @@ export default function CartPage() {
           <div className="h-8 w-52 bg-slate-200 rounded-md" />
           <div className="h-6 w-20 bg-slate-100 rounded-md" />
         </div>
-        <div className="h-14 bg-slate-100 border border-slate-200 rounded-lg" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
             <div className="h-32 bg-white border border-slate-200 rounded-lg" />
@@ -157,49 +145,6 @@ export default function CartPage() {
           >
             Clear Cart
           </button>
-        )}
-      </div>
-
-      {/* Free Shipping Progress Indicator */}
-      <div className="bg-slate-50 px-5 py-4 border border-slate-200 rounded-lg space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-          {threshold <= 0 || remainingForFreeShipping <= 0 ? (
-            <p className="text-emerald-700 font-semibold flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Free insured shipping unlocked!</span>
-            </p>
-          ) : (
-            <p className="text-slate-700 flex items-center gap-2">
-              <Truck className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
-              <span>
-                Add{' '}
-                <span className="font-semibold text-slate-900">
-                  {formatPrice(remainingForFreeShipping)}
-                </span>{' '}
-                more for free insured shipping across India
-              </span>
-            </p>
-          )}
-          {threshold > 0 && (
-            <span className="text-xs font-semibold text-slate-600">{freeShippingProgress}%</span>
-          )}
-        </div>
-        {threshold > 0 && (
-          <div
-            className="w-full bg-slate-200 h-2 rounded-full overflow-hidden"
-            role="progressbar"
-            aria-valuenow={freeShippingProgress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Free insured shipping progress"
-          >
-            <div
-              className={`h-full transition-all duration-500 rounded-full ${
-                remainingForFreeShipping === 0 ? 'bg-emerald-600' : 'bg-blue-600'
-              }`}
-              style={{ width: `${freeShippingProgress}%` }}
-            />
-          </div>
         )}
       </div>
 
@@ -321,15 +266,9 @@ export default function CartPage() {
               )}
 
               <div className="flex justify-between">
-                <span>Insured Shipping</span>
-                <span>
-                  {shippingFee === 0 ? (
-                    <span className="text-emerald-700 font-semibold">FREE</span>
-                  ) : (
-                    <span className="font-medium text-slate-900 lining-nums tabular-nums">
-                      {formatPrice(shippingFee)}
-                    </span>
-                  )}
+                <span>Shipping</span>
+                <span className="font-medium text-slate-900 lining-nums tabular-nums">
+                  {formatPrice(shippingFee)}
                 </span>
               </div>
 

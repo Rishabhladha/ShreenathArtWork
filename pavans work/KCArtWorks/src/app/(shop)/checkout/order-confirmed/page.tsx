@@ -157,8 +157,8 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
           )}
           <div className="flex justify-between text-slate-600">
             <span>Shipping</span>
-            <span className={order.shippingFee === 0 ? 'text-emerald-700 font-semibold' : ''}>
-              {order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}
+            <span className="font-medium text-slate-900">
+              {formatPrice(order.shippingFee)}
             </span>
           </div>
           <div className="border-t border-slate-200 pt-3 flex justify-between text-base font-bold text-slate-900">

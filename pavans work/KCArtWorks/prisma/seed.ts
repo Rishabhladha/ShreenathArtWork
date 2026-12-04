@@ -71,8 +71,8 @@ async function main() {
       openingHours: "Monday to Sunday: 9:00 AM to 8:30 PM",
       instagramUrl: "https://instagram.com/kcartworks",
       facebookUrl: "",
-      freeShippingThreshold: 500000, // Rs 5,000 in paise
-      standardShippingCharge: 25000, // Rs 250 in paise
+      freeShippingThreshold: 0,
+      standardShippingCharge: 19900, // Rs 199 in paise
       gstEnabled: true,
       gstRatePercent: 12,
       codEnabled: true,
@@ -92,8 +92,8 @@ async function main() {
       openingHours: "Monday to Sunday: 9:00 AM to 8:30 PM",
       instagramUrl: "https://instagram.com/kcartworks",
       facebookUrl: "",
-      freeShippingThreshold: 500000,
-      standardShippingCharge: 25000,
+      freeShippingThreshold: 0,
+      standardShippingCharge: 19900,
       gstEnabled: true,
       gstRatePercent: 12,
       codEnabled: true,

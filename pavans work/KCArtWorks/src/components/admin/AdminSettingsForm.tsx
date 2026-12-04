@@ -32,15 +32,10 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
   const [phone, setPhone] = useState(initialSettings?.phone || '9079901405');
   const [email, setEmail] = useState(initialSettings?.email || 'kcartworks@gmail.com');
   const [openingHours, setOpeningHours] = useState(initialSettings?.openingHours || 'Monday to Sunday: 9:00 AM to 8:30 PM');
-  const [freeShippingThresholdRupees, setFreeShippingThresholdRupees] = useState(
-    initialSettings?.freeShippingThreshold != null
-      ? String(Math.round(initialSettings.freeShippingThreshold / 100))
-      : '5000'
-  );
   const [standardShippingRupees, setStandardShippingRupees] = useState(
     initialSettings?.standardShippingCharge != null
       ? String(Math.round(initialSettings.standardShippingCharge / 100))
-      : '250'
+      : '199'
   );
   const [gstEnabled, setGstEnabled] = useState(initialSettings?.gstEnabled ?? true);
   const [gstRatePercent, setGstRatePercent] = useState(String(initialSettings?.gstRatePercent ?? 12));
@@ -75,14 +70,11 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
           phone,
           email,
           openingHours,
-          freeShippingThreshold:
-            (Number.isFinite(parseInt(freeShippingThresholdRupees, 10))
-              ? Math.max(0, parseInt(freeShippingThresholdRupees, 10))
-              : 5000) * 100,
+          freeShippingThreshold: 0,
           standardShippingCharge:
             (Number.isFinite(parseInt(standardShippingRupees, 10))
               ? Math.max(0, parseInt(standardShippingRupees, 10))
-              : 250) * 100,
+              : 199) * 100,
           gstEnabled,
           gstRatePercent: Number.isFinite(parseInt(gstRatePercent, 10))
             ? Math.max(0, Math.min(28, parseInt(gstRatePercent, 10)))
@@ -215,37 +207,21 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
       {/* Shipping & Delivery Configuration */}
       <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
         <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
-          Insured Shipping Rates & Rules
+          Shipping Rate
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label htmlFor="settings-standard-shipping" className="block font-medium text-slate-700 dark:text-neutral-300">
-              Standard Shipping Fee (INR)
-            </label>
-            <input
-              id="settings-standard-shipping"
-              type="number"
-              required
-              value={standardShippingRupees}
-              onChange={(e) => setStandardShippingRupees(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="settings-free-shipping" className="block font-medium text-slate-700 dark:text-neutral-300">
-              Free Shipping Threshold (INR)
-            </label>
-            <input
-              id="settings-free-shipping"
-              type="number"
-              required
-              value={freeShippingThresholdRupees}
-              onChange={(e) => setFreeShippingThresholdRupees(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
-            />
-          </div>
+        <div className="max-w-xs space-y-1">
+          <label htmlFor="settings-standard-shipping" className="block font-medium text-slate-700 dark:text-neutral-300">
+            Flat Shipping Fee per Order (INR)
+          </label>
+          <input
+            id="settings-standard-shipping"
+            type="number"
+            required
+            value={standardShippingRupees}
+            onChange={(e) => setStandardShippingRupees(e.target.value)}
+            className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
+          />
         </div>
       </div>
 

@@ -308,8 +308,8 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                 </div>
               )}
               <div className="flex justify-between text-slate-600 dark:text-neutral-300">
-                <span>Insured Wooden Crate Shipping</span>
-                <span>{order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}</span>
+                <span>Shipping</span>
+                <span>{formatPrice(order.shippingFee)}</span>
               </div>
               <div className="border-t border-slate-200 dark:border-neutral-800 pt-2 flex justify-between font-bold text-sm text-slate-900 dark:text-neutral-100">
                 <span>Total Amount</span>

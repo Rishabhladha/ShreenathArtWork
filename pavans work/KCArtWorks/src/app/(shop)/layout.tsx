@@ -47,7 +47,7 @@ export default async function ShopLayout({
         }
       />
       <MobileBottomBar />
-      <CartDrawer initialFreeShippingThreshold={settings?.freeShippingThreshold ?? undefined} />
+      <CartDrawer initialStandardShippingCharge={settings?.standardShippingCharge ?? undefined} />
     </div>
   );
 }

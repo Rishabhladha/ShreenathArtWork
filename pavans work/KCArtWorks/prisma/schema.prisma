@@ -423,8 +423,8 @@ model SiteSettings {
   openingHours           String   @default("Monday to Sunday: 9:00 AM to 8:30 PM")
   instagramUrl           String?
   facebookUrl            String?
-  freeShippingThreshold  Int      @default(500000)
-  standardShippingCharge Int      @default(25000)
+  freeShippingThreshold  Int      @default(0)
+  standardShippingCharge Int      @default(19900)
   gstEnabled             Boolean  @default(true)
   gstRatePercent         Int      @default(12)
   codEnabled             Boolean  @default(true)

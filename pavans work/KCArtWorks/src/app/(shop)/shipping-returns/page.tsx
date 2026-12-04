@@ -27,11 +27,8 @@ export default async function ShippingReturnsPage() {
   const businessName = settings?.businessName?.trim() || 'KC Art Works';
   const phone = settings?.phone?.trim() || '9079901405';
   const email = settings?.email?.trim() || 'kcartworks@gmail.com';
-  const freeShippingThreshold = settings?.freeShippingThreshold ?? 500000;
-  const standardShippingCharge = settings?.standardShippingCharge ?? 25000;
+  const standardShippingCharge = settings?.standardShippingCharge ?? 19900;
   const codEnabled = settings?.codEnabled ?? true;
-  const hasFreeThreshold = freeShippingThreshold > 0;
-  const hasStandardCharge = standardShippingCharge > 0;
   const policyParagraphs = getPolicyParagraphs(settings?.policyShipping);
 
   return (
@@ -82,16 +79,9 @@ export default async function ShippingReturnsPage() {
           <h2 className="text-lg font-semibold text-slate-900">
             3. Shipping Charges
           </h2>
-          {!hasStandardCharge || !hasFreeThreshold ? (
-            <p>
-              All orders qualify for{' '}
-              <strong className="text-emerald-700">Free Insured Shipping</strong> anywhere in India.
-            </p>
-          ) : (
-            <p className="lining-nums tabular-nums">
-              Standard insured shipping is {formatPrice(standardShippingCharge)} per order. Orders of {formatPrice(freeShippingThreshold)} and above qualify for <strong className="text-emerald-700">Free Insured Shipping</strong> across India.
-            </p>
-          )}
+          <p className="lining-nums tabular-nums">
+            Flat shipping is <strong className="text-slate-900">{formatPrice(standardShippingCharge)}</strong> per order across India.
+          </p>
           <p>
             {codEnabled
               ? 'Cash on Delivery (COD) is available on eligible orders alongside online UPI, card, and netbanking payments.'

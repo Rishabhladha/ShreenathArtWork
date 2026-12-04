@@ -613,8 +613,8 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
       expect(privacyHtml).toContain('Gallery Privacy Notice');
 
       const shippingHtml = renderToStaticMarkup(await ShippingReturnsPage());
-      expect(shippingHtml).toContain('₹7,500');
       expect(shippingHtml).toContain('₹350');
+      expect(shippingHtml).not.toContain('Free Insured Shipping');
       expect(shippingHtml).toContain('Cash on Delivery (COD) is currently unavailable');
       expect(shippingHtml).toContain('Gallery Shipping Notice');
     });
@@ -647,27 +647,29 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
       expect(renderToStaticMarkup(await ContactPage())).toContain('KC Art Works');
       expect(renderToStaticMarkup(await TermsPage())).toContain('kcartworks@gmail.com');
       expect(renderToStaticMarkup(await PrivacyPolicyPage())).toContain('KC Art Works');
-      expect(renderToStaticMarkup(await ShippingReturnsPage())).toContain('₹5,000');
+      expect(renderToStaticMarkup(await ShippingReturnsPage())).toContain('₹199');
 
       mockPrisma.siteSettings.findFirst.mockRejectedValue(new Error('DB error'));
       expect(renderToStaticMarkup(await ContactPage())).toContain('KC Art Works');
       expect(renderToStaticMarkup(await TermsPage())).toContain('9079901405');
       expect(renderToStaticMarkup(await PrivacyPolicyPage())).toContain('KC Art Works');
-      expect(renderToStaticMarkup(await ShippingReturnsPage())).toContain('₹250');
+      expect(renderToStaticMarkup(await ShippingReturnsPage())).toContain('₹199');
     });
 
-    it('handles zero or negative shipping thresholds cleanly on shipping-returns page', async () => {
+    it('never displays free shipping threshold wording on shipping-returns page', async () => {
       mockPrisma.siteSettings.findFirst.mockResolvedValueOnce({
         businessName: 'KC Art Works',
         phone: '9079901405',
         email: 'kcartworks@gmail.com',
         freeShippingThreshold: 0,
-        standardShippingCharge: 0,
+        standardShippingCharge: 19900,
         policyShipping: null,
       });
 
       const html = renderToStaticMarkup(await ShippingReturnsPage());
-      expect(html).toContain('Free Insured Shipping');
+      expect(html).toContain('Flat shipping is');
+      expect(html).toContain('₹199');
+      expect(html).not.toContain('Free Insured Shipping');
       expect(html).not.toContain('Free Over ₹0');
     });
   });

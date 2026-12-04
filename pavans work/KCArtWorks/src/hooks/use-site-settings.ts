@@ -14,8 +14,8 @@ export interface PublicSettings {
 }
 
 const DEFAULT_SETTINGS: PublicSettings = {
-  freeShippingThreshold: 500000,
-  standardShippingCharge: 25000,
+  freeShippingThreshold: 0,
+  standardShippingCharge: 19900,
   gstEnabled: true,
   gstRatePercent: 12,
   codEnabled: true,

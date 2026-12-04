@@ -7,19 +7,20 @@ export function formatPrice(paise: number): string {
   }).format(rupees);
 }
 
+export const FLAT_SHIPPING_CHARGE = 19900; // ₹199 in paise
+
 export function calculateOrderTotals(params: {
   subtotal: number; // in paise
   discount: number; // in paise
-  freeShippingThreshold: number; // in paise
+  freeShippingThreshold?: number; // deprecated: flat shipping applies to all orders
   standardShippingCharge: number; // in paise
   gstEnabled: boolean;
   gstRatePercent: number; // e.g. 12
 }) {
   const discountedSubtotal = Math.max(0, params.subtotal - params.discount);
-  
-  // Free shipping if discounted subtotal is >= threshold
-  const shippingFee =
-    discountedSubtotal >= params.freeShippingThreshold ? 0 : params.standardShippingCharge;
+
+  // Flat shipping fee applies to all non-empty orders
+  const shippingFee = params.subtotal > 0 ? params.standardShippingCharge : 0;
 
   // Prices in KC Art Works are inclusive of GST when enabled.
   const tax =

@@ -354,7 +354,7 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
             )}
             <div className="flex justify-between text-slate-600">
               <span>Shipping:</span>
-              <span>{order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}</span>
+              <span>{formatPrice(order.shippingFee)}</span>
             </div>
             {gstEnabled && gstRatePercent > 0 && (
               <div className="flex justify-between text-slate-500 text-[11px]">

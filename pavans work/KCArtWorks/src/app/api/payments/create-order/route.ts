@@ -95,8 +95,8 @@ export async function POST(req: Request) {
     // Load site settings
     const settings = await prisma.siteSettings.findFirst();
 
-    const freeShippingThreshold = settings?.freeShippingThreshold ?? 500000;
-    const standardShippingCharge = settings?.standardShippingCharge ?? 25000;
+    const freeShippingThreshold = 0;
+    const standardShippingCharge = settings?.standardShippingCharge ?? 19900;
     const gstEnabled = settings?.gstEnabled ?? true;
     const gstRatePercent = settings?.gstRatePercent ?? 12;
     const codEnabled = settings?.codEnabled ?? true;

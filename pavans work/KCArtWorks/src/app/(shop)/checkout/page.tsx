@@ -591,9 +591,9 @@ export default function CheckoutPage() {
         )}
 
         <div className="flex justify-between text-slate-600">
-          <span>Insured Shipping</span>
-          <span className={shippingFee === 0 ? 'text-emerald-700 font-semibold' : 'text-slate-900 font-medium lining-nums tabular-nums'}>
-            {shippingFee === 0 ? 'FREE' : formatPrice(shippingFee)}
+          <span>Shipping</span>
+          <span className="text-slate-900 font-medium lining-nums tabular-nums">
+            {formatPrice(shippingFee)}
           </span>
         </div>
 

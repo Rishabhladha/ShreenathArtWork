@@ -6,8 +6,8 @@ export async function GET() {
     const settings = await getSiteSettings();
     return NextResponse.json(
       {
-        freeShippingThreshold: settings?.freeShippingThreshold ?? 500000,
-        standardShippingCharge: settings?.standardShippingCharge ?? 25000,
+        freeShippingThreshold: 0,
+        standardShippingCharge: settings?.standardShippingCharge ?? 19900,
         gstEnabled: settings?.gstEnabled ?? true,
         gstRatePercent: settings?.gstRatePercent ?? 12,
         codEnabled: settings?.codEnabled ?? true,
@@ -24,8 +24,8 @@ export async function GET() {
   } catch (error) {
     console.error('Failed to load settings:', error);
     return NextResponse.json({
-      freeShippingThreshold: 500000,
-      standardShippingCharge: 25000,
+      freeShippingThreshold: 0,
+      standardShippingCharge: 19900,
       gstEnabled: true,
       gstRatePercent: 12,
       codEnabled: true,
