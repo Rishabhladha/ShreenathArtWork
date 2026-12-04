@@ -64,8 +64,8 @@ async function main() {
   await prisma.siteSettings.upsert({
     where: { key: "default" },
     update: {
-      businessName: "KC Art Works",
-      address: "Opposite Temple Gate, Nathdwara, Rajasthan 313301",
+      businessName: "KC Art",
+      address: "Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301",
       phone: "9079901405",
       email: "kcartworks@gmail.com",
       openingHours: "Monday to Sunday: 9:00 AM to 8:30 PM",
@@ -85,8 +85,8 @@ async function main() {
     },
     create: {
       key: "default",
-      businessName: "KC Art Works",
-      address: "Opposite Temple Gate, Nathdwara, Rajasthan 313301",
+      businessName: "KC Art",
+      address: "Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301",
       phone: "9079901405",
       email: "kcartworks@gmail.com",
       openingHours: "Monday to Sunday: 9:00 AM to 8:30 PM",
@@ -436,7 +436,7 @@ async function main() {
           featured: p.featured,
           status: p.status,
           defaultPrice: getDefaultProductPrice(p.variants),
-          seoTitle: `${p.title} | KC Art Works`,
+          seoTitle: `${p.title} | KC Art`,
           seoDescription: `Handmade devotional painting from Nathdwara: ${p.title}.`,
           images: {
             create: [

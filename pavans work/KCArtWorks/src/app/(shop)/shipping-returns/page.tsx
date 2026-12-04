@@ -24,7 +24,7 @@ function getPolicyParagraphs(text?: string | null): string[] {
 export default async function ShippingReturnsPage() {
   const settings = await getSiteSettings();
 
-  const businessName = settings?.businessName?.trim() || 'KC Art Works';
+  const businessName = settings?.businessName?.trim() || 'KC Art';
   const phone = settings?.phone?.trim() || '9079901405';
   const email = settings?.email?.trim() || 'kcartworks@gmail.com';
   const standardShippingCharge = settings?.standardShippingCharge ?? 19900;

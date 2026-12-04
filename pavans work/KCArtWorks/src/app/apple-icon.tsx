@@ -39,7 +39,7 @@ export default function AppleIcon() {
             marginTop: '4px',
           }}
         >
-          ART WORKS
+          ART
         </span>
       </div>
     ),

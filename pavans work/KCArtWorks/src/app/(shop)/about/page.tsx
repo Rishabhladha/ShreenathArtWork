@@ -43,9 +43,9 @@ const STUDIO_CRAFT = [
 export default async function AboutPage() {
   const settings = await getSiteSettings();
 
-  const businessName = settings?.businessName?.trim() || 'KC Art Works';
+  const businessName = settings?.businessName?.trim() || 'KC Art';
   const address =
-    settings?.address?.trim() || 'Opposite Temple Gate, Nathdwara, Rajasthan 313301';
+    settings?.address?.trim() || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301';
   const phone = settings?.phone?.trim() || '9079901405';
 
   return (

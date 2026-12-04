@@ -51,9 +51,9 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
 
   const gstEnabled = settings?.gstEnabled ?? true;
   const gstRatePercent = settings?.gstRatePercent ?? 12;
-  const businessName = settings?.businessName || 'KC Art Works';
+  const businessName = settings?.businessName || 'KC Art';
   const businessAddress =
-    settings?.address || 'Opposite Temple Gate, Nathdwara, Rajasthan 313301';
+    settings?.address || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301';
   const businessPhone = settings?.phone || '9079901405';
   const businessEmail = settings?.email || 'kcartworks@gmail.com';
 

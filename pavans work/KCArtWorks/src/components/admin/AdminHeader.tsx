@@ -78,7 +78,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               KC
             </span>
             <span className="text-base font-semibold text-slate-900 dark:text-neutral-100">
-              KC Art Works
+              KC Art
             </span>
           </Link>
         </div>

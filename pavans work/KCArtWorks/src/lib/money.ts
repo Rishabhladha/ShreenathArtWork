@@ -22,7 +22,7 @@ export function calculateOrderTotals(params: {
   // Flat shipping fee applies to all non-empty orders
   const shippingFee = params.subtotal > 0 ? params.standardShippingCharge : 0;
 
-  // Prices in KC Art Works are inclusive of GST when enabled.
+  // Prices in KC Art are inclusive of GST when enabled.
   const tax =
     params.gstEnabled && params.gstRatePercent > 0
       ? Math.round(

@@ -1,5 +1,5 @@
 /**
- * KC Art Works - Centralized Path & Navigation System
+ * KC Art - Centralized Path & Navigation System
  *
  * Provides a single, type-safe source of truth for all application URLs,
  * query parameters, navigation breadcrumbs, and API endpoints.

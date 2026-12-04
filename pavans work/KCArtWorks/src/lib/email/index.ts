@@ -62,7 +62,7 @@ async function sendSmtpMail(params: {
     return;
   }
 
-  const from = process.env.SMTP_FROM?.trim() || `"KC Art Works" <${user}>`;
+  const from = process.env.SMTP_FROM?.trim() || `"KC Art" <${user}>`;
   try {
     const mailer = getTransporter(user, pass);
     await mailer.sendMail({
@@ -105,7 +105,7 @@ export async function sendOrderConfirmationEmail(params: {
     postalCode: string;
   };
 }) {
-  const subject = `Order Confirmed: ${params.orderNumber} - KC Art Works`;
+  const subject = `Order Confirmed: ${params.orderNumber} - KC Art`;
 
   const itemsList = params.items
     .map(
@@ -119,7 +119,7 @@ export async function sendOrderConfirmationEmail(params: {
   const textBody = `
 Namaste ${params.customerName},
 
-Thank you for your order with KC Art Works.
+Thank you for your order with KC Art.
 We have safely received your order ${params.orderNumber}.
 
 Order Summary:
@@ -137,16 +137,16 @@ You will receive courier waybill tracking details once your order is dispatched.
 
 For any inquiries, reach us at:
 Phone / WhatsApp: +91 9079901405
-Address: Opposite Temple Gate, Nathdwara, Rajasthan 313301
+Address: Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301
 
 Warm regards,
-KC Art Works, Nathdwara
+KC Art, Nathdwara
 `.trim();
 
   const htmlBody = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4DEC9; border-radius: 4px; overflow: hidden; color: #231C10;">
       <div style="background: #231C10; padding: 24px; text-align: center; border-bottom: 2px solid #E4DEC9;">
-        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 22px; letter-spacing: 2px;">KC Art Works</h1>
+        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 22px; letter-spacing: 2px;">KC Art</h1>
         <p style="color: #FFFFFF; margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Traditional Nathdwara Pichwai & Sanctum Art</p>
       </div>
       <div style="padding: 28px 24px;">
@@ -176,7 +176,7 @@ KC Art Works, Nathdwara
         </p>
 
         <div style="border-top: 1px solid #E4DEC9; padding-top: 16px; font-size: 11px; color: #8A8175; text-align: center;">
-          <p style="margin: 0;">Opposite Temple Gate, Nathdwara, Rajasthan 313301</p>
+          <p style="margin: 0;">Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301</p>
           <p style="margin: 4px 0 0;">Customer Care & WhatsApp: +91 9079901405</p>
         </div>
       </div>
@@ -200,12 +200,12 @@ export async function sendPasswordResetOtpEmail(params: {
   otp: string;
   customerName?: string;
 }) {
-  const subject = `Your Password Reset OTP: ${params.otp} - KC Art Works`;
+  const subject = `Your Password Reset OTP: ${params.otp} - KC Art`;
 
   const textBody = `
 Namaste ${params.customerName || 'Collector'},
 
-You recently requested to reset the password for your KC Art Works account.
+You recently requested to reset the password for your KC Art account.
 
 Your 6-digit Verification Code (OTP) is:
 ------------------------
@@ -217,13 +217,13 @@ This verification code is valid for 10 minutes. Please do not share this code wi
 If you did not request this password reset, please disregard this email or contact our Nathdwara workshop immediately at +91 9079901405.
 
 Warm regards,
-KC Art Works, Nathdwara
+KC Art, Nathdwara
 `.trim();
 
   const htmlBody = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 540px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4DEC9; border-radius: 4px; overflow: hidden; color: #231C10;">
       <div style="background: #231C10; padding: 20px; text-align: center; border-bottom: 2px solid #E4DEC9;">
-        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 20px; letter-spacing: 2px;">KC Art Works</h1>
+        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 20px; letter-spacing: 2px;">KC Art</h1>
         <p style="color: #FFFFFF; margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Account Security Verification</p>
       </div>
       <div style="padding: 24px;">
@@ -243,7 +243,7 @@ KC Art Works, Nathdwara
         </p>
 
         <div style="border-top: 1px solid #E4DEC9; padding-top: 14px; font-size: 11px; color: #8A8175; text-align: center;">
-          <p style="margin: 0;">KC Art Works • Nathdwara, Rajasthan 313301</p>
+          <p style="margin: 0;">KC Art • Nathdwara, Rajasthan 313301</p>
           <p style="margin: 4px 0 0;">Inquiries: +91 9079901405</p>
         </div>
       </div>
@@ -268,12 +268,12 @@ export async function sendEmailVerificationOtpEmail(params: {
   otp: string;
   customerName?: string;
 }) {
-  const subject = `Your Verification Code: ${params.otp} - KC Art Works`;
+  const subject = `Your Verification Code: ${params.otp} - KC Art`;
 
   const textBody = `
 Namaste ${params.customerName || 'Collector'},
 
-Welcome to KC Art Works, Nathdwara.
+Welcome to KC Art, Nathdwara.
 To verify your email address and activate your collector account, please enter the one-time verification code below:
 
 Your 6-digit Verification Code (OTP) is:
@@ -286,15 +286,15 @@ This verification code is valid for 10 minutes.
 With your verified account, you can track hand-painted Pichwais, save custom commission requests, and receive insured shipment notifications.
 
 Warm regards,
-KC Art Works
-Opposite Temple Gate, Nathdwara, Rajasthan 313301
+KC Art
+Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301
 Phone / WhatsApp: +91 9079901405
 `.trim();
 
   const htmlBody = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 540px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4DEC9; border-radius: 4px; overflow: hidden; color: #231C10;">
       <div style="background: #231C10; padding: 20px; text-align: center; border-bottom: 2px solid #E4DEC9;">
-        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 20px; letter-spacing: 2px;">KC Art Works</h1>
+        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 20px; letter-spacing: 2px;">KC Art</h1>
         <p style="color: #FFFFFF; margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Email Verification & Patron Authentication</p>
       </div>
       <div style="padding: 24px;">
@@ -314,7 +314,7 @@ Phone / WhatsApp: +91 9079901405
         </p>
 
         <div style="border-top: 1px solid #E4DEC9; padding-top: 14px; font-size: 11px; color: #8A8175; text-align: center;">
-          <p style="margin: 0;">KC Art Works • Nathdwara, Rajasthan 313301</p>
+          <p style="margin: 0;">KC Art • Nathdwara, Rajasthan 313301</p>
           <p style="margin: 4px 0 0;">Customer Care: +91 9079901405</p>
         </div>
       </div>

@@ -154,7 +154,7 @@ function PaymentSimulatorContent() {
             <span className="text-[10px] uppercase tracking-widest text-blue-100 font-semibold">
               Test Checkout
             </span>
-            <h1 className="text-lg font-semibold text-white">KC Art Works</h1>
+            <h1 className="text-lg font-semibold text-white">KC Art</h1>
           </div>
           <div className="text-right">
             <span className="text-[11px] text-blue-100 block">Amount</span>

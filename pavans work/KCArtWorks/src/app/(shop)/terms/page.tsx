@@ -8,7 +8,7 @@ export const revalidate = 300;
 export const metadata = {
   title: 'Terms and Conditions',
   description:
-    'Terms and conditions governing purchases, framing, intellectual property, and orders from KC Art Works, Nathdwara.',
+    'Terms and conditions governing purchases, framing, intellectual property, and orders from KC Art, Nathdwara.',
 };
 
 function getPolicyParagraphs(text?: string | null): string[] {
@@ -23,9 +23,9 @@ function getPolicyParagraphs(text?: string | null): string[] {
 export default async function TermsPage() {
   const settings = await getSiteSettings();
 
-  const businessName = settings?.businessName?.trim() || 'KC Art Works';
+  const businessName = settings?.businessName?.trim() || 'KC Art';
   const address =
-    settings?.address?.trim() || 'Opposite Temple Gate, Nathdwara, Rajasthan 313301';
+    settings?.address?.trim() || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301';
   const phone = settings?.phone?.trim() || '9079901405';
   const email = settings?.email?.trim() || 'kcartworks@gmail.com';
   const codEnabled = settings?.codEnabled ?? true;

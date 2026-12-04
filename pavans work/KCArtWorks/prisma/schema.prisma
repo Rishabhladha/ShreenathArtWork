@@ -416,8 +416,8 @@ model AuditLog {
 model SiteSettings {
   id                     String   @id @default(auto()) @map("_id") @db.ObjectId
   key                    String   @unique @default("default")
-  businessName           String   @default("KC Art Works")
-  address                String   @default("Opposite Temple Gate, Nathdwara, Rajasthan 313301")
+  businessName           String   @default("KC Art")
+  address                String   @default("Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301")
   phone                  String   @default("9079901405")
   email                  String   @default("kcartworks@gmail.com")
   openingHours           String   @default("Monday to Sunday: 9:00 AM to 8:30 PM")

@@ -367,8 +367,8 @@ describe('M1 Foundations', () => {
 
     it('validates siteSettingsSchema and blocks javascript: URLs', () => {
       const valid = siteSettingsSchema.safeParse({
-        businessName: 'KC Art Works',
-        address: 'Opposite Temple Gate, Nathdwara',
+        businessName: 'KC Art',
+        address: 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301',
         phone: '9079901405',
         email: 'kcartworks@gmail.com',
         openingHours: 'Mon-Sun 9am-8pm',
@@ -389,8 +389,8 @@ describe('M1 Foundations', () => {
       expect(valid.success).toBe(true);
 
       const xssUrl = siteSettingsSchema.safeParse({
-        businessName: 'KC Art Works',
-        address: 'Opposite Temple Gate, Nathdwara',
+        businessName: 'KC Art',
+        address: 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301',
         phone: '9079901405',
         email: 'kcartworks@gmail.com',
         openingHours: 'Mon-Sun 9am-8pm',

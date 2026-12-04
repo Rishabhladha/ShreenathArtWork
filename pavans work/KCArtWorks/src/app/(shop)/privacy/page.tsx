@@ -23,9 +23,9 @@ function getPolicyParagraphs(text?: string | null): string[] {
 export default async function PrivacyPolicyPage() {
   const settings = await getSiteSettings();
 
-  const businessName = settings?.businessName?.trim() || 'KC Art Works';
+  const businessName = settings?.businessName?.trim() || 'KC Art';
   const address =
-    settings?.address?.trim() || 'Opposite Temple Gate, Nathdwara, Rajasthan 313301, India';
+    settings?.address?.trim() || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301, India';
   const phone = settings?.phone?.trim() || '9079901405';
   const email = settings?.email?.trim() || 'kcartworks@gmail.com';
   const policyParagraphs = getPolicyParagraphs(settings?.policyPrivacy);

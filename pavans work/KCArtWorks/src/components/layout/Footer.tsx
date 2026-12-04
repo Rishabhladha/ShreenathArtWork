@@ -26,22 +26,28 @@ function getSafeHttpUrl(raw?: string | null): string | null {
   }
 }
 
-function getWhatsAppHref(phone: string): string {
+const WHATSAPP_CHAT_MESSAGE =
+  "Hi! I'm interested in your artwork. Could you please assist me?";
+
+function getWhatsAppHref(phone: string, message?: string): string {
   const digits = phone.replace(/\D/g, '');
-  if (!digits) return 'https://wa.me/919079901405';
-  if (digits.length === 10) return `https://wa.me/91${digits}`;
-  return `https://wa.me/${digits}`;
+  const number = !digits
+    ? '919079901405'
+    : digits.length === 10
+      ? `91${digits}`
+      : digits;
+  const baseUrl = `https://wa.me/${number}`;
+  return message ? `${baseUrl}?text=${encodeURIComponent(message)}` : baseUrl;
 }
 
 export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | null } = {}) {
-  const businessName = siteSettings?.businessName?.trim() || 'KC Art Works';
+  const businessName = siteSettings?.businessName?.trim() || 'KC Art';
   const galleryAddress =
-    siteSettings?.address?.trim() || 'Opposite Temple Gate, Nathdwara, Rajasthan 313301';
+    siteSettings?.address?.trim() || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301';
   const galleryPhone = siteSettings?.phone?.trim() || '9079901405';
   const galleryEmail = siteSettings?.email?.trim() || 'kcartworks@gmail.com';
   const openingHours =
     siteSettings?.openingHours?.trim() || 'Monday to Sunday: 9:00 AM to 8:30 PM';
-  const instagramHref = getSafeHttpUrl(siteSettings?.instagramUrl);
   const facebookHref = getSafeHttpUrl(siteSettings?.facebookUrl);
 
   const [email, setEmail] = useState('');
@@ -113,32 +119,36 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
                 <Clock className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                 <span className="lining-nums tabular-nums">{openingHours}</span>
               </div>
-              {(instagramHref || facebookHref) && (
-                <div className="flex flex-wrap items-center gap-4 pt-1">
-                  {instagramHref && (
-                    <a
-                      href={instagramHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-blue-600 transition-colors py-1 focus-ring rounded-sm"
-                    >
-                      <span>Instagram</span>
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                    </a>
-                  )}
-                  {facebookHref && (
-                    <a
-                      href={facebookHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-blue-600 transition-colors py-1 focus-ring rounded-sm"
-                    >
-                      <span>Facebook</span>
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <a
+                  href={getWhatsAppHref(galleryPhone, WHATSAPP_CHAT_MESSAGE)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-emerald-700 hover:text-emerald-800 font-medium transition-colors py-1 focus-ring rounded-sm"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="w-4 h-4 shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.77 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.14-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.02.89 2.17.07.15.12.32.02.52-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.3.76 1.26 1.64 2.04 1.13 1.01 2.08 1.32 2.38 1.47.3.15.47.12.64-.08.17-.2.74-.86.94-1.16.2-.29.4-.24.67-.14.27.1 1.72.81 2.01.96.3.15.49.22.56.34.07.12.07.7-.17 1.38Z" />
+                  </svg>
+                  <span>WhatsApp</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+                {facebookHref && (
+                  <a
+                    href={facebookHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-blue-600 transition-colors py-1 focus-ring rounded-sm"
+                  >
+                    <span>Facebook</span>
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 

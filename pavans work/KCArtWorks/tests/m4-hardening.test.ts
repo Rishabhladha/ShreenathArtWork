@@ -84,8 +84,8 @@ import ContactPage from '@/app/(shop)/contact/page';
 import { PATHS } from '@/lib/paths';
 
 const validSettingsPayload = {
-  businessName: 'KC Art Works',
-  address: 'Opposite Temple Gate, Nathdwara, Rajasthan 313301',
+  businessName: 'KC Art',
+  address: 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301',
   phone: '9079901405',
   email: 'kcartworks@gmail.com',
   openingHours: 'Monday to Sunday: 9:00 AM to 8:30 PM',
@@ -470,7 +470,8 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
       mockUsePathname.mockReturnValue('/');
 
       const defaultHeaderHtml = renderToStaticMarkup(React.createElement(Header));
-      expect(defaultHeaderHtml).toContain('KC Art Works');
+      expect(defaultHeaderHtml).toContain('KC Art');
+      expect(defaultHeaderHtml).toContain('>All<');
 
       const customHeaderHtml = renderToStaticMarkup(
         React.createElement(
@@ -485,8 +486,11 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
       expect(customHeaderHtml).toContain('Nathdwara Heritage Arts');
 
       const defaultFooterHtml = renderToStaticMarkup(React.createElement(Footer));
-      expect(defaultFooterHtml).toContain('KC Art Works');
+      expect(defaultFooterHtml).toContain('KC Art');
+      expect(defaultFooterHtml).toContain('Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301');
       expect(defaultFooterHtml).toContain('kcartworks@gmail.com');
+      expect(defaultFooterHtml).toContain('WhatsApp');
+      expect(defaultFooterHtml).not.toContain('Instagram');
 
       const customFooterHtml = renderToStaticMarkup(
         React.createElement(
@@ -505,9 +509,11 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
         )
       );
       expect(customFooterHtml).toContain('Custom Gallery');
-      expect(customFooterHtml).toContain('https://wa.me/919123456789');
+      expect(customFooterHtml).toContain(
+        'https://wa.me/919123456789?text=Hi!%20I&#x27;m%20interested%20in%20your%20artwork.%20Could%20you%20please%20assist%20me%3F'
+      );
       expect(customFooterHtml).toContain('mailto:hello@customgallery.in');
-      expect(customFooterHtml).toContain('https://instagram.com/customgallery');
+      expect(customFooterHtml).not.toContain('https://instagram.com/customgallery');
       expect(customFooterHtml).toMatch(
         /<a[^>]*href="https:\/\/facebook\.com\/customgallery"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/
       );
@@ -558,14 +564,14 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
       );
       expect(nullLayoutHtml).not.toContain('aria-label="Gallery announcement"');
       expect(nullLayoutHtml).not.toContain('Free insured delivery across India');
-      expect(nullLayoutHtml).toContain('KC Art Works');
+      expect(nullLayoutHtml).toContain('KC Art');
 
       mockPrisma.siteSettings.findFirst.mockRejectedValueOnce(new Error('DB offline'));
       const errLayoutHtml = renderToStaticMarkup(
         await ShopLayout({ children: React.createElement('div', null, 'Shop Child') })
       );
       expect(errLayoutHtml).not.toContain('aria-label="Gallery announcement"');
-      expect(errLayoutHtml).toContain('KC Art Works');
+      expect(errLayoutHtml).toContain('KC Art');
     });
 
     it('renders Contact, Terms, Privacy, and Shipping-Returns pages from SiteSettings safely', async () => {
@@ -644,21 +650,21 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
       expect(wsShippingHtml).not.toContain('Gallery Shipping Notice');
 
       mockPrisma.siteSettings.findFirst.mockResolvedValue(null);
-      expect(renderToStaticMarkup(await ContactPage())).toContain('KC Art Works');
+      expect(renderToStaticMarkup(await ContactPage())).toContain('KC Art');
       expect(renderToStaticMarkup(await TermsPage())).toContain('kcartworks@gmail.com');
-      expect(renderToStaticMarkup(await PrivacyPolicyPage())).toContain('KC Art Works');
+      expect(renderToStaticMarkup(await PrivacyPolicyPage())).toContain('KC Art');
       expect(renderToStaticMarkup(await ShippingReturnsPage())).toContain('₹199');
 
       mockPrisma.siteSettings.findFirst.mockRejectedValue(new Error('DB error'));
-      expect(renderToStaticMarkup(await ContactPage())).toContain('KC Art Works');
+      expect(renderToStaticMarkup(await ContactPage())).toContain('KC Art');
       expect(renderToStaticMarkup(await TermsPage())).toContain('9079901405');
-      expect(renderToStaticMarkup(await PrivacyPolicyPage())).toContain('KC Art Works');
+      expect(renderToStaticMarkup(await PrivacyPolicyPage())).toContain('KC Art');
       expect(renderToStaticMarkup(await ShippingReturnsPage())).toContain('₹199');
     });
 
     it('never displays free shipping threshold wording on shipping-returns page', async () => {
       mockPrisma.siteSettings.findFirst.mockResolvedValueOnce({
-        businessName: 'KC Art Works',
+        businessName: 'KC Art',
         phone: '9079901405',
         email: 'kcartworks@gmail.com',
         freeShippingThreshold: 0,

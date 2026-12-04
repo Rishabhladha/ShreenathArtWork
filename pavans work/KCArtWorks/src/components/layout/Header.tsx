@@ -26,7 +26,7 @@ export interface HeaderSiteSettings {
 }
 
 const PRIMARY_NAV_LINKS = [
-  { href: PATHS.catalog(), label: 'Shop' },
+  { href: PATHS.catalog(), label: 'All' },
   { href: PATHS.category('pichwai'), label: 'Pichwai' },
   { href: PATHS.category('shreenathji-portraits'), label: 'Portraits' },
   { href: PATHS.customOrder, label: 'Custom Order' },
@@ -160,7 +160,7 @@ export function Header({ siteSettings }: { siteSettings?: HeaderSiteSettings | n
   const setCartDrawerOpen = useCartStore((state) => state.setDrawerOpen);
   const wishlistCount = useWishlistStore((state) => state.items.length);
 
-  const businessName = siteSettings?.businessName?.trim() || 'KC Art Works';
+  const businessName = siteSettings?.businessName?.trim() || 'KC Art';
 
   useEffect(() => {
     if (searchOpen) {

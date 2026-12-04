@@ -9,7 +9,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: 'Contact Us',
   description:
-    'Contact KC Art Works in Nathdwara for inquiries regarding hand-painted Pichwai artworks, frame customizations, and gallery visits.',
+    'Contact KC Art in Nathdwara for inquiries regarding hand-painted Pichwai artworks, frame customizations, and gallery visits.',
 };
 
 function getSafeHttpUrl(raw?: string | null): string | null {
@@ -38,9 +38,9 @@ function getTelHref(phone: string): string {
 export default async function ContactPage() {
   const settings = await getSiteSettings();
 
-  const businessName = settings?.businessName?.trim() || 'KC Art Works';
+  const businessName = settings?.businessName?.trim() || 'KC Art';
   const address =
-    settings?.address?.trim() || 'Opposite Temple Gate, Nathdwara, Rajasthan 313301, India';
+    settings?.address?.trim() || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301, India';
   const phone = settings?.phone?.trim() || '9079901405';
   const email = settings?.email?.trim() || 'kcartworks@gmail.com';
   const openingHours =

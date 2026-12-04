@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 type ContactFormData = z.infer<typeof contactSchema>;
 
-export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: string }) {
+export function ContactForm({ businessName = 'KC Art' }: { businessName?: string }) {
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 

@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const minPrice = product.variants[0]?.price ? Math.round(product.variants[0].price / 100) : 0;
   const primaryImg = product.images[0]?.url || '/placeholder-artwork.svg';
   const cleanTitle = product.seoTitle
-    ? product.seoTitle.replace(/\s*\|\s*KC Art Works\s*$/i, '')
+    ? product.seoTitle.replace(/\s*\|\s*KC Art\s*$/i, '')
     : product.title;
 
   return {
@@ -152,7 +152,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     image: product.images.map((img) => img.url),
     brand: {
       '@type': 'Brand',
-      name: 'KC Art Works',
+      name: 'KC Art',
     },
     offers: {
       '@type': 'AggregateOffer',

@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'KC Art Works',
-    short_name: 'KC Art Works',
+    name: 'KC Art',
+    short_name: 'KC Art',
     description: 'Original and print devotional paintings of Shreenathji from Nathdwara, Rajasthan.',
     start_url: '/',
     display: 'standalone',

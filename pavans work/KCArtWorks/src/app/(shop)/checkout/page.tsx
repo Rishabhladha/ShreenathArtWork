@@ -444,7 +444,7 @@ export default function CheckoutPage() {
           key: data.keyId,
           amount: data.amount,
           currency: data.currency || 'INR',
-          name: 'KC Art Works',
+          name: 'KC Art',
           description: `Devotional Artwork Order ${data.orderNumber}`,
           order_id: data.providerOrderId,
           prefill: {

@@ -27,8 +27,8 @@ export interface SiteSettingsData {
 export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSettingsData | null }) {
   const router = useRouter();
 
-  const [businessName, setBusinessName] = useState(initialSettings?.businessName || 'KC Art Works');
-  const [address, setAddress] = useState(initialSettings?.address || 'Opposite Temple Gate, Nathdwara, Rajasthan 313301');
+  const [businessName, setBusinessName] = useState(initialSettings?.businessName || 'KC Art');
+  const [address, setAddress] = useState(initialSettings?.address || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301');
   const [phone, setPhone] = useState(initialSettings?.phone || '9079901405');
   const [email, setEmail] = useState(initialSettings?.email || 'kcartworks@gmail.com');
   const [openingHours, setOpeningHours] = useState(initialSettings?.openingHours || 'Monday to Sunday: 9:00 AM to 8:30 PM');
