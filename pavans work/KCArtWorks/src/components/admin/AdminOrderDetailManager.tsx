@@ -210,25 +210,25 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
   return (
     <div className="space-y-6 max-w-5xl">
       {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DEC99C] dark:border-neutral-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-neutral-800 pb-4">
         <div className="flex items-center gap-3">
           <Link
             href={PATHS.admin.orders}
             aria-label="Back to orders"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#4A3E2D] dark:text-neutral-300 hover:text-[#231C10] dark:hover:text-white bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-700 hover:border-[#9E7205] dark:hover:border-[#B8860B] rounded-md transition-colors focus-ring print:hidden"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 hover:border-blue-600 dark:hover:border-blue-500 rounded-md transition-colors focus-ring print:hidden"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-2xl font-bold text-[#231C10] dark:text-neutral-100 tracking-tight">
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100 tracking-tight">
                 {order.orderNumber}
               </h1>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full font-mono font-semibold bg-[#F8EED3] dark:bg-[#C59B27]/15 text-[#8C6205] dark:text-[#F0D57A] border border-[#DEC99C] dark:border-[#C59B27]/30">
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full font-mono font-semibold bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30">
                 {order.status}
               </span>
             </div>
-            <p className="text-xs text-[#7A694F] dark:text-neutral-400 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
               Placed on {new Date(order.createdAt).toLocaleString('en-IN')}
             </p>
           </div>
@@ -271,33 +271,33 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
         {/* Left (2 Cols): Items, Customer Address, Timeline */}
         <div className="lg:col-span-2 space-y-6">
           {/* Ordered Artworks */}
-          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-            <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               Ordered Paintings ({order.items.length})
             </h2>
 
-            <div className="divide-y divide-[#DEC99C] dark:divide-neutral-800">
+            <div className="divide-y divide-slate-200 dark:divide-neutral-800">
               {order.items.map((i: OrderItemRecord) => (
-                <div key={i.id} className="py-3 flex justify-between items-start text-xs text-[#4A3E2D] dark:text-neutral-300">
+                <div key={i.id} className="py-3 flex justify-between items-start text-xs text-slate-600 dark:text-neutral-300">
                   <div>
-                    <p className="font-semibold text-sm text-[#231C10] dark:text-neutral-100">{i.titleSnapshot}</p>
+                    <p className="font-semibold text-sm text-slate-900 dark:text-neutral-100">{i.titleSnapshot}</p>
                     <p className="mt-0.5">
                       Size: {i.sizeSnapshot} | Framing: {i.frameSnapshot}
                     </p>
-                    <p className="text-[11px] text-[#7A694F] dark:text-neutral-400">Unit price: {formatPrice(i.priceSnapshot)}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-neutral-400">Unit price: {formatPrice(i.priceSnapshot)}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-sm text-[#231C10] dark:text-neutral-100">
+                    <p className="font-semibold text-sm text-slate-900 dark:text-neutral-100">
                       {formatPrice(i.subtotal)}
                     </p>
-                    <p className="text-[11px] text-[#7A694F] dark:text-neutral-400">Qty: {i.quantity}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-neutral-400">Qty: {i.quantity}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-[#DEC99C] dark:border-neutral-800 pt-3 space-y-1.5 text-xs">
-              <div className="flex justify-between text-[#4A3E2D] dark:text-neutral-300">
+            <div className="border-t border-slate-200 dark:border-neutral-800 pt-3 space-y-1.5 text-xs">
+              <div className="flex justify-between text-slate-600 dark:text-neutral-300">
                 <span>Artwork Subtotal</span>
                 <span>{formatPrice(order.subtotal)}</span>
               </div>
@@ -307,11 +307,11 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                   <span>- {formatPrice(order.discount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[#4A3E2D] dark:text-neutral-300">
+              <div className="flex justify-between text-slate-600 dark:text-neutral-300">
                 <span>Insured Wooden Crate Shipping</span>
                 <span>{order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}</span>
               </div>
-              <div className="border-t border-[#DEC99C] dark:border-neutral-800 pt-2 flex justify-between font-bold text-sm text-[#231C10] dark:text-neutral-100">
+              <div className="border-t border-slate-200 dark:border-neutral-800 pt-2 flex justify-between font-bold text-sm text-slate-900 dark:text-neutral-100">
                 <span>Total Amount</span>
                 <span>{formatPrice(order.total)}</span>
               </div>
@@ -319,19 +319,19 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
           </div>
 
           {/* Delivery & Customer Info */}
-          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3 text-xs text-[#4A3E2D] dark:text-neutral-300">
-            <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs text-slate-600 dark:text-neutral-300">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               Customer & Delivery Address
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div>
-                <p className="font-semibold text-[#231C10] dark:text-neutral-100">Customer Contact</p>
+                <p className="font-semibold text-slate-900 dark:text-neutral-100">Customer Contact</p>
                 <p className="mt-1">{order.customerName}</p>
                 <p>Phone: {order.customerPhone}</p>
                 <p>Email: {order.customerEmail}</p>
               </div>
               <div>
-                <p className="font-semibold text-[#231C10] dark:text-neutral-100">Shipment Destination</p>
+                <p className="font-semibold text-slate-900 dark:text-neutral-100">Shipment Destination</p>
                 <p className="mt-1">{addressData.addressLine1}</p>
                 {addressData.addressLine2 && <p>{addressData.addressLine2}</p>}
                 {addressData.landmark && <p>Landmark: {addressData.landmark}</p>}
@@ -341,30 +341,30 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
               </div>
             </div>
             {order.orderNotes && (
-              <div className="pt-2 border-t border-[#DEC99C] dark:border-neutral-800">
-                <p className="font-semibold text-[#231C10] dark:text-neutral-100">Collector Delivery Notes:</p>
+              <div className="pt-2 border-t border-slate-200 dark:border-neutral-800">
+                <p className="font-semibold text-slate-900 dark:text-neutral-100">Collector Delivery Notes:</p>
                 <p className="mt-0.5">{order.orderNotes}</p>
               </div>
             )}
           </div>
 
           {/* Status Timeline History */}
-          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3">
-            <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               Status History
             </h2>
             <div className="space-y-2 text-xs">
               {order.statusHistory.map((h: StatusHistoryRecord) => (
                 <div
                   key={h.id}
-                  className="p-3 bg-[#F5EFE0] dark:bg-neutral-800/60 border border-[#DEC99C] dark:border-neutral-800 rounded-md flex items-start justify-between gap-3"
+                  className="p-3 bg-slate-50 dark:bg-neutral-800/60 border border-slate-200 dark:border-neutral-800 rounded-md flex items-start justify-between gap-3"
                 >
                   <div>
-                    <span className="font-semibold text-[#231C10] dark:text-neutral-100">{h.status}: </span>
-                    <span className="text-[#4A3E2D] dark:text-neutral-300">{h.note}</span>
-                    <span className="text-[10px] text-[#7A694F] dark:text-neutral-400 block mt-0.5">By: {h.changedBy}</span>
+                    <span className="font-semibold text-slate-900 dark:text-neutral-100">{h.status}: </span>
+                    <span className="text-slate-600 dark:text-neutral-300">{h.note}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-neutral-400 block mt-0.5">By: {h.changedBy}</span>
                   </div>
-                  <span className="text-[10px] text-[#7A694F] dark:text-neutral-400 shrink-0">
+                  <span className="text-[10px] text-slate-500 dark:text-neutral-400 shrink-0">
                     {new Date(h.createdAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',
@@ -381,21 +381,21 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
         {/* Right Sidebar: Status Actions, Refund, Notes */}
         <div className="space-y-6 print:hidden">
           {/* Update Status & Courier Form */}
-          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-            <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               Update Status & Courier
             </h2>
 
             <form onSubmit={handleUpdateStatus} className="space-y-3.5 text-xs">
               <div className="space-y-1">
-                <label htmlFor="order-status" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+                <label htmlFor="order-status" className="block font-medium text-slate-700 dark:text-neutral-300">
                   Order Status
                 </label>
                 <select
                   id="order-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full min-h-[40px] px-2.5 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+                  className="w-full min-h-[40px] px-2.5 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
                 >
                   <option value="PLACED">Placed</option>
                   <option value="CONFIRMED">Confirmed</option>
@@ -408,7 +408,7 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="courier-name" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+                <label htmlFor="courier-name" className="block font-medium text-slate-700 dark:text-neutral-300">
                   Courier Partner
                 </label>
                 <input
@@ -417,12 +417,12 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                   value={courierName}
                   onChange={(e) => setCourierName(e.target.value)}
                   placeholder="e.g. Blue Dart, Delhivery, DTDC"
-                  className="w-full min-h-[40px] px-2.5 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus-ring"
+                  className="w-full min-h-[40px] px-2.5 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-ring"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="tracking-number" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+                <label htmlFor="tracking-number" className="block font-medium text-slate-700 dark:text-neutral-300">
                   Tracking / Waybill #
                 </label>
                 <input
@@ -431,7 +431,7 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                   value={trackingNumber}
                   onChange={(e) => setTrackingNumber(e.target.value)}
                   placeholder="e.g. BLUEDART-8921820"
-                  className="w-full min-h-[40px] px-2.5 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 font-mono focus-ring"
+                  className="w-full min-h-[40px] px-2.5 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 font-mono focus-ring"
                 />
               </div>
 
@@ -450,8 +450,8 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
           {order.paymentMethod === 'COD' &&
             order.paymentStatus !== 'PAID' &&
             order.status !== 'CANCELLED' && (
-            <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3 text-xs">
-              <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+            <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
                 Cash on Delivery
               </h2>
               <button
@@ -468,16 +468,16 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
           {/* Refund Control */}
           {(order.paymentStatus === 'PAID' || order.paymentStatus === 'PARTIALLY_REFUNDED') &&
             maxRefundable > 0 && (
-            <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3 text-xs">
-              <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+            <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
                 Issue Refund
               </h2>
-              <p className="text-[#4A3E2D] dark:text-neutral-300">
+              <p className="text-slate-600 dark:text-neutral-300">
                 Remaining refundable: {formatPrice(maxRefundable)}
               </p>
               <div className="space-y-2.5">
                 <div className="space-y-1">
-                  <label htmlFor="refund-amount" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+                  <label htmlFor="refund-amount" className="block font-medium text-slate-700 dark:text-neutral-300">
                     Refund Amount (INR)
                   </label>
                   <input
@@ -485,7 +485,7 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
                     type="number"
                     value={Math.round(refundAmount / 100)}
                     onChange={(e) => setRefundAmount(parseInt(e.target.value || '0', 10) * 100)}
-                    className="w-full min-h-[40px] px-2.5 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+                    className="w-full min-h-[40px] px-2.5 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
                   />
                 </div>
                 <button
@@ -501,8 +501,8 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
           )}
 
           {/* Internal Notes */}
-          <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3 text-xs">
-            <label htmlFor="internal-notes" className="block text-base font-semibold text-[#231C10] dark:text-neutral-100">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs">
+            <label htmlFor="internal-notes" className="block text-base font-semibold text-slate-900 dark:text-neutral-100">
               Workshop Notes (Private)
             </label>
             <textarea
@@ -511,7 +511,7 @@ export function AdminOrderDetailManager({ order }: { order: OrderDetail }) {
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
               placeholder="Internal notes regarding framing finish or dispatch..."
-              className="w-full px-2.5 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus-ring"
+              className="w-full px-2.5 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-ring"
             />
             <button
               type="button"

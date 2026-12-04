@@ -17,16 +17,16 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 text-center bg-[#FFFDF8]">
-      <div className="max-w-md w-full bg-[#FFFDF8] border border-[#DEC99C] rounded-lg p-8 space-y-5">
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 text-center bg-white">
+      <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg p-8 space-y-5">
         <div className="w-11 h-11 mx-auto rounded-lg bg-red-50 border border-red-200 flex items-center justify-center text-red-600">
           <AlertCircle className="w-5 h-5" />
         </div>
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-semibold text-[#231C10]">
+          <h1 className="text-2xl font-semibold text-slate-900">
             Something went wrong
           </h1>
-          <p className="text-sm text-[#4A3E2D] leading-relaxed">
+          <p className="text-sm text-slate-600 leading-relaxed">
             An unexpected error occurred while loading this page. Try again or return home.
           </p>
         </div>

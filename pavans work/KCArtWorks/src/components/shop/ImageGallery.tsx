@@ -130,7 +130,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative aspect-[4/5] bg-[#F5EFE0] border border-[#DEC99C] rounded-lg overflow-hidden group touch-pan-y"
+        className="relative aspect-[4/5] bg-slate-50 border border-slate-200 rounded-lg overflow-hidden group touch-pan-y"
       >
         <Image
           key={activeUrl}
@@ -141,12 +141,12 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
           fetchPriority="high"
           quality={85}
           sizes="(max-width: 640px) calc(100vw - 3rem), (max-width: 1024px) calc(100vw - 5rem), 560px"
-          className="object-contain bg-[#FFFDF8]"
+          className="object-contain bg-white"
           onError={() => handleImageError(activeImage.url)}
         />
 
         {totalImages > 1 && (
-          <div className="absolute top-3 left-3 px-2.5 py-1 bg-[#231C10]/85 text-white text-[11px] font-medium rounded-md z-10">
+          <div className="absolute top-3 left-3 px-2.5 py-1 bg-slate-900/80 text-white text-[11px] font-medium rounded-md z-10">
             {activeIndex + 1} / {totalImages}
           </div>
         )}
@@ -157,7 +157,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
               type="button"
               onClick={handlePrev}
               aria-label="Previous artwork photo"
-              className="absolute left-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#FFFDF8]/95 border border-[#DEC99C] rounded-md text-[#4A3E2D] hover:text-[#8C6205] hover:border-[#B8860B] transition-colors focus-ring z-10 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+              className="absolute left-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center bg-white/95 border border-slate-200 rounded-md text-slate-700 hover:text-blue-600 hover:border-blue-500 transition-colors focus-ring z-10 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -165,7 +165,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
               type="button"
               onClick={handleNext}
               aria-label="Next artwork photo"
-              className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#FFFDF8]/95 border border-[#DEC99C] rounded-md text-[#4A3E2D] hover:text-[#8C6205] hover:border-[#B8860B] transition-colors focus-ring z-10 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+              className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center bg-white/95 border border-slate-200 rounded-md text-slate-700 hover:text-blue-600 hover:border-blue-500 transition-colors focus-ring z-10 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -175,7 +175,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
         <button
           type="button"
           onClick={openLightbox}
-          className="absolute bottom-3 right-3 min-h-[44px] min-w-[44px] px-3 flex items-center justify-center gap-1.5 bg-[#FFFDF8]/95 border border-[#DEC99C] rounded-md text-[#4A3E2D] hover:text-[#8C6205] hover:border-[#B8860B] transition-colors focus-ring z-10"
+          className="absolute bottom-3 right-3 min-h-[44px] min-w-[44px] px-3 flex items-center justify-center gap-1.5 bg-white/95 border border-slate-200 rounded-md text-slate-700 hover:text-blue-600 hover:border-blue-500 transition-colors focus-ring z-10"
           aria-label="Inspect artwork in full screen"
         >
           <ZoomIn className="w-4 h-4" />
@@ -195,10 +195,10 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
                 onClick={() => selectImage(idx)}
                 aria-pressed={isSelected}
                 aria-label={`View photo ${idx + 1} of ${totalImages}`}
-                className={`relative w-20 h-20 shrink-0 bg-[#F5EFE0] rounded-md overflow-hidden border-2 transition-colors focus-ring ${
+                className={`relative w-20 h-20 shrink-0 bg-slate-50 rounded-md overflow-hidden border-2 transition-colors focus-ring ${
                   isSelected
-                    ? 'border-[#9E7205]'
-                    : 'border-[#DEC99C] hover:border-[#C59B27] opacity-80 hover:opacity-100'
+                    ? 'border-blue-600'
+                    : 'border-slate-200 hover:border-blue-400 opacity-80 hover:opacity-100'
                 }`}
               >
                 <Image
@@ -222,14 +222,14 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
         onKeyDown={handleDialogKeyDown}
         onClose={() => setIsZoomed(false)}
         {...({ closedby: 'any' } as Record<string, string>)}
-        className="m-auto w-[calc(100vw-1.5rem)] max-w-5xl h-[min(88vh,820px)] p-0 bg-[#1C1710] text-white border border-[#3D3222] rounded-lg shadow-2xl overscroll-contain backdrop:bg-[#14100B]/85 backdrop:overflow-hidden backdrop:overscroll-contain open:flex open:flex-col"
+        className="m-auto w-[calc(100vw-1.5rem)] max-w-5xl h-[min(88vh,820px)] p-0 bg-slate-900 text-white border border-slate-700 rounded-lg shadow-2xl overscroll-contain backdrop:bg-slate-950/85 backdrop:overflow-hidden backdrop:overscroll-contain open:flex open:flex-col"
       >
-        <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-3 border-b border-[#2E2518] bg-[#1C1710] shrink-0">
+        <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-3 border-b border-slate-800 bg-slate-900 shrink-0">
           <div className="min-w-0">
             <h2 id={dialogTitleId} className="text-sm sm:text-base font-semibold text-white truncate">
               {title}
             </h2>
-            <p className="text-xs text-[#7A694F]">
+            <p className="text-xs text-slate-400">
               Photo {activeIndex + 1} of {totalImages} • {isZoomed ? '2x Detail View (click to reset)' : 'Click image to zoom'}
             </p>
           </div>
@@ -239,7 +239,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
               onClick={() => setIsZoomed((prev) => !prev)}
               aria-pressed={isZoomed}
               aria-label={isZoomed ? 'Zoom out to fit screen' : 'Zoom in for brushwork detail'}
-              className="min-h-[44px] px-3 flex items-center justify-center gap-1.5 bg-[#2A2217] text-white border border-[#3D3222] rounded-md hover:bg-[#382D1F] transition-colors focus-ring text-xs font-medium"
+              className="min-h-[44px] px-3 flex items-center justify-center gap-1.5 bg-slate-800 text-white border border-slate-700 rounded-md hover:bg-slate-700 transition-colors focus-ring text-xs font-medium"
             >
               {isZoomed ? (
                 <>
@@ -257,7 +257,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
               type="button"
               onClick={closeLightbox}
               autoFocus
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#FFFDF8] text-[#231C10] rounded-md hover:bg-[#EFE6D2] transition-colors focus-ring shrink-0"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white text-slate-900 rounded-md hover:bg-slate-100 transition-colors focus-ring shrink-0"
               aria-label="Close artwork inspection"
             >
               <X className="w-5 h-5" />
@@ -268,7 +268,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative flex-1 min-h-0 flex items-center justify-center p-3 sm:p-6 bg-[#14100B] overflow-hidden"
+          className="relative flex-1 min-h-0 flex items-center justify-center p-3 sm:p-6 bg-slate-950 overflow-hidden"
         >
           <div
             onClick={toggleZoom}
@@ -303,7 +303,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous artwork photo"
-                className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#FFFDF8]/90 text-[#231C10] rounded-md hover:bg-[#FFFDF8] transition-colors focus-ring"
+                className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center bg-white/90 text-slate-900 rounded-md hover:bg-white transition-colors focus-ring"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -311,7 +311,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
                 type="button"
                 onClick={handleNext}
                 aria-label="Next artwork photo"
-                className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#FFFDF8]/90 text-[#231C10] rounded-md hover:bg-[#FFFDF8] transition-colors focus-ring"
+                className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center bg-white/90 text-slate-900 rounded-md hover:bg-white transition-colors focus-ring"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

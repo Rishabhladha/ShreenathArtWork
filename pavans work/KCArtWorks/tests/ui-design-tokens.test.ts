@@ -14,13 +14,12 @@ describe('UI Redesign & Modern Web Guidance Conformance', () => {
     expect(globalsCss.toLowerCase()).not.toContain('to-purple');
   });
 
-  it('defines the warm golden heritage palette design tokens', () => {
-    expect(globalsCss).toContain('--bg-ivory: #FAF7EE');
-    expect(globalsCss).toContain('--surface-sand: #F5EFE0');
-    expect(globalsCss).toContain('--border-default: #DEC99C');
-    expect(globalsCss).toContain('--text-primary: #231C10');
-    expect(globalsCss).toContain('--accent-gold: #9E7205');
-    expect(globalsCss).toContain('--accent-gold-hover: #7D5903');
+  it('defines the minimal white-and-blue palette design tokens', () => {
+    expect(globalsCss).toContain('--bg-white: #FFFFFF');
+    expect(globalsCss).toContain('--border-default: #E2E8F0');
+    expect(globalsCss).toContain('--text-primary: #0F172A');
+    expect(globalsCss).toContain('--accent-blue: #2563EB');
+    expect(globalsCss).toContain('--accent-blue-hover: #1D4ED8');
   });
 
   it('enforces modern text wrapping for typography legibility', () => {

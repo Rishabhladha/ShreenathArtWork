@@ -63,8 +63,8 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
 
   return (
     <div className="space-y-6 max-w-7xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DEC99C] dark:border-neutral-800 pb-4">
-        <h1 className="text-2xl font-bold text-[#231C10] dark:text-neutral-100 lining-nums tabular-nums">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-neutral-800 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100 lining-nums tabular-nums">
           Paintings Catalog ({products.length})
         </h1>
         <div>
@@ -79,21 +79,21 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-[#FFFDF8] dark:bg-neutral-900 p-4 border border-[#DEC99C] dark:border-neutral-800 rounded-lg flex flex-col lg:flex-row lg:items-center gap-3">
+      <div className="bg-white dark:bg-neutral-900 p-4 border border-slate-200 dark:border-neutral-800 rounded-lg flex flex-col lg:flex-row lg:items-center gap-3">
         <search className="flex-1">
           <form className="flex gap-2" method="GET" action={PATHS.admin.products}>
             <div className="relative flex-1">
               <label htmlFor="products-search" className="sr-only">
                 Search paintings by title or medium
               </label>
-              <Search className="w-3.5 h-3.5 text-[#7A694F] dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="products-search"
                 type="search"
                 name="search"
                 defaultValue={search || ''}
                 placeholder="Search by painting title or medium..."
-                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus:border-blue-600 dark:focus:border-blue-500 focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
               />
             </div>
             {category && <input type="hidden" name="category" value={category} />}
@@ -104,7 +104,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
         </search>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-[#7A694F] dark:text-neutral-500 shrink-0" />
+          <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500 shrink-0" />
           <div className="flex flex-wrap gap-1.5 text-xs">
             {categories.map((c) => {
               const active = category === c.slug;
@@ -115,8 +115,8 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                   aria-current={active ? 'page' : undefined}
                   className={`min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md border transition-colors focus-ring ${
                     active
-                      ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
-                      : 'bg-[#FFFDF8] dark:bg-neutral-800 text-[#4A3E2D] dark:text-neutral-300 border-[#DEC99C] dark:border-neutral-700 hover:bg-[#F5EFE0] dark:hover:bg-neutral-700 hover:text-[#231C10] dark:hover:text-white'
+                      ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                      : 'bg-white dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 border-slate-200 dark:border-neutral-700 hover:bg-slate-50 dark:hover:bg-neutral-700 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {c.name}
@@ -136,7 +136,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
       </div>
 
       {/* Products Table */}
-      <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg overflow-hidden">
+      <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg overflow-hidden">
         <div
           tabIndex={0}
           role="region"
@@ -145,7 +145,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
         >
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F5EFE0] dark:bg-neutral-800/70 border-b border-[#DEC99C] dark:border-neutral-800 text-[#4A3E2D] dark:text-neutral-300 font-semibold">
+              <tr className="bg-slate-50 dark:bg-neutral-800/70 border-b border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-300 font-semibold">
                 <th scope="col" className="py-3 px-3">Artwork</th>
                 <th scope="col" className="py-3 px-3">Category</th>
                 <th scope="col" className="py-3 px-3">Variants</th>
@@ -155,10 +155,10 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                 <th scope="col" className="py-3 px-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DEC99C] dark:divide-neutral-800">
+            <tbody className="divide-y divide-slate-200 dark:divide-neutral-800">
               {products.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#7A694F] dark:text-neutral-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-500 dark:text-neutral-400">
                     No paintings found matching the criteria.
                   </td>
                 </tr>
@@ -170,10 +170,10 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                   const primaryImage = p.images[0]?.url || '/placeholder-artwork.svg';
 
                   return (
-                    <tr key={p.id} className="hover:bg-[#F5EFE0] dark:hover:bg-neutral-800/50 transition-colors">
+                    <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-3">
-                          <div className="relative w-10 h-12 bg-[#F5EFE0] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md overflow-hidden shrink-0">
+                          <div className="relative w-10 h-12 bg-slate-50 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md overflow-hidden shrink-0">
                             <Image
                               src={primaryImage}
                               alt={p.title}
@@ -182,22 +182,22 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="font-semibold text-[#231C10] dark:text-neutral-100 truncate max-w-xs">
+                            <p className="font-semibold text-slate-900 dark:text-neutral-100 truncate max-w-xs">
                               {p.title}
                             </p>
-                            <p className="text-[11px] text-[#7A694F] dark:text-neutral-400 truncate max-w-xs">
+                            <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate max-w-xs">
                               {p.medium}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-3 text-[#4A3E2D] dark:text-neutral-300 whitespace-nowrap">
+                      <td className="py-3 px-3 text-slate-600 dark:text-neutral-300 whitespace-nowrap">
                         {p.category.name}
                       </td>
-                      <td className="py-3 px-3 font-mono text-[#4A3E2D] dark:text-neutral-300">
+                      <td className="py-3 px-3 font-mono text-slate-600 dark:text-neutral-300">
                         {p.variants.length}
                       </td>
-                      <td className="py-3 px-3 text-[#231C10] dark:text-neutral-100 font-medium whitespace-nowrap">
+                      <td className="py-3 px-3 text-slate-900 dark:text-neutral-100 font-medium whitespace-nowrap">
                         {minPrice === maxPrice
                           ? formatPrice(minPrice)
                           : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`}
@@ -222,7 +222,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
                               : p.status === 'DRAFT'
                               ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
-                              : 'bg-[#FFFDF8] text-[#7A694F] border-[#DEC99C] dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700'
+                              : 'bg-white text-slate-500 border-slate-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700'
                           }`}
                         >
                           {p.status}
@@ -234,7 +234,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                             href={PATHS.product(p.slug)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-[#7A694F] dark:text-neutral-400 hover:text-[#8C6205] dark:hover:text-[#E5C158] hover:bg-[#F8EED3] dark:hover:bg-[#3A2B0A]/60 rounded-md transition-colors focus-ring"
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-md transition-colors focus-ring"
                             title="View on storefront"
                             aria-label={`View ${p.title} on storefront`}
                           >

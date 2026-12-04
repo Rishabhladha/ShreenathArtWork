@@ -122,7 +122,7 @@ export function CouponControl({ compact = false, onAnnouncement }: CouponControl
               removeCoupon();
               onAnnouncement?.('Coupon removed.');
             }}
-            className="min-h-[36px] px-2 text-[#4A3E2D] hover:text-red-600 text-xs underline ml-2 focus-ring rounded-sm shrink-0"
+            className="min-h-[36px] px-2 text-slate-600 hover:text-red-600 text-xs underline ml-2 focus-ring rounded-sm shrink-0"
           >
             Remove
           </button>
@@ -130,14 +130,14 @@ export function CouponControl({ compact = false, onAnnouncement }: CouponControl
       ) : (
         <div className="space-y-1.5">
           {!compact && (
-            <label htmlFor={inputId} className="block text-xs font-medium text-[#4A3E2D]">
+            <label htmlFor={inputId} className="block text-xs font-medium text-slate-700">
               Coupon Code
             </label>
           )}
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Tag
-                className="w-4 h-4 text-[#7A694F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -157,7 +157,7 @@ export function CouponControl({ compact = false, onAnnouncement }: CouponControl
                 }}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? errorId : undefined}
-                className={`w-full pl-9 pr-3 py-2 bg-[#FFFDF8] border border-[#DEC99C] rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] uppercase ${
+                className={`w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900 uppercase ${
                   compact ? 'min-h-[40px] text-xs' : 'min-h-[44px] text-sm'
                 }`}
               />

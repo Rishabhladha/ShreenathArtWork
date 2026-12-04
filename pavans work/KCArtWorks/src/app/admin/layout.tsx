@@ -29,7 +29,7 @@ export default async function AdminLayout({
       <>
         <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_INIT_SCRIPT }} />
         <AdminThemeProvider>
-          <div className="admin-shell min-h-screen bg-[#FAF7EE] dark:bg-neutral-950 text-[#231C10] dark:text-neutral-100 flex flex-col antialiased [font-variant-numeric:lining-nums_tabular-nums]">
+          <div className="admin-shell min-h-screen bg-white dark:bg-neutral-950 text-slate-900 dark:text-neutral-100 flex flex-col antialiased [font-variant-numeric:lining-nums_tabular-nums]">
             <main className="flex-1">
               {children}
             </main>
@@ -43,7 +43,7 @@ export default async function AdminLayout({
     <>
       <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_INIT_SCRIPT }} />
       <AdminThemeProvider>
-        <div className="admin-shell min-h-screen bg-[#FAF7EE] dark:bg-neutral-950 text-[#231C10] dark:text-neutral-100 flex flex-col antialiased [font-variant-numeric:lining-nums_tabular-nums]">
+        <div className="admin-shell min-h-screen bg-white dark:bg-neutral-950 text-slate-900 dark:text-neutral-100 flex flex-col antialiased [font-variant-numeric:lining-nums_tabular-nums]">
           <AdminHeader user={session.user} />
           <div className="flex-1 flex overflow-hidden">
             <AdminSidebar role={session.user.role} />

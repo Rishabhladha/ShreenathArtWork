@@ -82,33 +82,33 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
         <div className="w-12 h-12 bg-emerald-50 text-emerald-700 rounded-full flex items-center justify-center mx-auto border border-emerald-200">
           <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
           Thank you for your order
         </h1>
-        <p className="text-sm text-[#4A3E2D] max-w-md mx-auto">
+        <p className="text-sm text-slate-600 max-w-md mx-auto">
           Your order has been received by our Nathdwara gallery. We will prepare and pack your artwork safely.
         </p>
       </div>
 
       {/* Order Details */}
-      <div className="p-5 sm:p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DEC99C] pb-4">
+      <div className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div className="space-y-1">
-            <span className="text-xs text-[#7A694F] block">Order Reference</span>
+            <span className="text-xs text-slate-500 block">Order Reference</span>
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xl sm:text-2xl font-bold text-[#231C10]">
+              <span className="text-xl sm:text-2xl font-bold text-slate-900">
                 {order.orderNumber}
               </span>
               <CopyReferenceButton value={order.orderNumber} label="Copy ID" />
             </div>
           </div>
           <div className="sm:text-right space-y-1">
-            <span className="text-xs text-[#7A694F] block">Payment</span>
+            <span className="text-xs text-slate-500 block">Payment</span>
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md border ${
                 order.paymentStatus === 'PAID'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-[#F5EFE0] text-[#2E2518] border-[#DEC99C]'
+                  : 'bg-slate-50 text-slate-800 border-slate-200'
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -124,19 +124,19 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
         </div>
 
         <div className="space-y-2.5">
-          <h2 className="text-sm font-semibold text-[#231C10]">
+          <h2 className="text-sm font-semibold text-slate-900">
             Items ({order.items.length})
           </h2>
-          <div className="divide-y divide-[#DEC99C] border border-[#DEC99C] rounded-md bg-[#FFFDF8]">
+          <div className="divide-y divide-slate-200 border border-slate-200 rounded-md bg-white">
             {order.items.map((item) => (
-              <div key={item.id} className="p-3.5 flex justify-between text-xs text-[#4A3E2D] gap-4">
+              <div key={item.id} className="p-3.5 flex justify-between text-xs text-slate-600 gap-4">
                 <div>
-                  <p className="font-semibold text-[#231C10] text-sm">{item.titleSnapshot}</p>
-                  <p className="text-xs text-[#7A694F] mt-0.5">
+                  <p className="font-semibold text-slate-900 text-sm">{item.titleSnapshot}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Size: {item.sizeSnapshot} • Frame: {item.frameSnapshot} • Qty: {item.quantity}
                   </p>
                 </div>
-                <span className="font-semibold text-sm text-[#231C10] shrink-0">
+                <span className="font-semibold text-sm text-slate-900 shrink-0">
                   {formatPrice(item.subtotal)}
                 </span>
               </div>
@@ -144,10 +144,10 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
           </div>
         </div>
 
-        <div className="border-t border-[#DEC99C] pt-4 space-y-2 text-xs sm:text-sm">
-          <div className="flex justify-between text-[#4A3E2D]">
+        <div className="border-t border-slate-200 pt-4 space-y-2 text-xs sm:text-sm">
+          <div className="flex justify-between text-slate-600">
             <span>Subtotal</span>
-            <span className="font-medium text-[#231C10]">{formatPrice(order.subtotal)}</span>
+            <span className="font-medium text-slate-900">{formatPrice(order.subtotal)}</span>
           </div>
           {order.discount > 0 && (
             <div className="flex justify-between text-emerald-700 font-medium">
@@ -155,26 +155,26 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
               <span>- {formatPrice(order.discount)}</span>
             </div>
           )}
-          <div className="flex justify-between text-[#4A3E2D]">
+          <div className="flex justify-between text-slate-600">
             <span>Shipping</span>
             <span className={order.shippingFee === 0 ? 'text-emerald-700 font-semibold' : ''}>
               {order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}
             </span>
           </div>
-          <div className="border-t border-[#DEC99C] pt-3 flex justify-between text-base font-bold text-[#231C10]">
+          <div className="border-t border-slate-200 pt-3 flex justify-between text-base font-bold text-slate-900">
             <span>Total</span>
             <span>{formatPrice(order.total)}</span>
           </div>
         </div>
 
-        <div className="border-t border-[#DEC99C] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="p-4 bg-[#F5EFE0] border border-[#DEC99C] rounded-md space-y-1">
-            <h3 className="font-semibold text-sm text-[#231C10] flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-[#8C6205]" aria-hidden="true" />
+        <div className="border-t border-slate-200 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-1">
+            <h3 className="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-blue-600" aria-hidden="true" />
               <span>Delivery Address</span>
             </h3>
-            <p className="text-[#4A3E2D] leading-relaxed">
-              <strong className="text-[#231C10]">{addressData.customerName}</strong>
+            <p className="text-slate-600 leading-relaxed">
+              <strong className="text-slate-900">{addressData.customerName}</strong>
               {addressData.addressLine1 && (
                 <>
                   <br />
@@ -203,12 +203,12 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
             </p>
           </div>
 
-          <div className="p-4 bg-[#F5EFE0] border border-[#DEC99C] rounded-md space-y-1">
-            <h3 className="font-semibold text-sm text-[#231C10] flex items-center gap-1.5">
-              <Truck className="w-4 h-4 text-[#8C6205]" aria-hidden="true" />
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-1">
+            <h3 className="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
+              <Truck className="w-4 h-4 text-blue-600" aria-hidden="true" />
               <span>Dispatch &amp; Packaging</span>
             </h3>
-            <p className="text-[#4A3E2D] leading-relaxed">
+            <p className="text-slate-600 leading-relaxed">
               Dispatched from Nathdwara via insured courier in protective multi-layer wooden crating.
             </p>
           </div>
@@ -232,10 +232,10 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
         </Link>
       </div>
 
-      <div className="text-center text-xs text-[#4A3E2D] space-y-1 p-4 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg">
+      <div className="text-center text-xs text-slate-600 space-y-1 p-4 bg-slate-50 border border-slate-200 rounded-lg">
         <p>Need help with your order?</p>
-        <p className="text-[#231C10] font-semibold flex flex-wrap items-center justify-center gap-2">
-          <Phone className="w-3.5 h-3.5 text-[#8C6205]" aria-hidden="true" />
+        <p className="text-slate-900 font-semibold flex flex-wrap items-center justify-center gap-2">
+          <Phone className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
           <span>{galleryPhone} | {galleryEmail}</span>
         </p>
       </div>

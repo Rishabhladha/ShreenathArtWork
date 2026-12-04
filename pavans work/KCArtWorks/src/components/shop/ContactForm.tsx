@@ -45,15 +45,15 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
   };
 
   const inputClass =
-    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FFFDF8] border rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] transition-colors';
+    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 transition-colors';
 
   return (
-    <div className="p-6 sm:p-8 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-6">
-      <div className="space-y-1 border-b border-[#DEC99C] pb-4">
-        <h2 className="text-xl font-semibold text-[#231C10]">
+    <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-6">
+      <div className="space-y-1 border-b border-slate-200 pb-4">
+        <h2 className="text-xl font-semibold text-slate-900">
           Send a Message
         </h2>
-        <p className="text-xs sm:text-sm text-[#4A3E2D]">
+        <p className="text-xs sm:text-sm text-slate-600">
           Fill in your details and we will reply within 24 hours.
         </p>
       </div>
@@ -65,10 +65,10 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
           className="p-6 bg-emerald-50 border border-emerald-200 rounded-md space-y-3 text-center"
         >
           <CheckCircle2 className="w-9 h-9 text-emerald-700 mx-auto" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-[#231C10]">
+          <h3 className="text-base font-semibold text-slate-900">
             Message Sent
           </h3>
-          <p className="text-xs sm:text-sm text-[#4A3E2D] max-w-sm mx-auto">
+          <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto">
             Thank you for contacting {businessName}. Our team will respond shortly.
           </p>
           <button
@@ -92,7 +92,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-name" className="block text-xs font-medium text-[#4A3E2D]">
+            <label htmlFor="contact-name" className="block text-xs font-medium text-slate-700">
               Your Name <span aria-hidden="true">*</span>
             </label>
             <input
@@ -102,7 +102,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
               {...register('name')}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'contact-name-error' : undefined}
-              className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-[#DEC99C]'}`}
+              className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-slate-200'}`}
               placeholder="Full name"
             />
             {errors.name && (
@@ -114,7 +114,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="contact-email" className="block text-xs font-medium text-[#4A3E2D]">
+              <label htmlFor="contact-email" className="block text-xs font-medium text-slate-700">
                 Email Address <span aria-hidden="true">*</span>
               </label>
               <input
@@ -125,7 +125,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
                 {...register('email')}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? 'contact-email-error' : undefined}
-                className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-[#DEC99C]'}`}
+                className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-slate-200'}`}
                 placeholder="email@example.com"
               />
               {errors.email && (
@@ -136,7 +136,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="contact-phone" className="block text-xs font-medium text-[#4A3E2D]">
+              <label htmlFor="contact-phone" className="block text-xs font-medium text-slate-700">
                 Phone (Optional)
               </label>
               <input
@@ -147,7 +147,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
                 {...register('phone')}
                 aria-invalid={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? 'contact-phone-error' : undefined}
-                className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-[#DEC99C]'}`}
+                className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-slate-200'}`}
                 placeholder="10-digit number"
               />
               {errors.phone && (
@@ -159,7 +159,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-subject" className="block text-xs font-medium text-[#4A3E2D]">
+            <label htmlFor="contact-subject" className="block text-xs font-medium text-slate-700">
               Subject <span aria-hidden="true">*</span>
             </label>
             <input
@@ -168,7 +168,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
               {...register('subject')}
               aria-invalid={Boolean(errors.subject)}
               aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
-              className={`${inputClass} ${errors.subject ? 'border-red-600' : 'border-[#DEC99C]'}`}
+              className={`${inputClass} ${errors.subject ? 'border-red-600' : 'border-slate-200'}`}
               placeholder="e.g. Question about Kamal Talai Pichwai"
             />
             {errors.subject && (
@@ -179,7 +179,7 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="contact-message" className="block text-xs font-medium text-[#4A3E2D]">
+            <label htmlFor="contact-message" className="block text-xs font-medium text-slate-700">
               Your Message <span aria-hidden="true">*</span>
             </label>
             <textarea
@@ -188,8 +188,8 @@ export function ContactForm({ businessName = 'KC Art Works' }: { businessName?: 
               {...register('message')}
               aria-invalid={Boolean(errors.message)}
               aria-describedby={errors.message ? 'contact-message-error' : undefined}
-              className={`w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] ${
-                errors.message ? 'border-red-600' : 'border-[#DEC99C]'
+              className={`w-full px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 ${
+                errors.message ? 'border-red-600' : 'border-slate-200'
               }`}
               placeholder="Share details about the painting, dimensions, or your question..."
             />

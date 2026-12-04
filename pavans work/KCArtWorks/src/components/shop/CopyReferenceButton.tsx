@@ -30,7 +30,7 @@ export function CopyReferenceButton({
     <button
       type="button"
       onClick={handleCopy}
-      className={`min-h-[44px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[#DEC99C] bg-[#FFFDF8] text-[#231C10] hover:border-[#9E7205] hover:bg-[#F8EED3] transition-colors focus-ring ${className}`}
+      className={`min-h-[44px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 bg-white text-slate-900 hover:border-blue-600 hover:bg-blue-50 transition-colors focus-ring ${className}`}
       aria-label={copied ? `Copied ${value}` : `Copy ${value}`}
     >
       {copied ? (
@@ -40,7 +40,7 @@ export function CopyReferenceButton({
         </>
       ) : (
         <>
-          <Copy className="w-3.5 h-3.5 text-[#7A694F]" aria-hidden="true" />
+          <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
           <span>{label}</span>
         </>
       )}

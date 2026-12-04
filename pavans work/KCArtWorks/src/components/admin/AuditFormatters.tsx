@@ -33,7 +33,7 @@ export function formatAuditEntry(
 
   // 1. Action Badge Styling & Labels
   let actionLabel = action.replace(/_/g, ' ');
-  let colorClass = 'bg-[#FFFDF8] text-[#2E2518] border-[#DEC99C] dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700';
+  let colorClass = 'bg-white text-slate-800 border-slate-200 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700';
 
   if (action === 'CREATE_PRODUCT' || action.includes('CREATE') || action.includes('ADD')) {
     actionLabel = action.replace('CREATE_', '').replace('ADD_', '') + ' CREATED';
@@ -43,10 +43,10 @@ export function formatAuditEntry(
     colorClass = 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60';
   } else if (action === 'UPDATE_ORDER_STATUS') {
     actionLabel = 'ORDER STATUS ADVANCED';
-    colorClass = 'bg-[#F8EED3] text-[#8C6205] border-[#DEC99C] dark:bg-[#C59B27]/15 dark:text-[#F0D57A] dark:border-[#C59B27]/30';
+    colorClass = 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30';
   } else if (action.includes('REFUND')) {
     actionLabel = 'REFUND ISSUED';
-    colorClass = 'bg-[#F5EFE0] text-[#8C6205] border-[#DEC99C] dark:bg-neutral-800 dark:text-[#F0D57A] dark:border-neutral-700';
+    colorClass = 'bg-slate-50 text-blue-700 border-slate-200 dark:bg-neutral-800 dark:text-blue-300 dark:border-neutral-700';
   } else if (action === 'EMAIL_VERIFIED') {
     actionLabel = 'EMAIL VERIFIED';
     colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60';
@@ -225,13 +225,13 @@ export function AuditDetailCell({
   return (
     <div className="space-y-1.5 py-1">
       <div className="flex items-center gap-2">
-        <span className="font-semibold text-[#231C10] dark:text-neutral-100 text-xs">
+        <span className="font-semibold text-slate-900 dark:text-neutral-100 text-xs">
           {formatted.headline}
         </span>
         {formatted.entityLink && (
           <Link
             href={formatted.entityLink}
-            className="text-[#8C6205] dark:text-[#E5C158] hover:text-[#7D5903] dark:hover:text-[#F0D57A] inline-flex items-center text-[10px] gap-0.5 font-medium ml-1"
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 inline-flex items-center text-[10px] gap-0.5 font-medium ml-1"
             title="Inspect record"
           >
             <span>View Record</span>
@@ -245,9 +245,9 @@ export function AuditDetailCell({
           {formatted.chips.map((c, i) => (
             <span
               key={i}
-              className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 text-[#4A3E2D] dark:text-neutral-300"
+              className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-neutral-300"
             >
-              <strong className="text-[#231C10] dark:text-neutral-100 mr-1">{c.label}:</strong> {c.value}
+              <strong className="text-slate-900 dark:text-neutral-100 mr-1">{c.label}:</strong> {c.value}
             </span>
           ))}
         </div>

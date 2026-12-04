@@ -93,12 +93,12 @@ export function CatalogFilterControls({
       <button
         type="button"
         onClick={openDrawer}
-        className="min-h-[44px] px-4 py-2 bg-[#FFFDF8] border border-[#DEC99C] hover:border-[#B8860B] rounded-md text-xs font-semibold text-[#231C10] inline-flex items-center gap-2 focus-ring"
+        className="min-h-[44px] px-4 py-2 bg-white border border-slate-200 hover:border-blue-500 rounded-md text-xs font-semibold text-slate-900 inline-flex items-center gap-2 focus-ring"
       >
-        <SlidersHorizontal className="w-4 h-4 text-[#8C6205]" />
+        <SlidersHorizontal className="w-4 h-4 text-blue-600" />
         <span>Filters &amp; Sort</span>
         {activeCount > 0 && (
-          <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#9E7205] text-white text-[10px] font-bold inline-flex items-center justify-center">
+          <span className="min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold inline-flex items-center justify-center">
             {activeCount}
           </span>
         )}
@@ -108,12 +108,12 @@ export function CatalogFilterControls({
         ref={dialogRef}
         aria-labelledby={titleId}
         {...({ closedby: 'any' } as Record<string, string>)}
-        className="m-auto w-[calc(100vw-1.5rem)] max-w-md max-h-[85vh] p-0 bg-[#FFFDF8] text-[#231C10] border border-[#DEC99C] rounded-lg shadow-xl overscroll-contain backdrop:bg-[#231C10]/50 backdrop:overflow-hidden backdrop:overscroll-contain open:flex open:flex-col"
+        className="m-auto w-[calc(100vw-1.5rem)] max-w-md max-h-[85vh] p-0 bg-white text-slate-900 border border-slate-200 rounded-lg shadow-xl overscroll-contain backdrop:bg-slate-900/50 backdrop:overflow-hidden backdrop:overscroll-contain open:flex open:flex-col"
       >
-        <div className="flex items-center justify-between px-5 py-4 bg-[#FFFDF8] border-b border-[#DEC99C] shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-[#8C6205]" />
-            <p id={titleId} className="text-base font-semibold text-[#231C10]">
+            <SlidersHorizontal className="w-4 h-4 text-blue-600" />
+            <p id={titleId} className="text-base font-semibold text-slate-900">
               Filter Paintings
             </p>
           </div>
@@ -122,7 +122,7 @@ export function CatalogFilterControls({
             onClick={closeDrawer}
             autoFocus
             aria-label="Close filters"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#7A694F] hover:text-[#231C10] border border-[#DEC99C] rounded-md bg-[#FFFDF8] focus-ring"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 border border-slate-200 rounded-md bg-white focus-ring"
           >
             <X className="w-4 h-4" />
           </button>
@@ -130,7 +130,7 @@ export function CatalogFilterControls({
 
         <div className="p-5 space-y-6 overflow-y-auto flex-1">
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Collection
             </p>
             <div className="flex flex-wrap gap-2">
@@ -140,8 +140,8 @@ export function CatalogFilterControls({
                 onClick={() => setDraftCategory('')}
                 className={`min-h-[44px] px-3.5 py-2 text-xs rounded-md border transition-colors focus-ring ${
                   !draftCategory
-                    ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
-                    : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
+                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
                 }`}
               >
                 All Paintings
@@ -156,8 +156,8 @@ export function CatalogFilterControls({
                     onClick={() => setDraftCategory(cat.slug)}
                     className={`min-h-[44px] px-3.5 py-2 text-xs rounded-md border transition-colors focus-ring ${
                       isSelected
-                        ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
-                        : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
+                        ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
                     }`}
                   >
                     {cat.name}
@@ -167,8 +167,8 @@ export function CatalogFilterControls({
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-4 border-t border-[#DEC99C]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
+          <div className="space-y-2.5 pt-4 border-t border-slate-200">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Price Range
             </p>
             <div className="grid grid-cols-1 gap-2">
@@ -185,20 +185,20 @@ export function CatalogFilterControls({
                     }}
                     className={`min-h-[44px] px-3.5 py-2 text-xs rounded-md border flex items-center justify-between transition-colors focus-ring ${
                       isSelected
-                        ? 'bg-[#F8EED3] text-[#8C6205] border-[#9E7205] font-semibold'
-                        : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
+                        ? 'bg-blue-50 text-blue-700 border-blue-600 font-semibold'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
                     }`}
                   >
                     <span>{preset.label}</span>
-                    {isSelected && <Check className="w-4 h-4 text-[#8C6205]" />}
+                    {isSelected && <Check className="w-4 h-4 text-blue-600" />}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-4 border-t border-[#DEC99C]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
+          <div className="space-y-2.5 pt-4 border-t border-slate-200">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Availability
             </p>
             <button
@@ -207,17 +207,17 @@ export function CatalogFilterControls({
               onClick={() => setDraftInStock((prev) => !prev)}
               className={`w-full min-h-[44px] px-3.5 py-2 text-xs rounded-md border flex items-center justify-between transition-colors focus-ring ${
                 draftInStock
-                  ? 'bg-[#F8EED3] text-[#8C6205] border-[#9E7205] font-semibold'
-                  : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
+                  ? 'bg-blue-50 text-blue-700 border-blue-600 font-semibold'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
               }`}
             >
               <span>In stock only</span>
-              {draftInStock && <Check className="w-4 h-4 text-[#8C6205]" />}
+              {draftInStock && <Check className="w-4 h-4 text-blue-600" />}
             </button>
           </div>
 
-          <div className="space-y-2.5 pt-4 border-t border-[#DEC99C]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#7A694F]">
+          <div className="space-y-2.5 pt-4 border-t border-slate-200">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Sort
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -231,8 +231,8 @@ export function CatalogFilterControls({
                     onClick={() => setDraftSort(opt.key)}
                     className={`min-h-[44px] px-3 py-2 text-xs rounded-md border text-left transition-colors focus-ring ${
                       isSelected
-                        ? 'bg-[#F8EED3] text-[#8C6205] border-[#9E7205] font-semibold'
-                        : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] hover:border-[#C59B27]'
+                        ? 'bg-blue-50 text-blue-700 border-blue-600 font-semibold'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
                     }`}
                   >
                     {opt.label}
@@ -243,7 +243,7 @@ export function CatalogFilterControls({
           </div>
         </div>
 
-        <div className="p-4 bg-[#FFFDF8] border-t border-[#DEC99C] flex items-center gap-3 shrink-0">
+        <div className="p-4 bg-white border-t border-slate-200 flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={handleReset}

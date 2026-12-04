@@ -14,18 +14,18 @@ export default function AppleIcon() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#FAF7EE',
-          border: '6px solid #B8860B',
-          color: '#231C10',
+          backgroundColor: '#FFFFFF',
+          border: '6px solid #2563EB',
+          color: '#0F172A',
         }}
       >
         <span
           style={{
             fontSize: '76px',
             fontWeight: 700,
-            fontFamily: 'serif',
+            fontFamily: 'sans-serif',
             letterSpacing: '-2px',
-            color: '#9E7205',
+            color: '#2563EB',
           }}
         >
           KC
@@ -34,7 +34,7 @@ export default function AppleIcon() {
           style={{
             fontSize: '13px',
             fontFamily: 'sans-serif',
-            color: '#4A3E2D',
+            color: '#475569',
             letterSpacing: '2px',
             marginTop: '4px',
           }}

@@ -76,41 +76,41 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
   };
 
   return (
-    <footer className="bg-[#1C1917] text-[#FAF7EE] border-t border-[#382D1C] mt-auto pb-24 lg:pb-0 print:hidden">
+    <footer className="bg-slate-50 text-slate-900 border-t border-slate-200 mt-auto pb-24 lg:pb-0 print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
           {/* Gallery Info */}
           <div className="lg:col-span-4 space-y-3">
-            <span className="block font-serif text-xl tracking-wide font-semibold text-[#FAF7EE]">
+            <span className="block text-lg font-semibold text-slate-900">
               {businessName}
             </span>
-            <div className="space-y-2 text-xs text-[#A8A29E]">
+            <div className="space-y-2 text-xs text-slate-600">
               <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-[#C59B27] shrink-0 mt-0.5" aria-hidden="true" />
+                <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="lining-nums tabular-nums">{galleryAddress}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#C59B27] shrink-0" aria-hidden="true" />
+                <Phone className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                 <a
                   href={getWhatsAppHref(galleryPhone)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-[#F8D98C] transition-colors py-0.5 focus-ring rounded-sm lining-nums tabular-nums"
+                  className="hover:text-blue-600 transition-colors py-0.5 focus-ring rounded-sm lining-nums tabular-nums"
                 >
                   {galleryPhone}
                 </a>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#C59B27] shrink-0" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                 <a
                   href={`mailto:${galleryEmail}`}
-                  className="hover:text-[#F8D98C] transition-colors py-0.5 focus-ring rounded-sm"
+                  className="hover:text-blue-600 transition-colors py-0.5 focus-ring rounded-sm"
                 >
                   {galleryEmail}
                 </a>
               </div>
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#C59B27] shrink-0" aria-hidden="true" />
+                <Clock className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                 <span className="lining-nums tabular-nums">{openingHours}</span>
               </div>
               {(instagramHref || facebookHref) && (
@@ -120,7 +120,7 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
                       href={instagramHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#F8D98C] transition-colors py-1 focus-ring rounded-sm"
+                      className="inline-flex items-center gap-1 hover:text-blue-600 transition-colors py-1 focus-ring rounded-sm"
                     >
                       <span>Instagram</span>
                       <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -131,7 +131,7 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
                       href={facebookHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#F8D98C] transition-colors py-1 focus-ring rounded-sm"
+                      className="inline-flex items-center gap-1 hover:text-blue-600 transition-colors py-1 focus-ring rounded-sm"
                     >
                       <span>Facebook</span>
                       <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -144,32 +144,32 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
 
           {/* Collections */}
           <div className="lg:col-span-2 space-y-2.5">
-            <h3 className="font-serif text-base font-semibold text-[#FAF7EE] tracking-wide">
+            <h3 className="text-sm font-semibold text-slate-900">
               Shop
             </h3>
-            <ul className="space-y-1.5 text-xs text-[#A8A29E]">
+            <ul className="space-y-1.5 text-xs text-slate-600">
               <li>
-                <Link href={PATHS.catalog()} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.catalog()} className="hover:text-blue-600 transition-colors inline-block py-1">
                   All Paintings
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.category('pichwai')} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.category('pichwai')} className="hover:text-blue-600 transition-colors inline-block py-1">
                   Pichwai Art
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.category('shreenathji-portraits')} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.category('shreenathji-portraits')} className="hover:text-blue-600 transition-colors inline-block py-1">
                   Sanctum Portraits
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.category('festival-and-utsav')} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.category('festival-and-utsav')} className="hover:text-blue-600 transition-colors inline-block py-1">
                   Festival &amp; Utsav
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.customOrder} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.customOrder} className="hover:text-blue-600 transition-colors inline-block py-1">
                   Custom Order
                 </Link>
               </li>
@@ -178,32 +178,32 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
 
           {/* Help & Policies */}
           <div className="lg:col-span-2 space-y-2.5">
-            <h3 className="font-serif text-base font-semibold text-[#FAF7EE] tracking-wide">
+            <h3 className="text-sm font-semibold text-slate-900">
               Help
             </h3>
-            <ul className="space-y-1.5 text-xs text-[#A8A29E]">
+            <ul className="space-y-1.5 text-xs text-slate-600">
               <li>
-                <Link href={PATHS.account.orders} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.account.orders} className="hover:text-blue-600 transition-colors inline-block py-1">
                   My Orders
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.info.about} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.info.about} className="hover:text-blue-600 transition-colors inline-block py-1">
                   About Us
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.info.faq} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.info.faq} className="hover:text-blue-600 transition-colors inline-block py-1">
                   FAQ
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.info.shippingReturns} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.info.shippingReturns} className="hover:text-blue-600 transition-colors inline-block py-1">
                   Shipping &amp; Returns
                 </Link>
               </li>
               <li>
-                <Link href={PATHS.info.contact} className="hover:text-[#F8D98C] transition-colors inline-block py-1">
+                <Link href={PATHS.info.contact} className="hover:text-blue-600 transition-colors inline-block py-1">
                   Contact
                 </Link>
               </li>
@@ -212,15 +212,15 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
 
           {/* Newsletter */}
           <div className="lg:col-span-4 space-y-2.5">
-            <h3 className="font-serif text-base font-semibold text-[#FAF7EE] tracking-wide">
+            <h3 className="text-sm font-semibold text-slate-900">
               Updates
             </h3>
-            <p className="text-xs text-[#A8A29E] leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Get notified when new paintings and seasonal collections arrive.
             </p>
 
             {status === 'success' ? (
-              <div className="p-3 bg-[#231C10] border border-[#DEC99C] text-xs text-[#86EFAC] flex items-center gap-2 rounded-md">
+              <div className="p-3 bg-white border border-emerald-200 text-xs text-emerald-700 flex items-center gap-2 rounded-md">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Subscribed. Thank you!</span>
               </div>
@@ -233,7 +233,7 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
                     placeholder="Enter your email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#2B2621] border border-[#3D352C] rounded-md focus:border-[#C59B27] focus-ring text-[#FAF7EE] placeholder:text-[#A8A29E] min-h-[44px]"
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900 placeholder:text-slate-400 min-h-[44px]"
                   />
                   <button
                     type="submit"
@@ -245,7 +245,7 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
                   </button>
                 </div>
                 {status === 'error' && (
-                  <p className="text-xs text-red-400">{errorMessage}</p>
+                  <p className="text-xs text-red-600">{errorMessage}</p>
                 )}
               </form>
             )}
@@ -253,15 +253,15 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 mt-8 border-t border-[#382D1C] flex flex-col sm:flex-row items-center justify-between text-xs text-[#A8A29E] gap-4">
+        <div className="pt-6 mt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>
             © {new Date().getFullYear()} {businessName}. Nathdwara, Rajasthan.
           </p>
           <div className="flex items-center gap-5">
-            <Link href={PATHS.info.privacy} className="hover:text-[#F8D98C] transition-colors py-1">
+            <Link href={PATHS.info.privacy} className="hover:text-blue-600 transition-colors py-1">
               Privacy
             </Link>
-            <Link href={PATHS.info.terms} className="hover:text-[#F8D98C] transition-colors py-1">
+            <Link href={PATHS.info.terms} className="hover:text-blue-600 transition-colors py-1">
               Terms
             </Link>
           </div>

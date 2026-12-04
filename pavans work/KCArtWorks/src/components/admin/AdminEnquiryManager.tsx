@@ -57,7 +57,7 @@ export function AdminEnquiryManager({
           {error}
         </div>
       )}
-      <div role="tablist" aria-label="Inquiry categories" className="flex border-b border-[#DEC99C] dark:border-neutral-800 text-xs">
+      <div role="tablist" aria-label="Inquiry categories" className="flex border-b border-slate-200 dark:border-neutral-800 text-xs">
         <button
           type="button"
           role="tab"
@@ -65,8 +65,8 @@ export function AdminEnquiryManager({
           onClick={() => setTab('custom')}
           className={`min-h-[44px] py-2.5 px-4 border-b-2 font-medium transition-colors focus-ring ${
             tab === 'custom'
-              ? 'border-[#9E7205] dark:border-[#C59B27] text-[#8C6205] dark:text-[#E5C158] font-semibold'
-              : 'border-transparent text-[#7A694F] dark:text-neutral-400 hover:text-[#231C10] dark:hover:text-neutral-100'
+              ? 'border-blue-600 dark:border-blue-400 text-blue-600 dark:text-blue-400 font-semibold'
+              : 'border-transparent text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-100'
           }`}
         >
           Custom Commission Requests ({itemsList.custom.length})
@@ -78,8 +78,8 @@ export function AdminEnquiryManager({
           onClick={() => setTab('contact')}
           className={`min-h-[44px] py-2.5 px-4 border-b-2 font-medium transition-colors focus-ring ${
             tab === 'contact'
-              ? 'border-[#9E7205] dark:border-[#C59B27] text-[#8C6205] dark:text-[#E5C158] font-semibold'
-              : 'border-transparent text-[#7A694F] dark:text-neutral-400 hover:text-[#231C10] dark:hover:text-neutral-100'
+              ? 'border-blue-600 dark:border-blue-400 text-blue-600 dark:text-blue-400 font-semibold'
+              : 'border-transparent text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-100'
           }`}
         >
           Contact Messages ({itemsList.contact.length})
@@ -89,25 +89,25 @@ export function AdminEnquiryManager({
       {tab === 'custom' && (
         <div role="tabpanel" className="space-y-4">
           {itemsList.custom.length === 0 ? (
-            <div className="p-10 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg text-xs text-[#7A694F] dark:text-neutral-400 text-center">
+            <div className="p-10 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg text-xs text-slate-500 dark:text-neutral-400 text-center">
               No custom commission requests received yet.
             </div>
           ) : (
             itemsList.custom.map((item) => (
               <div
                 key={item.id}
-                className="p-5 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3 text-xs"
+                className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs"
               >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#DEC99C] dark:border-neutral-800 pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 dark:border-neutral-800 pb-3">
                   <div>
-                    <span className="font-bold text-base text-[#231C10] dark:text-neutral-100">
+                    <span className="font-bold text-base text-slate-900 dark:text-neutral-100">
                       {item.name}
                     </span>
-                    <p className="text-xs text-[#4A3E2D] dark:text-neutral-300">
-                      Phone: <a href={`tel:${item.phone}`} className="text-[#8C6205] dark:text-[#E5C158] hover:underline font-medium">{item.phone}</a>{' '}
+                    <p className="text-xs text-slate-600 dark:text-neutral-300">
+                      Phone: <a href={`tel:${item.phone}`} className="text-blue-600 dark:text-blue-400 hover:underline font-medium">{item.phone}</a>{' '}
                       • Email: {item.email}
                     </p>
-                    <p className="text-[11px] text-[#7A694F] dark:text-neutral-500">
+                    <p className="text-[11px] text-slate-400 dark:text-neutral-500">
                       Received on {new Date(item.createdAt).toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -121,7 +121,7 @@ export function AdminEnquiryManager({
                       value={item.status}
                       onChange={(e) => handleUpdate('custom_order', item.id, e.target.value as InquiryStatus)}
                       disabled={savingId === item.id}
-                      className="min-h-[36px] px-2.5 py-1 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring"
+                      className="min-h-[36px] px-2.5 py-1 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
                     >
                       <option value="NEW">New</option>
                       <option value="IN_PROGRESS">In Progress</option>
@@ -130,23 +130,23 @@ export function AdminEnquiryManager({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#4A3E2D] dark:text-neutral-300">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-600 dark:text-neutral-300">
                   <div>
-                    <span className="text-[#7A694F] dark:text-neutral-500 block">Medium:</span>
+                    <span className="text-slate-400 dark:text-neutral-500 block">Medium:</span>
                     <span>{item.medium || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-[#7A694F] dark:text-neutral-500 block">Dimensions:</span>
+                    <span className="text-slate-400 dark:text-neutral-500 block">Dimensions:</span>
                     <span>{item.dimensions || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-[#7A694F] dark:text-neutral-500 block">Budget:</span>
+                    <span className="text-slate-400 dark:text-neutral-500 block">Budget:</span>
                     <span>{item.budget || '—'}</span>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#E8DAC0] dark:border-neutral-800">
-                  <p className="text-[#4A3E2D] dark:text-neutral-300 leading-relaxed whitespace-pre-line">
+                <div className="pt-2 border-t border-slate-100 dark:border-neutral-800">
+                  <p className="text-slate-700 dark:text-neutral-300 leading-relaxed whitespace-pre-line">
                     {item.description}
                   </p>
                 </div>
@@ -159,25 +159,25 @@ export function AdminEnquiryManager({
       {tab === 'contact' && (
         <div role="tabpanel" className="space-y-4">
           {itemsList.contact.length === 0 ? (
-            <div className="p-10 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg text-xs text-[#7A694F] dark:text-neutral-400 text-center">
+            <div className="p-10 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg text-xs text-slate-500 dark:text-neutral-400 text-center">
               No contact messages received yet.
             </div>
           ) : (
             itemsList.contact.map((msg) => (
               <div
                 key={msg.id}
-                className="p-5 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-3 text-xs"
+                className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs"
               >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#DEC99C] dark:border-neutral-800 pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 dark:border-neutral-800 pb-3">
                   <div>
-                    <span className="font-bold text-base text-[#231C10] dark:text-neutral-100">
+                    <span className="font-bold text-base text-slate-900 dark:text-neutral-100">
                       {msg.name}
                     </span>
-                    <p className="text-xs text-[#4A3E2D] dark:text-neutral-300">
+                    <p className="text-xs text-slate-600 dark:text-neutral-300">
                       Email: {msg.email} {msg.phone ? `• Phone: ${msg.phone}` : ''}
                     </p>
-                    <p className="text-[11px] text-[#7A694F] dark:text-neutral-500">
-                      Subject: <strong className="text-[#231C10] dark:text-neutral-100">{msg.subject}</strong> • Received{' '}
+                    <p className="text-[11px] text-slate-400 dark:text-neutral-500">
+                      Subject: <strong className="text-slate-900 dark:text-neutral-100">{msg.subject}</strong> • Received{' '}
                       {new Date(msg.createdAt).toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -191,7 +191,7 @@ export function AdminEnquiryManager({
                       value={msg.status}
                       onChange={(e) => handleUpdate('contact', msg.id, e.target.value as InquiryStatus)}
                       disabled={savingId === msg.id}
-                      className="min-h-[36px] px-2.5 py-1 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring"
+                      className="min-h-[36px] px-2.5 py-1 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
                     >
                       <option value="NEW">New</option>
                       <option value="IN_PROGRESS">In Progress</option>
@@ -201,7 +201,7 @@ export function AdminEnquiryManager({
                 </div>
 
                 <div>
-                  <p className="text-[#4A3E2D] dark:text-neutral-300 leading-relaxed whitespace-pre-line">
+                  <p className="text-slate-700 dark:text-neutral-300 leading-relaxed whitespace-pre-line">
                     {msg.message}
                   </p>
                 </div>

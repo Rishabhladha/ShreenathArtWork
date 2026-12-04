@@ -134,14 +134,14 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
       )}
 
       {/* Business & Physical Gallery Information */}
-      <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-        <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+      <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
           Gallery & Contact Information
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label htmlFor="settings-business-name" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-business-name" className="block font-medium text-slate-700 dark:text-neutral-300">
               Business Name
             </label>
             <input
@@ -150,12 +150,12 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               required
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="settings-phone" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-phone" className="block font-medium text-slate-700 dark:text-neutral-300">
               Phone / WhatsApp
             </label>
             <input
@@ -164,12 +164,12 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="settings-email" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-email" className="block font-medium text-slate-700 dark:text-neutral-300">
               Email
             </label>
             <input
@@ -178,12 +178,12 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="settings-hours" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-hours" className="block font-medium text-slate-700 dark:text-neutral-300">
               Opening Hours
             </label>
             <input
@@ -192,12 +192,12 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               required
               value={openingHours}
               onChange={(e) => setOpeningHours(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
             />
           </div>
 
           <div className="sm:col-span-2 space-y-1">
-            <label htmlFor="settings-address" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-address" className="block font-medium text-slate-700 dark:text-neutral-300">
               Gallery Address
             </label>
             <input
@@ -206,21 +206,21 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               required
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
             />
           </div>
         </div>
       </div>
 
       {/* Shipping & Delivery Configuration */}
-      <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-        <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+      <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
           Insured Shipping Rates & Rules
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label htmlFor="settings-standard-shipping" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-standard-shipping" className="block font-medium text-slate-700 dark:text-neutral-300">
               Standard Shipping Fee (INR)
             </label>
             <input
@@ -229,12 +229,12 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               required
               value={standardShippingRupees}
               onChange={(e) => setStandardShippingRupees(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="settings-free-shipping" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-free-shipping" className="block font-medium text-slate-700 dark:text-neutral-300">
               Free Shipping Threshold (INR)
             </label>
             <input
@@ -243,15 +243,15 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               required
               value={freeShippingThresholdRupees}
               onChange={(e) => setFreeShippingThresholdRupees(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
             />
           </div>
         </div>
       </div>
 
       {/* Taxes & Payment Methods */}
-      <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-        <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+      <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
           GST & Payment Methods
         </h2>
 
@@ -263,12 +263,12 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
                 type="checkbox"
                 checked={gstEnabled}
                 onChange={(e) => setGstEnabled(e.target.checked)}
-                className="rounded accent-[#9E7205] w-4 h-4 focus-ring"
+                className="rounded accent-blue-600 w-4 h-4 focus-ring"
               />
-              <span className="font-medium text-[#231C10] dark:text-neutral-100">Enable GST Calculation</span>
+              <span className="font-medium text-slate-900 dark:text-neutral-100">Enable GST Calculation</span>
             </label>
             <div className="space-y-1">
-              <label htmlFor="settings-gst-rate" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+              <label htmlFor="settings-gst-rate" className="block font-medium text-slate-700 dark:text-neutral-300">
                 GST Rate Percentage (%)
               </label>
               <input
@@ -276,7 +276,7 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
                 type="number"
                 value={gstRatePercent}
                 onChange={(e) => setGstRatePercent(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
               />
             </div>
           </div>
@@ -288,17 +288,17 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
                 type="checkbox"
                 checked={codEnabled}
                 onChange={(e) => setCodEnabled(e.target.checked)}
-                className="rounded accent-[#9E7205] w-4 h-4 focus-ring"
+                className="rounded accent-blue-600 w-4 h-4 focus-ring"
               />
-              <span className="font-medium text-[#231C10] dark:text-neutral-100">Allow Cash on Delivery (COD)</span>
+              <span className="font-medium text-slate-900 dark:text-neutral-100">Allow Cash on Delivery (COD)</span>
             </label>
           </div>
         </div>
       </div>
 
       {/* Announcement Bar */}
-      <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-        <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+      <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
           Announcement Banner
         </h2>
 
@@ -308,13 +308,13 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
             type="checkbox"
             checked={announcementBarActive}
             onChange={(e) => setAnnouncementBarActive(e.target.checked)}
-            className="rounded accent-[#9E7205] w-4 h-4 focus-ring"
+            className="rounded accent-blue-600 w-4 h-4 focus-ring"
           />
-          <span className="font-medium text-[#231C10] dark:text-neutral-100">Show Top Announcement Bar</span>
+          <span className="font-medium text-slate-900 dark:text-neutral-100">Show Top Announcement Bar</span>
         </label>
 
         <div className="space-y-1">
-          <label htmlFor="settings-announcement-text" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+          <label htmlFor="settings-announcement-text" className="block font-medium text-slate-700 dark:text-neutral-300">
             Announcement Text
           </label>
           <input
@@ -322,19 +322,19 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
             type="text"
             value={announcementBarText}
             onChange={(e) => setAnnouncementBarText(e.target.value)}
-            className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 focus-ring"
+            className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
           />
         </div>
       </div>
 
       {/* Social Media Links */}
-      <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-        <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+      <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
           Social Media Links
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label htmlFor="settings-instagram" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-instagram" className="block font-medium text-slate-700 dark:text-neutral-300">
               Instagram Profile URL
             </label>
             <input
@@ -343,11 +343,11 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               placeholder="https://instagram.com/kcartworks"
               value={instagramUrl}
               onChange={(e) => setInstagramUrl(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-ring"
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="settings-facebook" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-facebook" className="block font-medium text-slate-700 dark:text-neutral-300">
               Facebook Page URL
             </label>
             <input
@@ -356,20 +356,20 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               placeholder="https://facebook.com/kcartworks"
               value={facebookUrl}
               onChange={(e) => setFacebookUrl(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500 focus-ring"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-ring"
             />
           </div>
         </div>
       </div>
 
       {/* Legal & Store Policies */}
-      <div className="p-6 bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg space-y-4">
-        <h2 className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+      <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
           Legal & Store Policies
         </h2>
         <div className="space-y-4">
           <div className="space-y-1">
-            <label htmlFor="settings-policy-terms" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-policy-terms" className="block font-medium text-slate-700 dark:text-neutral-300">
               Terms & Conditions Policy
             </label>
             <textarea
@@ -377,11 +377,11 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               rows={4}
               value={policyTerms}
               onChange={(e) => setPolicyTerms(e.target.value)}
-              className="w-full px-3 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 font-sans text-xs focus-ring"
+              className="w-full px-3 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 font-sans text-xs focus-ring"
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="settings-policy-privacy" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-policy-privacy" className="block font-medium text-slate-700 dark:text-neutral-300">
               Privacy Policy
             </label>
             <textarea
@@ -389,11 +389,11 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               rows={4}
               value={policyPrivacy}
               onChange={(e) => setPolicyPrivacy(e.target.value)}
-              className="w-full px-3 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 font-sans text-xs focus-ring"
+              className="w-full px-3 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 font-sans text-xs focus-ring"
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="settings-policy-shipping" className="block font-medium text-[#4A3E2D] dark:text-neutral-300">
+            <label htmlFor="settings-policy-shipping" className="block font-medium text-slate-700 dark:text-neutral-300">
               Shipping & Returns Policy
             </label>
             <textarea
@@ -401,7 +401,7 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
               rows={4}
               value={policyShipping}
               onChange={(e) => setPolicyShipping(e.target.value)}
-              className="w-full px-3 py-2 bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md text-[#231C10] dark:text-neutral-100 font-sans text-xs focus-ring"
+              className="w-full px-3 py-2 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 font-sans text-xs focus-ring"
             />
           </div>
         </div>

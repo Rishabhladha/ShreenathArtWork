@@ -60,24 +60,24 @@ export function AdminHeader({ user }: AdminHeaderProps) {
 
   return (
     <>
-      <header className="h-16 bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 px-4 sm:px-6 flex items-center justify-between border-b border-[#DEC99C] dark:border-neutral-800 shrink-0 sticky top-0 z-30 print:hidden">
+      <header className="h-16 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 px-4 sm:px-6 flex items-center justify-between border-b border-slate-200 dark:border-neutral-800 shrink-0 sticky top-0 z-30 print:hidden">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setOpenForPath(mobileDrawerOpen ? null : pathname)}
             aria-expanded={mobileDrawerOpen}
             aria-controls={drawerId}
-            className="min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center text-[#4A3E2D] dark:text-neutral-300 hover:text-[#8C6205] dark:hover:text-[#E5C158] hover:bg-[#F5EFE0] dark:hover:bg-neutral-800 md:hidden rounded-md transition-colors focus-ring"
+            className="min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center text-slate-600 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-neutral-800 md:hidden rounded-md transition-colors focus-ring"
             aria-label={mobileDrawerOpen ? 'Close management menu' : 'Open management menu'}
           >
             {mobileDrawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
           <Link href={PATHS.admin.dashboard} className="flex items-center gap-2 focus-ring rounded-md">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-[#9E7205] text-white text-xs font-bold">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-blue-600 text-white text-xs font-bold">
               KC
             </span>
-            <span className="text-base font-semibold text-[#231C10] dark:text-neutral-100">
+            <span className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               KC Art Works
             </span>
           </Link>
@@ -90,7 +90,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
             href={PATHS.home}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#4A3E2D] dark:text-neutral-300 hover:text-[#8C6205] dark:hover:text-[#E5C158] flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-md hover:bg-[#F5EFE0] dark:hover:bg-neutral-800 transition-colors focus-ring font-medium"
+            className="text-slate-600 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-md hover:bg-slate-50 dark:hover:bg-neutral-800 transition-colors focus-ring font-medium"
             title="Open Storefront in new tab"
           >
             <span className="hidden sm:inline">View Store</span>
@@ -98,12 +98,12 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           </Link>
 
           {user && (
-            <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-[#DEC99C] dark:border-neutral-800">
+            <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-slate-200 dark:border-neutral-800">
               <div className="text-right hidden sm:block">
-                <span className="block font-medium truncate max-w-[150px] text-[#231C10] dark:text-neutral-100">
+                <span className="block font-medium truncate max-w-[150px] text-slate-900 dark:text-neutral-100">
                   {user.name || user.email}
                 </span>
-                <span className="text-[10px] text-[#8C6205] dark:text-[#E5C158] uppercase tracking-wider font-mono font-semibold">
+                <span className="text-[10px] text-blue-600 dark:text-blue-400 uppercase tracking-wider font-mono font-semibold">
                   {user.role}
                 </span>
               </div>
@@ -119,7 +119,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                     },
                   })
                 }
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#7A694F] dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring cursor-pointer"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring cursor-pointer"
                 title="Sign Out"
                 aria-label="Sign Out"
               >
@@ -154,22 +154,22 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           }
           pressedOutsideRef.current = false;
         }}
-        className="md:hidden fixed inset-0 m-0 p-0 w-full h-full max-w-none max-h-none bg-transparent border-0 overscroll-contain backdrop:bg-[#231C10]/50 dark:backdrop:bg-neutral-950/75 backdrop:overflow-hidden backdrop:overscroll-contain open:flex print:hidden"
+        className="md:hidden fixed inset-0 m-0 p-0 w-full h-full max-w-none max-h-none bg-transparent border-0 overscroll-contain backdrop:bg-slate-900/50 dark:backdrop:bg-neutral-950/75 backdrop:overflow-hidden backdrop:overscroll-contain open:flex print:hidden"
       >
           <div
             ref={sheetRef}
-            className="w-4/5 max-w-xs bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 h-[100svh] flex flex-col shadow-xl overflow-y-auto overscroll-contain border-r border-[#DEC99C] dark:border-neutral-800"
+            className="w-4/5 max-w-xs bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 h-[100svh] flex flex-col shadow-xl overflow-y-auto overscroll-contain border-r border-slate-200 dark:border-neutral-800"
           >
-            <div className="px-4 py-3 bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 flex items-center justify-between border-b border-[#DEC99C] dark:border-neutral-800 shrink-0">
+            <div className="px-4 py-3 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 flex items-center justify-between border-b border-slate-200 dark:border-neutral-800 shrink-0">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#8C6205] dark:text-[#E5C158]" />
+                <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <span className="font-semibold text-sm">Menu</span>
               </div>
               <button
                 type="button"
                 autoFocus
                 onClick={() => setOpenForPath(null)}
-                className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center text-[#7A694F] dark:text-neutral-400 hover:text-[#231C10] dark:hover:text-white hover:bg-[#F5EFE0] dark:hover:bg-neutral-800 rounded-md transition-colors focus-ring"
+                className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-neutral-800 rounded-md transition-colors focus-ring"
                 aria-label="Close menu"
               >
                 <X className="w-4 h-4" />
@@ -177,12 +177,12 @@ export function AdminHeader({ user }: AdminHeaderProps) {
             </div>
 
             {user && (
-              <div className="px-4 py-3 bg-[#F5EFE0] dark:bg-neutral-800/60 border-b border-[#DEC99C] dark:border-neutral-800 flex items-center justify-between shrink-0">
+              <div className="px-4 py-3 bg-slate-50 dark:bg-neutral-800/60 border-b border-slate-200 dark:border-neutral-800 flex items-center justify-between shrink-0">
                 <div className="min-w-0 pr-2">
-                  <p className="text-xs font-semibold text-[#231C10] dark:text-neutral-100 truncate">{user.name || user.email}</p>
-                  <p className="text-[11px] text-[#7A694F] dark:text-neutral-400 truncate">{user.email}</p>
+                  <p className="text-xs font-semibold text-slate-900 dark:text-neutral-100 truncate">{user.name || user.email}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">{user.email}</p>
                 </div>
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[#F8EED3] dark:bg-[#C59B27]/15 text-[#8C6205] dark:text-[#F0D57A] border border-[#DEC99C] dark:border-[#C59B27]/30 shrink-0">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 shrink-0">
                   {user.role}
                 </span>
               </div>
@@ -191,7 +191,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
             <nav className="p-4 pb-16 space-y-5 flex-1">
               {visibleSections.map((section) => (
                 <div key={section.title} className="space-y-1">
-                  <h3 className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#7A694F] dark:text-neutral-500">
+                  <h3 className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
                     {section.title}
                   </h3>
                   <div className="space-y-0.5 pt-0.5">
@@ -207,14 +207,14 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                           onClick={() => setOpenForPath(null)}
                           className={`flex items-center justify-between px-3 py-2 text-xs rounded-md transition-colors min-h-[44px] focus-ring ${
                             isActive
-                              ? 'bg-[#F8EED3] dark:bg-[#C59B27]/15 text-[#8C6205] dark:text-[#F0D57A] font-semibold'
-                              : 'text-[#4A3E2D] dark:text-neutral-300 hover:text-[#231C10] dark:hover:text-white hover:bg-[#F5EFE0] dark:hover:bg-neutral-800 font-medium'
+                              ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold'
+                              : 'text-slate-700 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-neutral-800 font-medium'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 truncate">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-[#8C6205] dark:text-[#E5C158]' : 'text-[#7A694F] dark:text-neutral-500'
+                                isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-neutral-500'
                               }`}
                             />
                             <span className="truncate">{item.label}</span>
@@ -227,7 +227,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               ))}
             </nav>
 
-            <div className="p-4 border-t border-[#DEC99C] dark:border-neutral-800 bg-[#FFFDF8] dark:bg-neutral-900 space-y-2 shrink-0">
+            <div className="p-4 border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2 shrink-0">
               <Link
                 href={PATHS.home}
                 target="_blank"

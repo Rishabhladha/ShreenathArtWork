@@ -18,8 +18,8 @@ export default async function AdminCouponsPage() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="border-b border-[#DEC99C] dark:border-neutral-800 pb-4">
-        <h1 className="text-2xl font-bold text-[#231C10] dark:text-neutral-100">
+      <div className="border-b border-slate-200 dark:border-neutral-800 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100">
           Discount Coupons ({coupons.length})
         </h1>
       </div>

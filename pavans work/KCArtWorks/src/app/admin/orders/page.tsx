@@ -138,21 +138,21 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
 
   return (
     <div className="space-y-6 max-w-7xl">
-      <div className="border-b border-[#DEC99C] dark:border-neutral-800 pb-4">
-        <h1 className="text-2xl font-bold text-[#231C10] dark:text-neutral-100 lining-nums tabular-nums">
+      <div className="border-b border-slate-200 dark:border-neutral-800 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100 lining-nums tabular-nums">
           Orders &amp; Shipments ({totalCount})
         </h1>
       </div>
 
       {/* Filter Tabs / Search */}
-      <div className="bg-[#FFFDF8] dark:bg-neutral-900 p-4 border border-[#DEC99C] dark:border-neutral-800 rounded-lg flex flex-col lg:flex-row lg:items-center gap-3">
+      <div className="bg-white dark:bg-neutral-900 p-4 border border-slate-200 dark:border-neutral-800 rounded-lg flex flex-col lg:flex-row lg:items-center gap-3">
         <search className="flex-1">
           <form className="flex gap-2" method="GET" action={PATHS.admin.orders}>
             <div className="relative flex-1">
               <label htmlFor="orders-search" className="sr-only">
                 Search orders by order number, customer name, or phone
               </label>
-              <Search className="w-3.5 h-3.5 text-[#7A694F] dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 key={trimmedSearch || 'empty'}
                 id="orders-search"
@@ -160,7 +160,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                 name="search"
                 defaultValue={trimmedSearch || ''}
                 placeholder="Search by order number, customer name, or phone..."
-                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-[#FFFDF8] dark:bg-neutral-800 border border-[#DEC99C] dark:border-neutral-700 rounded-md focus:border-[#9E7205] dark:focus:border-[#B8860B] focus-ring text-[#231C10] dark:text-neutral-100 placeholder:text-[#7A694F] dark:placeholder:text-neutral-500"
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus:border-blue-600 dark:focus:border-blue-500 focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
               />
             </div>
             {validStatus && <input type="hidden" name="status" value={validStatus} />}
@@ -172,7 +172,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
             {trimmedSearch && (
               <Link
                 href={createFilterHref({ search: undefined, page: undefined })}
-                className="btn-secondary text-xs py-2 px-3 shrink-0 inline-flex items-center gap-1 text-[#4A3E2D] dark:text-neutral-300 hover:text-[#231C10] dark:hover:text-white"
+                className="btn-secondary text-xs py-2 px-3 shrink-0 inline-flex items-center gap-1 text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white"
                 aria-label="Clear order search"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -197,8 +197,8 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                 aria-current={active ? 'page' : undefined}
                 className={`min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md border transition-colors focus-ring ${
                   active
-                    ? 'bg-[#9E7205] text-white border-[#9E7205] font-semibold'
-                    : 'bg-[#FFFDF8] dark:bg-neutral-800 text-[#4A3E2D] dark:text-neutral-300 border-[#DEC99C] dark:border-neutral-700 hover:bg-[#F5EFE0] dark:hover:bg-neutral-700 hover:text-[#231C10] dark:hover:text-white'
+                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                    : 'bg-white dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 border-slate-200 dark:border-neutral-700 hover:bg-slate-50 dark:hover:bg-neutral-700 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {st}
@@ -209,7 +209,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
       </div>
 
       {/* Orders Table */}
-      <div className="bg-[#FFFDF8] dark:bg-neutral-900 border border-[#DEC99C] dark:border-neutral-800 rounded-lg overflow-hidden">
+      <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg overflow-hidden">
         <div
           tabIndex={0}
           role="region"
@@ -218,7 +218,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
         >
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F5EFE0] dark:bg-neutral-800/70 border-b border-[#DEC99C] dark:border-neutral-800 text-[#4A3E2D] dark:text-neutral-300 font-semibold">
+              <tr className="bg-slate-50 dark:bg-neutral-800/70 border-b border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-300 font-semibold">
                 <th scope="col" className="py-3 px-3">Order Number</th>
                 <th scope="col" className="py-3 px-3">Date</th>
                 <th scope="col" className="py-3 px-3">Customer</th>
@@ -229,26 +229,26 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                 <th scope="col" className="py-3 px-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DEC99C] dark:divide-neutral-800">
+            <tbody className="divide-y divide-slate-200 dark:divide-neutral-800">
               {orders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#7A694F] dark:text-neutral-400">
-                    <ShoppingBag className="w-6 h-6 mx-auto mb-2 text-[#8C6205] dark:text-[#E5C158]" />
-                    <p className="font-medium text-[#231C10] dark:text-neutral-100">No orders found</p>
+                  <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-neutral-400">
+                    <ShoppingBag className="w-6 h-6 mx-auto mb-2 text-blue-600 dark:text-blue-400" />
+                    <p className="font-medium text-slate-900 dark:text-neutral-100">No orders found</p>
                   </td>
                 </tr>
               ) : (
                 orders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-[#F5EFE0] dark:hover:bg-neutral-800/50 transition-colors">
-                    <td className="py-3 px-3 font-mono font-semibold text-[#231C10] dark:text-neutral-100 whitespace-nowrap">
+                  <tr key={ord.id} className="hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
+                    <td className="py-3 px-3 font-mono font-semibold text-slate-900 dark:text-neutral-100 whitespace-nowrap">
                       <Link
                         href={PATHS.admin.orderDetail(ord.id)}
-                        className="hover:text-[#8C6205] dark:hover:text-[#E5C158] hover:underline"
+                        className="hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
                       >
                         {ord.orderNumber}
                       </Link>
                     </td>
-                    <td className="py-3 px-3 text-[#4A3E2D] dark:text-neutral-300 whitespace-nowrap">
+                    <td className="py-3 px-3 text-slate-600 dark:text-neutral-300 whitespace-nowrap">
                       {new Date(ord.createdAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
@@ -256,14 +256,14 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                       })}
                     </td>
                     <td className="py-3 px-3">
-                      <p className="font-medium text-[#231C10] dark:text-neutral-100">{ord.customerName}</p>
-                      <p className="text-[11px] text-[#7A694F] dark:text-neutral-400">{ord.customerPhone}</p>
+                      <p className="font-medium text-slate-900 dark:text-neutral-100">{ord.customerName}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">{ord.customerPhone}</p>
                     </td>
                     <td className="py-3 px-3">
-                      <p className="font-medium text-[#231C10] dark:text-neutral-100">
+                      <p className="font-medium text-slate-900 dark:text-neutral-100">
                         {ord.items.length} item{ord.items.length > 1 ? 's' : ''}
                       </p>
-                      <p className="text-[11px] text-[#7A694F] dark:text-neutral-400 truncate max-w-xs">
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate max-w-xs">
                         {ord.items.map((i) => i.titleSnapshot).join(', ')}
                       </p>
                     </td>
@@ -273,12 +273,12 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                           ord.status === 'DELIVERED'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
                             : ord.status === 'SHIPPED'
-                            ? 'bg-[#F8EED3] text-[#8C6205] border-[#DEC99C] dark:bg-[#C59B27]/15 dark:text-[#F0D57A] dark:border-[#C59B27]/30'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
                             : ord.status === 'CONFIRMED' || ord.status === 'PACKED'
                             ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
                             : ord.status === 'CANCELLED'
                             ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60'
-                            : 'bg-[#FFFDF8] text-[#4A3E2D] border-[#DEC99C] dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700'
+                            : 'bg-white text-slate-600 border-slate-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700'
                         }`}
                       >
                         {ord.status}
@@ -290,7 +290,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                           ord.paymentStatus === 'PAID'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
                             : ord.paymentStatus === 'REFUNDED'
-                            ? 'bg-[#F5EFE0] text-[#8C6205] border-[#DEC99C] dark:bg-neutral-800 dark:text-[#F0D57A] dark:border-neutral-700'
+                            ? 'bg-slate-50 text-blue-700 border-slate-200 dark:bg-neutral-800 dark:text-blue-300 dark:border-neutral-700'
                             : ord.paymentStatus === 'FAILED'
                             ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60'
                             : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
@@ -299,7 +299,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                         {ord.paymentStatus} ({ord.paymentMethod})
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right font-medium text-[#231C10] dark:text-neutral-100 whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-medium text-slate-900 dark:text-neutral-100 whitespace-nowrap">
                       {formatPrice(ord.total)}
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
@@ -319,11 +319,11 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
       </div>
 
       {totalPages > 1 && (
-        <div className="pt-4 border-t border-[#DEC99C] dark:border-neutral-800 flex items-center justify-between text-xs">
+        <div className="pt-4 border-t border-slate-200 dark:border-neutral-800 flex items-center justify-between text-xs">
           {currentPage > 1 ? (
             <Link
               href={createFilterHref({ page: currentPage - 1 })}
-              className="flex items-center gap-1.5 px-4 py-2.5 border border-[#DEC99C] dark:border-neutral-700 bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 hover:bg-[#F5EFE0] dark:hover:bg-neutral-800 hover:border-[#B8860B] rounded-md transition-colors min-h-[44px] focus-ring"
+              className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:border-blue-500 rounded-md transition-colors min-h-[44px] focus-ring"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Previous</span>
@@ -331,22 +331,22 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
           ) : (
             <span
               aria-disabled="true"
-              className="flex items-center gap-1.5 px-4 py-2.5 border border-[#E8DAC0] dark:border-neutral-800 text-[#7A694F] dark:text-neutral-600 rounded-md min-h-[44px] select-none"
+              className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-100 dark:border-neutral-800 text-slate-400 dark:text-neutral-600 rounded-md min-h-[44px] select-none"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Previous</span>
             </span>
           )}
 
-          <span className="text-[#4A3E2D] dark:text-neutral-400 dark:[&>span]:text-neutral-100 font-medium lining-nums tabular-nums">
-            Page <span className="font-semibold text-[#231C10]">{currentPage}</span> of{' '}
-            <span className="font-semibold text-[#231C10]">{totalPages}</span>
+          <span className="text-slate-600 dark:text-neutral-400 dark:[&>span]:text-neutral-100 font-medium lining-nums tabular-nums">
+            Page <span className="font-semibold text-slate-900">{currentPage}</span> of{' '}
+            <span className="font-semibold text-slate-900">{totalPages}</span>
           </span>
 
           {currentPage < totalPages ? (
             <Link
               href={createFilterHref({ page: currentPage + 1 })}
-              className="flex items-center gap-1.5 px-4 py-2.5 border border-[#DEC99C] dark:border-neutral-700 bg-[#FFFDF8] dark:bg-neutral-900 text-[#231C10] dark:text-neutral-100 hover:bg-[#F5EFE0] dark:hover:bg-neutral-800 hover:border-[#B8860B] rounded-md transition-colors min-h-[44px] focus-ring"
+              className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:border-blue-500 rounded-md transition-colors min-h-[44px] focus-ring"
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4" />
@@ -354,7 +354,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
           ) : (
             <span
               aria-disabled="true"
-              className="flex items-center gap-1.5 px-4 py-2.5 border border-[#E8DAC0] dark:border-neutral-800 text-[#7A694F] dark:text-neutral-600 rounded-md min-h-[44px] select-none"
+              className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-100 dark:border-neutral-800 text-slate-400 dark:text-neutral-600 rounded-md min-h-[44px] select-none"
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4" />

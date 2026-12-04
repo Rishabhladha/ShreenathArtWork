@@ -65,19 +65,19 @@ export default async function FAQPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
-      <div className="border-b border-[#DEC99C] pb-5">
-        <h1 className="text-2xl sm:text-4xl font-bold text-[#231C10]">
+      <div className="border-b border-slate-200 pb-5">
+        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">
           Frequently Asked Questions
         </h1>
       </div>
 
       <FaqAccordion items={FAQS} />
 
-      <div className="p-6 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg space-y-3">
-        <h2 className="text-lg font-semibold text-[#231C10]">
+      <div className="p-6 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+        <h2 className="text-lg font-semibold text-slate-900">
           Still have questions?
         </h2>
-        <p className="text-sm text-[#4A3E2D]">
+        <p className="text-sm text-slate-600">
           Contact our team in Nathdwara for help with sizing, framing, or orders.
         </p>
         <div className="pt-1 flex flex-wrap gap-3">

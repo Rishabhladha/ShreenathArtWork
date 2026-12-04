@@ -55,17 +55,17 @@ function RegisterContent() {
   };
 
   const inputClass =
-    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FFFDF8] border rounded-md focus:border-[#9E7205] focus-ring text-[#231C10] transition-colors';
+    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 transition-colors';
 
   return (
     <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
       <div className="text-center">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
           Create Account
         </h1>
       </div>
 
-      <div className="p-6 sm:p-8 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-4">
+      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-4">
         {serverError && (
           <div
             role="alert"
@@ -83,17 +83,17 @@ function RegisterContent() {
             className="p-6 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-2"
           >
             <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto" aria-hidden="true" />
-            <p className="text-base font-semibold text-[#231C10]">
+            <p className="text-base font-semibold text-slate-900">
               Account Created
             </p>
-            <p className="text-xs text-[#4A3E2D]">
+            <p className="text-xs text-slate-600">
               We sent a 6-digit verification code to <strong>{registeredEmail}</strong>. Redirecting...
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1.5">
-              <label htmlFor="register-name" className="block text-xs font-medium text-[#4A3E2D]">
+              <label htmlFor="register-name" className="block text-xs font-medium text-slate-700">
                 Full Name <span aria-hidden="true">*</span>
               </label>
               <input
@@ -103,7 +103,7 @@ function RegisterContent() {
                 {...register('name')}
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? 'register-name-error' : undefined}
-                className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-[#DEC99C]'}`}
+                className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-slate-200'}`}
                 placeholder="Full name"
               />
               {errors.name && (
@@ -114,7 +114,7 @@ function RegisterContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="register-email" className="block text-xs font-medium text-[#4A3E2D]">
+              <label htmlFor="register-email" className="block text-xs font-medium text-slate-700">
                 Email Address <span aria-hidden="true">*</span>
               </label>
               <input
@@ -125,7 +125,7 @@ function RegisterContent() {
                 {...register('email')}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? 'register-email-error' : undefined}
-                className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-[#DEC99C]'}`}
+                className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-slate-200'}`}
                 placeholder="name@example.com"
               />
               {errors.email && (
@@ -136,7 +136,7 @@ function RegisterContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="register-phone" className="block text-xs font-medium text-[#4A3E2D]">
+              <label htmlFor="register-phone" className="block text-xs font-medium text-slate-700">
                 Mobile Phone (Optional)
               </label>
               <input
@@ -147,7 +147,7 @@ function RegisterContent() {
                 {...register('phone')}
                 aria-invalid={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? 'register-phone-error' : undefined}
-                className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-[#DEC99C]'}`}
+                className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-slate-200'}`}
                 placeholder="9079901405"
               />
               {errors.phone && (
@@ -158,7 +158,7 @@ function RegisterContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="register-password" className="block text-xs font-medium text-[#4A3E2D]">
+              <label htmlFor="register-password" className="block text-xs font-medium text-slate-700">
                 Password <span aria-hidden="true">*</span>
               </label>
               <PasswordInput
@@ -167,7 +167,7 @@ function RegisterContent() {
                 {...register('password')}
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={errors.password ? 'register-password-error' : undefined}
-                className="min-h-[44px] py-2 text-sm bg-[#FFFDF8] border-[#DEC99C] text-[#231C10]"
+                className="min-h-[44px] py-2 text-sm bg-white border-slate-200 text-slate-900"
                 placeholder="Minimum 8 characters"
               />
               {errors.password && (
@@ -188,11 +188,11 @@ function RegisterContent() {
           </form>
         )}
 
-        <div className="pt-3 border-t border-[#DEC99C] text-center text-xs text-[#4A3E2D]">
+        <div className="pt-3 border-t border-slate-200 text-center text-xs text-slate-600">
           <span>Already have an account? </span>
           <Link
             href={callbackUrl ? PATHS.account.login(callbackUrl) : PATHS.account.login()}
-            className="inline-flex items-center min-h-[36px] px-1 text-[#8C6205] font-semibold hover:underline focus-ring rounded-sm"
+            className="inline-flex items-center min-h-[36px] px-1 text-blue-600 font-semibold hover:underline focus-ring rounded-sm"
           >
             Sign In
           </Link>
@@ -206,7 +206,7 @@ export default function RegisterPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="max-w-md mx-auto p-12 text-center text-xs text-[#7A694F]">
+        <div className="max-w-md mx-auto p-12 text-center text-xs text-slate-500">
           Loading...
         </div>
       }

@@ -33,18 +33,18 @@ export default async function TermsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
-      <div className="border-b border-[#DEC99C] pb-5 space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-bold text-[#231C10]">
+      <div className="border-b border-slate-200 pb-5 space-y-2">
+        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">
           Terms and Conditions
         </h1>
-        <p className="text-xs text-[#7A694F]">
+        <p className="text-xs text-slate-500">
           Governing law: Republic of India. Exclusive legal jurisdiction: Nathdwara, Rajasthan.
         </p>
       </div>
 
-      <div className="space-y-5 text-xs sm:text-sm text-[#4A3E2D] leading-relaxed">
-        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-[#231C10]">
+      <div className="space-y-5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-slate-900">
             1. Agreement and Identity
           </h2>
           <p>
@@ -52,8 +52,8 @@ export default async function TermsPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-[#231C10]">
+        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-slate-900">
             2. Orders, Authenticity and Handcrafted Nature
           </h2>
           <p>
@@ -61,8 +61,8 @@ export default async function TermsPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-[#231C10]">
+        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-slate-900">
             3. Pricing and GST
           </h2>
           <p>
@@ -70,8 +70,8 @@ export default async function TermsPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-[#231C10]">
+        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-slate-900">
             4. Payment and Order Acceptance
           </h2>
           <p>
@@ -81,8 +81,8 @@ export default async function TermsPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-[#231C10]">
+        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-slate-900">
             5. Intellectual Property
           </h2>
           <p>
@@ -90,8 +90,8 @@ export default async function TermsPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-[#231C10]">
+        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-slate-900">
             6. Limitation of Liability
           </h2>
           <p>
@@ -99,8 +99,8 @@ export default async function TermsPage() {
           </p>
         </section>
 
-        <section className="p-6 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg space-y-2.5">
-          <h2 className="text-lg font-semibold text-[#231C10]">
+        <section className="p-6 bg-white border border-slate-200 rounded-lg space-y-2.5">
+          <h2 className="text-lg font-semibold text-slate-900">
             7. Governing Law and Jurisdiction
           </h2>
           <p>
@@ -109,8 +109,8 @@ export default async function TermsPage() {
         </section>
 
         {policyParagraphs.length > 0 && (
-          <section className="p-6 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg space-y-2.5">
-            <h2 className="text-lg font-semibold text-[#231C10]">
+          <section className="p-6 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+            <h2 className="text-lg font-semibold text-slate-900">
               Gallery Policy Notice
             </h2>
             {policyParagraphs.map((paragraph, index) => (
@@ -121,17 +121,17 @@ export default async function TermsPage() {
           </section>
         )}
 
-        <section className="p-6 bg-[#F5EFE0] border border-[#DEC99C] rounded-lg space-y-2">
-          <h2 className="text-base font-semibold text-[#231C10]">
+        <section className="p-6 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+          <h2 className="text-base font-semibold text-slate-900">
             Support Contact
           </h2>
           <p className="lining-nums tabular-nums">
             For questions regarding these terms or an order, contact {businessName} at{' '}
-            <a href={`mailto:${email}`} className="text-[#8C6205] underline hover:text-[#7D5903]">
+            <a href={`mailto:${email}`} className="text-blue-600 underline hover:text-blue-700">
               {email}
             </a>{' '}
             or call/WhatsApp{' '}
-            <span className="font-semibold text-[#231C10]">{phone}</span>.
+            <span className="font-semibold text-slate-900">{phone}</span>.
           </p>
         </section>
 

@@ -76,17 +76,17 @@ export default function CartPage() {
         aria-busy="true"
         aria-label="Loading shopping cart"
       >
-        <div className="border-b border-[#DEC99C] pb-4 flex items-baseline justify-between">
-          <div className="h-8 w-52 bg-[#E8DAC0] rounded-md" />
-          <div className="h-6 w-20 bg-[#EFE6D2] rounded-md" />
+        <div className="border-b border-slate-200 pb-4 flex items-baseline justify-between">
+          <div className="h-8 w-52 bg-slate-200 rounded-md" />
+          <div className="h-6 w-20 bg-slate-100 rounded-md" />
         </div>
-        <div className="h-14 bg-[#EFE6D2] border border-[#DEC99C] rounded-lg" />
+        <div className="h-14 bg-slate-100 border border-slate-200 rounded-lg" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
-            <div className="h-32 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg" />
-            <div className="h-32 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg" />
+            <div className="h-32 bg-white border border-slate-200 rounded-lg" />
+            <div className="h-32 bg-white border border-slate-200 rounded-lg" />
           </div>
-          <div className="h-72 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg" />
+          <div className="h-72 bg-white border border-slate-200 rounded-lg" />
         </div>
       </div>
     );
@@ -95,14 +95,14 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-5">
-        <div className="w-16 h-16 rounded-full bg-[#F8EED3] border border-[#DEC99C] flex items-center justify-center mx-auto text-[#8C6205]">
+        <div className="w-16 h-16 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center mx-auto text-blue-600">
           <ShoppingBag className="w-7 h-7" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
             Your cart is empty
           </h1>
-          <p className="text-sm text-[#4A3E2D] max-w-md mx-auto">
+          <p className="text-sm text-slate-600 max-w-md mx-auto">
             Browse our collection of authentic Pichwai and devotional paintings from Nathdwara.
           </p>
         </div>
@@ -121,15 +121,15 @@ export default function CartPage() {
         {cartAnnouncement}
       </p>
 
-      <div className="border-b border-[#DEC99C] pb-4 flex flex-wrap items-baseline justify-between gap-4">
+      <div className="border-b border-slate-200 pb-4 flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#231C10] lining-nums">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 lining-nums">
             Shopping Cart ({totalItemCount} {totalItemCount === 1 ? 'item' : 'items'})
           </h1>
         </div>
         {confirmClearCart ? (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[#4A3E2D]">Clear all items?</span>
+            <span className="text-xs text-slate-600">Clear all items?</span>
             <button
               type="button"
               onClick={() => {
@@ -153,7 +153,7 @@ export default function CartPage() {
           <button
             type="button"
             onClick={() => setConfirmClearCart(true)}
-            className="min-h-[40px] px-3 text-xs font-medium text-[#7A694F] hover:text-red-600 focus-ring rounded-md"
+            className="min-h-[40px] px-3 text-xs font-medium text-slate-500 hover:text-red-600 focus-ring rounded-md"
           >
             Clear Cart
           </button>
@@ -161,7 +161,7 @@ export default function CartPage() {
       </div>
 
       {/* Free Shipping Progress Indicator */}
-      <div className="bg-[#F5EFE0] px-5 py-4 border border-[#DEC99C] rounded-lg space-y-2">
+      <div className="bg-slate-50 px-5 py-4 border border-slate-200 rounded-lg space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           {threshold <= 0 || remainingForFreeShipping <= 0 ? (
             <p className="text-emerald-700 font-semibold flex items-center gap-2">
@@ -169,11 +169,11 @@ export default function CartPage() {
               <span>Free insured shipping unlocked!</span>
             </p>
           ) : (
-            <p className="text-[#4A3E2D] flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#8C6205] shrink-0" aria-hidden="true" />
+            <p className="text-slate-700 flex items-center gap-2">
+              <Truck className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
               <span>
                 Add{' '}
-                <span className="font-semibold text-[#231C10]">
+                <span className="font-semibold text-slate-900">
                   {formatPrice(remainingForFreeShipping)}
                 </span>{' '}
                 more for free insured shipping across India
@@ -181,12 +181,12 @@ export default function CartPage() {
             </p>
           )}
           {threshold > 0 && (
-            <span className="text-xs font-semibold text-[#4A3E2D]">{freeShippingProgress}%</span>
+            <span className="text-xs font-semibold text-slate-600">{freeShippingProgress}%</span>
           )}
         </div>
         {threshold > 0 && (
           <div
-            className="w-full bg-[#E8DAC0] h-2 rounded-full overflow-hidden"
+            className="w-full bg-slate-200 h-2 rounded-full overflow-hidden"
             role="progressbar"
             aria-valuenow={freeShippingProgress}
             aria-valuemin={0}
@@ -195,7 +195,7 @@ export default function CartPage() {
           >
             <div
               className={`h-full transition-all duration-500 rounded-full ${
-                remainingForFreeShipping === 0 ? 'bg-emerald-600' : 'bg-[#9E7205]'
+                remainingForFreeShipping === 0 ? 'bg-emerald-600' : 'bg-blue-600'
               }`}
               style={{ width: `${freeShippingProgress}%` }}
             />
@@ -208,11 +208,11 @@ export default function CartPage() {
           {items.map((item) => (
             <div
               key={item.id}
-              className="p-4 bg-[#FFFDF8] border border-[#DEC99C] rounded-lg flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-center"
+              className="p-4 bg-white border border-slate-200 rounded-lg flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-center"
             >
               <Link
                 href={PATHS.product(item.slug)}
-                className="relative w-24 h-28 shrink-0 bg-[#F5EFE0] border border-[#DEC99C] overflow-hidden rounded-md focus-ring"
+                className="relative w-24 h-28 shrink-0 bg-slate-50 border border-slate-200 overflow-hidden rounded-md focus-ring"
               >
                 <Image
                   src={item.image || '/placeholder-artwork.svg'}
@@ -226,21 +226,21 @@ export default function CartPage() {
               <div className="flex-1 space-y-1 min-w-0">
                 <Link
                   href={PATHS.product(item.slug)}
-                  className="text-base font-semibold text-[#231C10] hover:text-[#8C6205] line-clamp-1 focus-ring rounded-sm"
+                  className="text-base font-semibold text-slate-900 hover:text-blue-600 line-clamp-1 focus-ring rounded-sm"
                 >
                   {item.title}
                 </Link>
-                <p className="text-xs text-[#4A3E2D]">
-                  Size: <span className="font-medium text-[#231C10] lining-nums">{item.size}</span> • Framing:{' '}
-                  <span className="font-medium text-[#231C10]">{item.frame}</span>
+                <p className="text-xs text-slate-600">
+                  Size: <span className="font-medium text-slate-900 lining-nums">{item.size}</span> • Framing:{' '}
+                  <span className="font-medium text-slate-900">{item.frame}</span>
                 </p>
-                <p className="text-sm font-semibold text-[#231C10] pt-0.5 lining-nums tabular-nums">
-                  {formatPrice(item.price)} <span className="text-xs font-normal text-[#7A694F]">each</span>
+                <p className="text-sm font-semibold text-slate-900 pt-0.5 lining-nums tabular-nums">
+                  {formatPrice(item.price)} <span className="text-xs font-normal text-slate-500">each</span>
                 </p>
               </div>
 
-              <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E8DAC0]">
-                <div className="flex items-center border border-[#DEC99C] bg-[#FFFDF8] rounded-md">
+              <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                <div className="flex items-center border border-slate-200 bg-white rounded-md">
                   <button
                     type="button"
                     onClick={() => {
@@ -249,14 +249,14 @@ export default function CartPage() {
                       setCartAnnouncement(`Updated ${item.title} quantity to ${nextQty}.`);
                     }}
                     disabled={item.quantity <= 1}
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#F5EFE0] disabled:opacity-30 focus-ring transition-colors"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-30 focus-ring transition-colors"
                     aria-label={`Decrease quantity for ${item.title}`}
                   >
                     <Minus className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <span
                     aria-label={`Quantity: ${item.quantity}`}
-                    className="px-3 text-sm font-semibold text-[#231C10] min-w-[2.25rem] text-center"
+                    className="px-3 text-sm font-semibold text-slate-900 min-w-[2.25rem] text-center"
                   >
                     {item.quantity}
                   </span>
@@ -268,7 +268,7 @@ export default function CartPage() {
                       setCartAnnouncement(`Updated ${item.title} quantity to ${nextQty}.`);
                     }}
                     disabled={item.quantity >= item.maxStock}
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#F5EFE0] disabled:opacity-30 focus-ring transition-colors"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-30 focus-ring transition-colors"
                     aria-label={`Increase quantity for ${item.title}`}
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
@@ -276,7 +276,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="font-bold text-base text-[#231C10] lining-nums tabular-nums">
+                  <span className="font-bold text-base text-slate-900 lining-nums tabular-nums">
                     {formatPrice(item.price * item.quantity)}
                   </span>
                   <button
@@ -285,7 +285,7 @@ export default function CartPage() {
                       removeItem(item.id);
                       setCartAnnouncement(`Removed ${item.title} from cart.`);
                     }}
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#7A694F] hover:text-red-600 hover:bg-red-50 rounded-md focus-ring transition-colors"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md focus-ring transition-colors"
                     aria-label={`Remove ${item.title} from cart`}
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -298,17 +298,17 @@ export default function CartPage() {
 
         {/* Order Summary */}
         <aside className="lg:sticky lg:top-20 space-y-6">
-          <div className="bg-[#FFFDF8] border border-[#DEC99C] rounded-lg p-5 sm:p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-[#231C10] border-b border-[#DEC99C] pb-3">
+          <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-4">
+            <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-3">
               Order Summary
             </h2>
 
-            <div className="space-y-2.5 text-sm text-[#4A3E2D]">
+            <div className="space-y-2.5 text-sm text-slate-600">
               <div className="flex justify-between">
                 <span className="lining-nums">
                   Subtotal ({totalItemCount} {totalItemCount === 1 ? 'item' : 'items'})
                 </span>
-                <span className="font-medium text-[#231C10] lining-nums tabular-nums">
+                <span className="font-medium text-slate-900 lining-nums tabular-nums">
                   {formatPrice(subtotal)}
                 </span>
               </div>
@@ -326,7 +326,7 @@ export default function CartPage() {
                   {shippingFee === 0 ? (
                     <span className="text-emerald-700 font-semibold">FREE</span>
                   ) : (
-                    <span className="font-medium text-[#231C10] lining-nums tabular-nums">
+                    <span className="font-medium text-slate-900 lining-nums tabular-nums">
                       {formatPrice(shippingFee)}
                     </span>
                   )}
@@ -334,20 +334,20 @@ export default function CartPage() {
               </div>
 
               {gstEnabled && (
-                <div className="flex justify-between text-xs text-[#7A694F] lining-nums tabular-nums">
+                <div className="flex justify-between text-xs text-slate-500 lining-nums tabular-nums">
                   <span>GST ({gstRatePercent}% included)</span>
                   <span>{formatPrice(estimatedTax)}</span>
                 </div>
               )}
 
-              <div className="border-t border-[#DEC99C] pt-3 flex justify-between text-base font-bold text-[#231C10]">
+              <div className="border-t border-slate-200 pt-3 flex justify-between text-base font-bold text-slate-900">
                 <span>Total</span>
                 <span className="lining-nums tabular-nums">{formatPrice(total)}</span>
               </div>
             </div>
 
             {/* Discount Coupon Form */}
-            <div className="border-t border-[#DEC99C] pt-4">
+            <div className="border-t border-slate-200 pt-4">
               <CouponControl onAnnouncement={setCartAnnouncement} />
             </div>
 
