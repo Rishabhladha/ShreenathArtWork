@@ -1,0 +1,100 @@
+import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import prisma from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
+import { sendEmailVerificationOtpEmail } from '@/lib/email';
+import { checkRateLimit } from '@/lib/rate-limit';
+
+export const dynamic = 'force-dynamic';
+
+export async function POST(req: Request) {
+  try {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const rateCheck = await checkRateLimit(`email-otp:${ip}`, 5, 300);
+    if (!rateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification code requests. Please wait a few minutes before trying again.' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: 'Invalid request body.' },
+        { status: 400 }
+      );
+    }
+    const { email } = body as { email?: unknown };
+
+    if (!email || typeof email !== 'string') {
+      return NextResponse.json(
+        { error: 'Please enter a valid email address.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const genericMessage =
+      'If an active account exists with this email address, a 6-digit verification code has been dispatched.';
+
+    // Verify user exists without leaking account existence or active status
+    const user = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true, name: true, email: true, emailVerified: true, isActive: true },
+    });
+
+    if (!user || !user.isActive) {
+      return NextResponse.json({
+        success: true,
+        message: genericMessage,
+      });
+    }
+
+    // Generate cryptographically secure 6-digit OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpHash = await bcrypt.hash(otp, 10);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    // Clean up old verification codes for this email
+    await prisma.emailVerificationOtp.deleteMany({
+      where: { email: cleanEmail },
+    });
+
+    // Save new code
+    await prisma.emailVerificationOtp.create({
+      data: {
+        email: cleanEmail,
+        otpHash,
+        expiresAt,
+        attempts: 0,
+        used: false,
+      },
+    });
+
+    // Send real email via Gmail SMTP; clean up unsent OTP if SMTP fails
+    try {
+      await sendEmailVerificationOtpEmail({
+        email: cleanEmail,
+        otp,
+        customerName: user.name || undefined,
+      });
+    } catch (emailErr) {
+      await prisma.emailVerificationOtp.deleteMany({
+        where: { email: cleanEmail },
+      }).catch(() => {});
+      throw emailErr;
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: genericMessage,
+    });
+  } catch (err: unknown) {
+    console.error('Failed to send verification OTP:', err);
+    return NextResponse.json(
+      { error: 'Technical error dispatching verification code. Please try again.' },
+      { status: 500 }
+    );
+  }
+}

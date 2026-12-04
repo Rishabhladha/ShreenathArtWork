@@ -1,0 +1,109 @@
+import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import prisma from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
+import { sendPasswordResetOtpEmail } from '@/lib/email';
+import { logActivityEvent } from '@/lib/events';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { forgotPasswordSchema } from '@/lib/validators';
+
+export const dynamic = 'force-dynamic';
+
+const GENERIC_SUCCESS_MESSAGE =
+  'If an account with that email exists, a 6-digit verification code has been sent.';
+
+export async function POST(req: Request) {
+  try {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const rateCheck = await checkRateLimit(`reset-otp:${ip}`, 5, 300);
+    if (!rateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many password reset requests. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: 'Invalid request body.' },
+        { status: 400 }
+      );
+    }
+
+    const parsed = forgotPasswordSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Please provide a valid email address.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanEmail = parsed.data.email;
+
+    // Check if account exists (always return generic 200 to prevent email enumeration)
+    const user = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true, name: true, email: true, isActive: true },
+    });
+
+    if (!user || !user.isActive) {
+      return NextResponse.json({
+        success: true,
+        message: GENERIC_SUCCESS_MESSAGE,
+      });
+    }
+
+    // Generate cryptographically secure 6-digit OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpHash = await bcrypt.hash(otp, 10);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    // Clean up previous OTPs for this email
+    await prisma.passwordResetOtp.deleteMany({
+      where: { email: cleanEmail },
+    });
+
+    // Save new OTP
+    await prisma.passwordResetOtp.create({
+      data: {
+        email: cleanEmail,
+        otpHash,
+        expiresAt,
+        attempts: 0,
+        used: false,
+      },
+    });
+
+    // Send email dispatch; clean up unsent OTP if SMTP fails
+    try {
+      await sendPasswordResetOtpEmail({
+        email: cleanEmail,
+        otp,
+        customerName: user.name || undefined,
+      });
+    } catch (emailErr) {
+      await prisma.passwordResetOtp.deleteMany({
+        where: { email: cleanEmail },
+      }).catch(() => {});
+      throw emailErr;
+    }
+
+    await logActivityEvent({
+      eventType: 'PASSWORD_RESET_OTP_REQUESTED',
+      userId: user.id,
+      metadata: { email: cleanEmail },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: GENERIC_SUCCESS_MESSAGE,
+    });
+  } catch (err: unknown) {
+    console.error('Failed to dispatch password reset OTP:', err);
+    return NextResponse.json(
+      { error: 'Internal technical error while processing password reset. Please try again.' },
+      { status: 500 }
+    );
+  }
+}

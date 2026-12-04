@@ -1,0 +1,131 @@
+import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import { Prisma } from '@prisma/client';
+import prisma from '@/lib/prisma';
+import { registerSchema } from '@/lib/validators';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { logActivityEvent } from '@/lib/events';
+import { sendEmailVerificationOtpEmail } from '@/lib/email';
+
+export async function POST(req: Request) {
+  try {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const rateCheck = await checkRateLimit(`register:${ip}`, 5, 300);
+    if (!rateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many registration attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
+    }
+    const result = registerSchema.safeParse(body);
+    if (!result.success) {
+      return NextResponse.json(
+        { error: result.error.issues[0]?.message || 'Validation failed' },
+        { status: 400 }
+      );
+    }
+
+    const { name, email, phone, password } = result.data;
+    const cleanEmail = email.toLowerCase().trim();
+
+    const existing = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+    });
+
+    if (existing) {
+      return NextResponse.json(
+        { error: 'An account with this email address already exists. Please sign in.' },
+        { status: 400 }
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    // Generate cryptographically secure 6-digit email verification OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpHash = await bcrypt.hash(otp, 10);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    const user = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          name,
+          email: cleanEmail,
+          phone: phone || null,
+          role: 'CUSTOMER',
+          emailVerified: false,
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          userId: createdUser.id,
+          accountId: createdUser.id,
+          providerId: 'credential',
+          password: passwordHash,
+        },
+      });
+
+      await tx.emailVerificationOtp.deleteMany({
+        where: { email: cleanEmail },
+      });
+
+      await tx.emailVerificationOtp.create({
+        data: {
+          email: cleanEmail,
+          otpHash,
+          expiresAt,
+          attempts: 0,
+          used: false,
+        },
+      });
+
+      return createdUser;
+    });
+
+    // Dispatch verification email via Gmail SMTP (non-blocking for user creation)
+    try {
+      await sendEmailVerificationOtpEmail({
+        email: cleanEmail,
+        otp,
+        customerName: name,
+      });
+    } catch (emailError) {
+      console.error('Failed to send initial verification OTP email during registration:', emailError);
+    }
+
+    await logActivityEvent({
+      eventType: 'SIGNUP',
+      userId: user.id,
+      metadata: { email: user.email },
+    });
+
+    return NextResponse.json({
+      success: true,
+      requiresVerification: true,
+      email: cleanEmail,
+      message: 'Account created! A 6-digit verification code has been dispatched to your email.',
+    });
+  } catch (error) {
+    if (
+      (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
+      (typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002')
+    ) {
+      return NextResponse.json(
+        { error: 'An account with this email address already exists. Please sign in.' },
+        { status: 400 }
+      );
+    }
+    console.error('Registration error:', error);
+    return NextResponse.json(
+      { error: 'Failed to create account. Please try again.' },
+      { status: 500 }
+    );
+  }
+}
