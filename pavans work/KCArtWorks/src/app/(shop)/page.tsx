@@ -101,7 +101,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 w-full max-w-[300px] sm:max-w-[320px] mx-auto lg:ml-auto lg:mr-0">
+            <div className="lg:col-span-5 w-full max-w-[300px] sm:max-w-[320px] mx-auto">
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
                 <div className="relative w-full aspect-[900/1341] rounded-md overflow-hidden bg-white border border-slate-200">
                   <Image
