@@ -1,28 +1,46 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
+import { getServerAuthSession } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
-    if (process.env.NODE_ENV === 'production' && process.env.PAYMENT_MODE !== 'simulated') {
+    if (process.env.NODE_ENV === 'production') {
       return NextResponse.json(
         { error: 'Simulated payment signature endpoint is disabled in production.' },
         { status: 403 }
       );
     }
 
-    const body = await req.json();
-    const { orderId, paymentId } = body;
+    const session = await getServerAuthSession();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
-    if (!orderId || !paymentId) {
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    const { orderId, paymentId } = body as { orderId?: unknown; paymentId?: unknown };
+
+    if (
+      typeof orderId !== 'string' ||
+      !orderId.trim() ||
+      typeof paymentId !== 'string' ||
+      !paymentId.trim()
+    ) {
       return NextResponse.json({ error: 'Order ID and Payment ID required' }, { status: 400 });
     }
 
-    // Verify orderId matches a pending payment record
+    // Verify orderId matches a pending payment record owned by the caller
     const payment = await prisma.payment.findFirst({
       where: {
         providerOrderId: orderId,
         status: { in: ['CREATED', 'PENDING'] },
+      },
+      include: {
+        order: { select: { userId: true } },
       },
     });
 
@@ -31,6 +49,10 @@ export async function POST(req: Request) {
         { error: 'Valid pending payment intent not found for this order ID' },
         { status: 404 }
       );
+    }
+
+    if (payment.order?.userId !== session.user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const secret = process.env.SIMULATED_RAZORPAY_SECRET || 'simulated_secret_key_nathdwara_art';

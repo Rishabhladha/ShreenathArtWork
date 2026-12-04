@@ -7,7 +7,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 export async function POST(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = checkRateLimit(`coupon:${ip}`, 10, 60);
+    const rateCheck = await checkRateLimit(`coupon:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many coupon attempts. Please slow down.' },
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     if (subtotal < coupon.minOrderValue) {
       const minInRupees = Math.round(coupon.minOrderValue / 100);
       return NextResponse.json(
-        { error: `This coupon requires a minimum cart value of Rs ${minInRupees}` },
+        { error: `This coupon requires a minimum cart value of ₹${minInRupees.toLocaleString('en-IN')}` },
         { status: 400 }
       );
     }

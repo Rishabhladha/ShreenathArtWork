@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { signOut } from 'next-auth/react';
+import { signOut } from '@/lib/auth-client';
 import { LogOut, ExternalLink, Menu, X, Shield } from 'lucide-react';
 import { Role } from '@prisma/client';
 import { PATHS, isPathActive } from '@/lib/paths';
 import { ADMIN_NAV_SECTIONS } from './adminNavConfig';
+import { AdminThemeToggle } from './AdminThemeToggle';
 
 interface AdminHeaderProps {
   user?: {
@@ -19,82 +20,107 @@ interface AdminHeaderProps {
 
 export function AdminHeader({ user }: AdminHeaderProps) {
   const pathname = usePathname();
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [openForPath, setOpenForPath] = useState<string | null>(null);
+  const mobileDrawerOpen = openForPath === pathname;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const pressedOutsideRef = useRef(false);
+  const drawerId = useId();
 
-  // Close mobile drawer when route changes
+  // Sync native <dialog> modal state without mutating document.body.style.overflow
   useEffect(() => {
-    setMobileDrawerOpen(false);
-  }, [pathname]);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-  // Prevent background scrolling when mobile drawer is open
-  useEffect(() => {
     if (mobileDrawerOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
   }, [mobileDrawerOpen]);
 
-  // If on admin login page, keep header minimal without menu
-  const isLoginPage = pathname === PATHS.admin.login();
+  // Close drawer if viewport expands past md breakpoint
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setOpenForPath(null);
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
+
+  const visibleSections = ADMIN_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter(
+      (item) => item.href !== PATHS.admin.settings || user?.role === Role.OWNER
+    ),
+  })).filter((section) => section.items.length > 0);
 
   return (
     <>
-      <header className="h-16 bg-[#262320] text-[#FAF6EF] px-4 sm:px-6 flex items-center justify-between border-b border-[#3D3934] shrink-0 sticky top-0 z-30">
+      <header className="h-16 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 px-4 sm:px-6 flex items-center justify-between border-b border-slate-200 dark:border-neutral-800 shrink-0 sticky top-0 z-30 print:hidden">
         <div className="flex items-center gap-3">
-          {/* Mobile Menu Hamburger (hidden on login page and desktop) */}
-          {!isLoginPage && (
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(!mobileDrawerOpen)}
-              className="p-2 -ml-2 text-[#E2DACD] hover:text-white md:hidden rounded-sm focus:outline-hidden focus:ring-1 focus:ring-[#DEC99C]"
-              aria-label={mobileDrawerOpen ? 'Close management menu' : 'Open management menu'}
-            >
-              {mobileDrawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setOpenForPath(mobileDrawerOpen ? null : pathname)}
+            aria-expanded={mobileDrawerOpen}
+            aria-controls={drawerId}
+            className="min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center text-slate-600 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-neutral-800 md:hidden rounded-md transition-colors focus-ring"
+            aria-label={mobileDrawerOpen ? 'Close management menu' : 'Open management menu'}
+          >
+            {mobileDrawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
 
-          <Link href={PATHS.admin.dashboard} className="flex items-center gap-2">
-            <span className="font-serif text-base sm:text-lg font-bold tracking-wide">
-              SHREENATH ART WORK
+          <Link href={PATHS.admin.dashboard} className="flex items-center gap-2 focus-ring rounded-md">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-blue-600 text-white text-xs font-bold">
+              KC
             </span>
-            <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 bg-[#FAF6EF] text-[#262320] font-sans font-semibold rounded-xs shadow-2xs">
-              Admin
+            <span className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+              KC Art
             </span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4 text-xs">
+        <div className="flex items-center gap-2 sm:gap-3 text-xs">
+          <AdminThemeToggle />
+
           <Link
             href={PATHS.home}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#E2DACD] hover:text-white flex items-center gap-1.5 py-1 px-2 rounded-sm hover:bg-white/5 transition-colors"
-            title="Open Live Gallery in new tab"
+            className="text-slate-600 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1.5 min-h-[40px] px-2.5 rounded-md hover:bg-slate-50 dark:hover:bg-neutral-800 transition-colors focus-ring font-medium"
+            title="Open Storefront in new tab"
           >
-            <span className="hidden sm:inline">Live Gallery</span>
+            <span className="hidden sm:inline">View Store</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
 
           {user && (
-            <div className="flex items-center gap-3 pl-3 sm:pl-4 border-l border-[#3D3934]">
+            <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-slate-200 dark:border-neutral-800">
               <div className="text-right hidden sm:block">
-                <span className="block font-medium truncate max-w-[140px] text-white">
+                <span className="block font-medium truncate max-w-[150px] text-slate-900 dark:text-neutral-100">
                   {user.name || user.email}
                 </span>
-                <span className="text-[10px] text-[#DEC99C] uppercase tracking-wider font-mono font-semibold">
+                <span className="text-[10px] text-blue-600 dark:text-blue-400 uppercase tracking-wider font-mono font-semibold">
                   {user.role}
                 </span>
               </div>
 
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: PATHS.admin.login() })}
-                className="p-2 text-[#E2DACD] hover:text-white hover:bg-white/10 rounded-sm transition-colors focus:outline-hidden focus:ring-1 focus:ring-[#DEC99C]"
-                title="Sign Out of Management"
+                onClick={() =>
+                  signOut({
+                    fetchOptions: {
+                      onSuccess: () => {
+                        window.location.href = PATHS.admin.login();
+                      },
+                    },
+                  })
+                }
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring cursor-pointer"
+                title="Sign Out"
                 aria-label="Sign Out"
               >
                 <LogOut className="w-4 h-4" />
@@ -104,54 +130,70 @@ export function AdminHeader({ user }: AdminHeaderProps) {
         </div>
       </header>
 
-      {/* Mobile Navigation Drawer Backdrop & Drawer (< md) */}
-      {!isLoginPage && mobileDrawerOpen && (
-        <div className="fixed inset-0 z-40 md:hidden flex">
-          {/* Backdrop */}
+      <dialog
+        ref={dialogRef}
+        id={drawerId}
+        aria-label="Gallery management navigation"
+        onClose={() => setOpenForPath(null)}
+        onCancel={(e) => {
+          e.preventDefault();
+          setOpenForPath(null);
+        }}
+        onPointerDown={(e) => {
+          pressedOutsideRef.current = Boolean(
+            sheetRef.current && !sheetRef.current.contains(e.target as Node)
+          );
+        }}
+        onPointerUp={(e) => {
+          if (
+            pressedOutsideRef.current &&
+            sheetRef.current &&
+            !sheetRef.current.contains(e.target as Node)
+          ) {
+            setOpenForPath(null);
+          }
+          pressedOutsideRef.current = false;
+        }}
+        className="md:hidden fixed inset-0 m-0 p-0 w-full h-full max-w-none max-h-none bg-transparent border-0 overscroll-contain backdrop:bg-slate-900/50 dark:backdrop:bg-neutral-950/75 backdrop:overflow-hidden backdrop:overscroll-contain open:flex print:hidden"
+      >
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
-            onClick={() => setMobileDrawerOpen(false)}
-            aria-hidden="true"
-          />
-
-          {/* Drawer Sheet */}
-          <div className="relative w-4/5 max-w-xs bg-[#FAF7F2] text-[#262320] h-full flex flex-col z-50 shadow-2xl overflow-y-auto">
-            {/* Drawer Header */}
-            <div className="p-4 bg-[#262320] text-[#FAF6EF] flex items-center justify-between border-b border-[#3D3934]">
+            ref={sheetRef}
+            className="w-4/5 max-w-xs bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 h-[100svh] flex flex-col shadow-xl overflow-y-auto overscroll-contain border-r border-slate-200 dark:border-neutral-800"
+          >
+            <div className="px-4 py-3 bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 flex items-center justify-between border-b border-slate-200 dark:border-neutral-800 shrink-0">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#DEC99C]" />
-                <span className="font-serif font-bold text-sm tracking-wide">Gallery Management</span>
+                <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span className="font-semibold text-sm">Menu</span>
               </div>
               <button
                 type="button"
-                onClick={() => setMobileDrawerOpen(false)}
-                className="p-1.5 text-[#E2DACD] hover:text-white rounded-sm focus:outline-hidden"
+                autoFocus
+                onClick={() => setOpenForPath(null)}
+                className="min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-neutral-800 rounded-md transition-colors focus-ring"
                 aria-label="Close menu"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* User Info on Mobile Drawer */}
             {user && (
-              <div className="px-4 py-3 bg-[#F2ECE1] border-b border-[#E2DACD] flex items-center justify-between">
+              <div className="px-4 py-3 bg-slate-50 dark:bg-neutral-800/60 border-b border-slate-200 dark:border-neutral-800 flex items-center justify-between shrink-0">
                 <div className="min-w-0 pr-2">
-                  <p className="text-xs font-semibold text-[#262320] truncate">{user.name || user.email}</p>
-                  <p className="text-[10px] text-[#8A8175] truncate">{user.email}</p>
+                  <p className="text-xs font-semibold text-slate-900 dark:text-neutral-100 truncate">{user.name || user.email}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">{user.email}</p>
                 </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#262320] text-[#DEC99C] shrink-0">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 shrink-0">
                   {user.role}
                 </span>
               </div>
             )}
 
-            {/* Categorized Nav Links */}
-            <div className="p-4 space-y-5 flex-1">
-              {ADMIN_NAV_SECTIONS.map((section) => (
+            <nav className="p-4 pb-16 space-y-5 flex-1">
+              {visibleSections.map((section) => (
                 <div key={section.title} className="space-y-1">
-                  <h4 className="px-2 text-[10px] font-bold uppercase tracking-widest text-[#8A8175]">
+                  <h3 className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
                     {section.title}
-                  </h4>
+                  </h3>
                   <div className="space-y-0.5 pt-0.5">
                     {section.items.map((item) => {
                       const isActive = isPathActive(pathname, item.href, item.exact);
@@ -161,58 +203,60 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                         <Link
                           key={item.href}
                           href={item.href}
-                          onClick={() => setMobileDrawerOpen(false)}
-                          className={`flex items-center justify-between px-3 py-2.5 text-xs rounded-sm transition-colors min-h-[44px] ${
+                          aria-current={isActive ? 'page' : undefined}
+                          onClick={() => setOpenForPath(null)}
+                          className={`flex items-center justify-between px-3 py-2 text-xs rounded-md transition-colors min-h-[44px] focus-ring ${
                             isActive
-                              ? 'bg-[#262320] text-[#FAF6EF] font-semibold'
-                              : 'text-[#5C554C] hover:text-[#262320] hover:bg-[#F2ECE1]'
+                              ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold'
+                              : 'text-slate-700 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-neutral-800 font-medium'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 truncate">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-[#DEC99C]' : 'text-[#8A8175]'
+                                isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-neutral-500'
                               }`}
                             />
                             <span className="truncate">{item.label}</span>
                           </div>
-                          {item.badge && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#EAE2D5] text-[#262320] font-semibold">
-                              {item.badge}
-                            </span>
-                          )}
                         </Link>
                       );
                     })}
                   </div>
                 </div>
               ))}
-            </div>
+            </nav>
 
-            {/* Drawer Footer Actions */}
-            <div className="p-4 border-t border-[#E2DACD] bg-[#F5EFE6] space-y-2">
+            <div className="p-4 border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2 shrink-0">
               <Link
                 href={PATHS.home}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setMobileDrawerOpen(false)}
+                onClick={() => setOpenForPath(null)}
                 className="w-full btn-secondary text-xs py-2 px-3 flex items-center justify-center gap-1.5"
               >
-                <span>View Live Gallery</span>
+                <span>View Store</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </Link>
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: PATHS.admin.login() })}
-                className="w-full py-2 px-3 text-xs text-[#8C2B2B] hover:bg-[#FAF0F0] rounded-sm font-medium flex items-center justify-center gap-1.5"
+                onClick={() =>
+                  signOut({
+                    fetchOptions: {
+                      onSuccess: () => {
+                        window.location.href = PATHS.admin.login();
+                      },
+                    },
+                  })
+                }
+                className="w-full min-h-[44px] py-2 px-3 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md font-medium flex items-center justify-center gap-1.5 transition-colors focus-ring"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out of Admin</span>
+                <span>Sign Out</span>
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </dialog>
     </>
   );
 }

@@ -5,152 +5,162 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { formatPrice } from '@/lib/money';
 import { useWishlistStore } from '@/store/wishlist-store';
-import { Heart, Loader2 } from 'lucide-react';
+import { useMounted } from '@/hooks/use-mounted';
+import { Heart } from 'lucide-react';
 import { PATHS } from '@/lib/paths';
 
 interface ProductCardProps {
   id: string;
   title: string;
   slug: string;
-  medium: string;
   categoryName?: string;
   price: number;
   mrp?: number | null;
   image: string;
   stock: number;
+  variantCount?: number;
+  hasPriceRange?: boolean;
 }
 
 export function ProductCard({
   id,
   title,
   slug,
-  medium,
   categoryName,
   price,
   mrp,
   image,
   stock,
+  variantCount,
+  hasPriceRange,
 }: ProductCardProps) {
+  const mounted = useMounted();
   const { isInWishlist, addItem, removeItem } = useWishlistStore();
-  const wishlisted = isInWishlist(id);
-  const [imgSrc, setImgSrc] = useState(image || '/placeholder-artwork.svg');
-  const [imgLoading, setImgLoading] = useState(true);
-  const [isNavigating, setIsNavigating] = useState(false);
+  const wishlisted = mounted && isInWishlist(id);
+
+  const rawImage = image?.trim() || '/placeholder-artwork.svg';
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [wishlistStatus, setWishlistStatus] = useState('');
+  const imgSrc = failedSrc === rawImage ? '/placeholder-artwork.svg' : rawImage;
+
+  const discountPercent =
+    mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
 
   const toggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (wishlisted) {
       removeItem(id);
+      setWishlistStatus(`Removed ${title} from saved paintings.`);
     } else {
       addItem({ productId: id, title, slug, price, image: imgSrc });
+      setWishlistStatus(`Saved ${title} to your wishlist.`);
     }
-  };
-
-  const handleNavigate = () => {
-    setIsNavigating(true);
   };
 
   const productUrl = PATHS.product(slug);
 
   return (
-    <article className="group bg-white border border-[#DEC99C] rounded-xs overflow-hidden flex flex-col transition-all duration-300 shadow-[0_2px_8px_rgba(35,28,16,0.04)] hover:shadow-[0_12px_28px_rgba(35,28,16,0.12)] hover:border-[#B8860B] relative">
-      {/* Artwork Image Container */}
+    <article className="group bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col transition-colors hover:border-blue-500 relative">
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {wishlistStatus}
+      </span>
+
+      {/* Clean Image Container */}
       <Link
         href={productUrl}
         prefetch={true}
-        onClick={handleNavigate}
-        className="relative block aspect-[4/5] bg-[#FAF7EE] overflow-hidden border-b border-[#DEC99C]/60 focus-ring"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="relative block aspect-[4/5] bg-slate-50 border-b border-slate-100 overflow-hidden"
       >
-        {/* Skeleton Shimmer while loading */}
-        {imgLoading && (
-          <div className="absolute inset-0 bg-[#F5EFE0] animate-pulse flex items-center justify-center">
-            <span className="text-[10px] text-[#7A694F] tracking-wider uppercase font-medium">Loading artwork...</span>
-          </div>
-        )}
-
         <Image
           src={imgSrc}
-          alt={title}
+          alt=""
           fill
-          quality={85}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className={`object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
-            imgLoading ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
-          }`}
-          onLoad={() => setImgLoading(false)}
+          unoptimized={imgSrc.endsWith('.svg')}
+          sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 1024px) 46vw, 310px"
+          className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           onError={() => {
-            if (imgSrc !== '/placeholder-artwork.svg') {
-              setImgSrc('/placeholder-artwork.svg');
+            if (failedSrc !== rawImage) {
+              setFailedSrc(rawImage);
             }
-            setImgLoading(false);
           }}
         />
 
-        {/* Navigation Loading Spinner Overlay */}
-        {isNavigating && (
-          <div className="absolute inset-0 bg-[#231C10]/40 backdrop-blur-[1px] flex items-center justify-center transition-opacity z-20">
-            <div className="flex items-center gap-2 bg-[#231C10]/95 text-[#FAF7EE] text-xs px-3.5 py-2 rounded-xs shadow-lg">
-              <Loader2 className="w-4 h-4 animate-spin text-[#C59B27]" />
-              <span className="font-medium">Opening painting...</span>
-            </div>
-          </div>
-        )}
-
-        {/* Wishlist Button - 44px touch area for coarse touch on mobile */}
-        <button
-          type="button"
-          onClick={toggleWishlist}
-          className="absolute top-2.5 right-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center bg-white/95 backdrop-blur-sm border border-[#DEC99C] rounded-xs text-[#231C10] hover:text-[#B8860B] transition-colors focus-ring shadow-xs z-10"
-          aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-        >
-          <Heart
-            className={`w-4 h-4 transition-transform duration-200 ${
-              wishlisted ? 'fill-[#B8860B] text-[#B8860B] scale-110' : 'text-[#231C10]'
-            }`}
-          />
-        </button>
-
-        {/* Out of Stock indicator */}
-        {stock <= 0 && (
-          <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 bg-[#231C10]/95 text-[#FAF7EE] text-[10px] tracking-wider uppercase font-sans font-medium rounded-xs z-10 shadow-sm">
-            Made to order
+        {discountPercent > 0 && (
+          <div className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-blue-600 text-white text-[11px] font-semibold rounded-md z-10">
+            -{discountPercent}%
           </div>
         )}
       </Link>
 
-      {/* Artwork Information */}
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3 bg-white">
-        <div>
-          {categoryName && (
-            <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#B8860B] font-sans font-semibold">
-              {categoryName}
-            </p>
+      {/* Wishlist Button - 44x44px touch target */}
+      <button
+        type="button"
+        onClick={toggleWishlist}
+        aria-pressed={wishlisted}
+        aria-label={wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
+        className={`absolute top-2.5 right-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md border transition-colors focus-ring z-10 ${
+          wishlisted
+            ? 'bg-blue-600 border-blue-600 text-white'
+            : 'bg-white/95 border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-500'
+        }`}
+      >
+        <Heart
+          className={`w-4 h-4 ${wishlisted ? 'fill-white text-white' : ''}`}
+        />
+      </button>
+
+      {/* Details */}
+      <div className="p-4 flex-1 flex flex-col justify-between space-y-2.5 bg-white">
+        <div className="space-y-1">
+          {(categoryName || (variantCount && variantCount > 1)) && (
+            <div className="flex items-center justify-between gap-2">
+              {categoryName ? (
+                <p className="text-[11px] font-medium text-blue-600 truncate">
+                  {categoryName}
+                </p>
+              ) : (
+                <span />
+              )}
+              {variantCount && variantCount > 1 && (
+                <span className="text-[11px] text-slate-500 shrink-0 lining-nums tabular-nums">
+                  {variantCount} options
+                </span>
+              )}
+            </div>
           )}
-          <h3 className="font-serif text-base sm:text-lg font-semibold text-[#231C10] mt-1 line-clamp-1 group-hover:text-[#B8860B] transition-colors">
-            <Link href={productUrl} prefetch={true} onClick={handleNavigate}>
+          <h3 className="text-sm sm:text-base font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-blue-600 transition-colors">
+            <Link href={productUrl} prefetch={true} className="focus-ring rounded-sm">
               {title}
             </Link>
           </h3>
-          <p className="text-xs text-[#7A694F] line-clamp-1 mt-0.5">{medium}</p>
         </div>
 
-        {/* Price & Availability */}
-        <div className="pt-3 border-t border-[#DEC99C]/60 flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <span className="font-semibold text-base sm:text-lg text-[#231C10]">
+        <div className="pt-2 border-t border-slate-100 flex items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-1.5 min-w-0 lining-nums tabular-nums">
+            {hasPriceRange && (
+              <span className="text-[11px] text-slate-500 font-normal">From</span>
+            )}
+            <span className="font-semibold text-base text-slate-900">
               {formatPrice(price)}
             </span>
             {mrp && mrp > price && (
-              <span className="text-xs text-[#7A694F] line-through">
+              <span className="text-xs text-slate-400 line-through">
                 {formatPrice(mrp)}
               </span>
             )}
           </div>
-          <span className="text-[11px] text-[#15803D] font-medium flex items-center gap-1.5 shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
-            <span>{stock > 0 ? `${stock} in stock` : 'On request'}</span>
-          </span>
+          {stock > 0 ? (
+            <span className="text-[11px] text-emerald-700 font-medium shrink-0">
+              In stock
+            </span>
+          ) : (
+            <span className="text-[11px] text-slate-500 font-medium shrink-0">
+              Commission
+            </span>
+          )}
         </div>
       </div>
     </article>

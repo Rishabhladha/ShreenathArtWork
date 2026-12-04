@@ -7,36 +7,28 @@ export function formatPrice(paise: number): string {
   }).format(rupees);
 }
 
-export function formatPriceExact(paise: number): string {
-  const rupees = paise / 100;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(rupees);
-}
+export const FLAT_SHIPPING_CHARGE = 19900; // ₹199 in paise
 
 export function calculateOrderTotals(params: {
   subtotal: number; // in paise
   discount: number; // in paise
-  freeShippingThreshold: number; // in paise
+  freeShippingThreshold?: number; // deprecated: flat shipping applies to all orders
   standardShippingCharge: number; // in paise
   gstEnabled: boolean;
   gstRatePercent: number; // e.g. 12
 }) {
   const discountedSubtotal = Math.max(0, params.subtotal - params.discount);
-  
-  // Free shipping if discounted subtotal is >= threshold
-  const shippingFee =
-    discountedSubtotal >= params.freeShippingThreshold ? 0 : params.standardShippingCharge;
 
-  // In Indian retail, prices for handicrafts are customarily inclusive or exclusive of GST.
-  // When gstEnabled is true and configured as component of total:
-  // Tax = Math.round(discountedSubtotal * gstRatePercent / 100)
-  const tax = params.gstEnabled
-    ? Math.round((discountedSubtotal * params.gstRatePercent) / 100)
-    : 0;
+  // Flat shipping fee applies to all non-empty orders
+  const shippingFee = params.subtotal > 0 ? params.standardShippingCharge : 0;
+
+  // Prices in KC Art are inclusive of GST when enabled.
+  const tax =
+    params.gstEnabled && params.gstRatePercent > 0
+      ? Math.round(
+          discountedSubtotal - discountedSubtotal / (1 + params.gstRatePercent / 100)
+        )
+      : 0;
 
   const total = discountedSubtotal + shippingFee;
 

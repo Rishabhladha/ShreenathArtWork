@@ -18,9 +18,14 @@ try {
 const nextConfig: NextConfig = {
   experimental: {
     turbopackAdditionalRoots: additionalRoots,
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+    qualities: [75, 85, 90],
     minimumCacheTTL: 86400,
     remotePatterns: [
       {
@@ -36,11 +41,6 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'public.blob.vercel-storage.com',
-        port: '',
-      },
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
         port: '',
       },
     ],

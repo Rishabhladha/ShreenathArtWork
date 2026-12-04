@@ -12,14 +12,9 @@ import {
   AlertTriangle,
   Clock,
   ArrowRight,
-  CreditCard,
   Plus,
-  Warehouse,
   MailQuestion,
-  CheckCircle2,
-  Calendar,
   Sparkles,
-  ExternalLink,
 } from 'lucide-react';
 
 export default async function AdminDashboardPage() {
@@ -29,17 +24,11 @@ export default async function AdminDashboardPage() {
   }
 
   const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   const [
     totalOrders,
     pendingOrdersCount,
-    paidOrders,
-    unpaidOrdersCount,
-    revenueTodayAggr,
-    revenue7DaysAggr,
     revenue30DaysAggr,
     revenueAllTimeAggr,
     lowStockVariants,
@@ -50,16 +39,6 @@ export default async function AdminDashboardPage() {
   ] = await Promise.all([
     prisma.order.count(),
     prisma.order.count({ where: { status: { in: ['PLACED', 'CONFIRMED'] } } }),
-    prisma.order.count({ where: { paymentStatus: 'PAID' } }),
-    prisma.order.count({ where: { paymentStatus: { in: ['CREATED', 'PENDING'] } } }),
-    prisma.order.aggregate({
-      where: { paymentStatus: 'PAID', createdAt: { gte: todayStart } },
-      _sum: { total: true },
-    }),
-    prisma.order.aggregate({
-      where: { paymentStatus: 'PAID', createdAt: { gte: sevenDaysAgo } },
-      _sum: { total: true },
-    }),
     prisma.order.aggregate({
       where: { paymentStatus: 'PAID', createdAt: { gte: thirtyDaysAgo } },
       _sum: { total: true },
@@ -70,302 +49,245 @@ export default async function AdminDashboardPage() {
     }),
     prisma.productVariant.findMany({
       where: { stock: { lte: 2 } },
-      include: { product: true },
+      select: {
+        id: true,
+        size: true,
+        frame: true,
+        stock: true,
+        product: { select: { title: true } },
+      },
       take: 6,
     }),
     prisma.user.count({ where: { role: 'CUSTOMER' } }),
     prisma.order.findMany({
       orderBy: { createdAt: 'desc' },
       take: 6,
-      include: { items: true },
+      select: {
+        id: true,
+        orderNumber: true,
+        createdAt: true,
+        customerName: true,
+        status: true,
+        paymentStatus: true,
+        total: true,
+        _count: { select: { items: true } },
+      },
     }),
     prisma.contactMessage.count({ where: { status: 'NEW' } }),
     prisma.product.count(),
   ]);
 
-  const revenueToday = revenueTodayAggr._sum.total || 0;
-  const revenue7Days = revenue7DaysAggr._sum.total || 0;
   const revenue30Days = revenue30DaysAggr._sum.total || 0;
   const revenueAllTime = revenueAllTimeAggr._sum.total || 0;
 
   const getOrderStatusBadge = (status: string) => {
     switch (status) {
       case 'DELIVERED':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60';
       case 'SHIPPED':
-        return 'bg-blue-50 text-blue-800 border-blue-200';
+        return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30';
       case 'CONFIRMED':
-      case 'PROCESSING':
-        return 'bg-amber-50 text-amber-800 border-amber-200';
+      case 'PACKED':
+        return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60';
       case 'CANCELLED':
-        return 'bg-rose-50 text-rose-800 border-rose-200';
+        return 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60';
       default:
-        return 'bg-stone-100 text-stone-800 border-stone-200';
+        return 'bg-white text-slate-600 border-slate-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700';
     }
   };
 
   const getPaymentStatusBadge = (status: string) => {
     switch (status) {
       case 'PAID':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60';
       case 'REFUNDED':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
+        return 'bg-slate-50 text-blue-700 border-slate-200 dark:bg-neutral-800 dark:text-blue-300 dark:border-neutral-700';
       case 'FAILED':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60';
       default:
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60';
     }
   };
 
   return (
     <div className="space-y-8 max-w-7xl">
-      {/* Title & Quick Actions Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DACD] pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#262320]">
-              Gallery Management
-            </h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#262320] text-[#DEC99C]">
-              LIVE
-            </span>
-          </div>
-          <p className="text-xs text-[#5C554C] mt-1">
-            Real-time artwork commerce, workshop orders, inventory levels, and patron inquiries.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-neutral-800 pb-5">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-neutral-100">
+          Dashboard
+        </h1>
 
-        {/* Quick Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={PATHS.admin.productNew}
-            className="btn-primary text-xs py-2 px-3 flex items-center gap-1.5 shadow-2xs"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#DEC99C]" />
-            <span>Add New Painting</span>
-          </Link>
-          <Link
-            href={PATHS.admin.orders}
-            className="btn-secondary text-xs py-2 px-3 flex items-center gap-1.5"
-          >
-            <ShoppingBag className="w-3.5 h-3.5 text-[#8A8175]" />
-            <span>Manage Orders</span>
-          </Link>
-        </div>
+        <Link
+          href={PATHS.admin.productNew}
+          className="btn-primary text-xs py-2 px-3.5 inline-flex items-center gap-1.5 self-start sm:self-auto"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Painting</span>
+        </Link>
       </div>
 
-      {/* Revenue KPI Cards */}
+      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Today */}
-        <div className="p-5 bg-white border border-[#E2DACD] rounded-sm space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between text-[#8A8175]">
-            <span className="text-[11px] uppercase tracking-wider font-sans font-semibold">
-              Today&apos;s Revenue
+        <div className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-2">
+          <div className="flex items-center justify-between text-slate-500 dark:text-neutral-400">
+            <span className="text-[11px] uppercase tracking-wider font-semibold">
+              Revenue (30 Days)
             </span>
-            <div className="w-7 h-7 rounded-sm bg-[#FAF7F2] border border-[#E2DACD] flex items-center justify-center text-[#262320]">
-              <Clock className="w-3.5 h-3.5" />
+            <div className="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <TrendingUp className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl font-bold text-[#262320]">
-            {formatPrice(revenueToday)}
-          </p>
-          <p className="text-[10px] text-[#5C554C] flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            <span>Paid orders since midnight</span>
-          </p>
-        </div>
-
-        {/* 7 Days */}
-        <div className="p-5 bg-white border border-[#E2DACD] rounded-sm space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between text-[#8A8175]">
-            <span className="text-[11px] uppercase tracking-wider font-sans font-semibold">
-              Past 7 Days
-            </span>
-            <div className="w-7 h-7 rounded-sm bg-[#FAF7F2] border border-[#E2DACD] flex items-center justify-center text-[#262320]">
-              <Calendar className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="font-serif text-2xl font-bold text-[#262320]">
-            {formatPrice(revenue7Days)}
-          </p>
-          <p className="text-[10px] text-[#5C554C]">Trailing 7-day sales performance</p>
-        </div>
-
-        {/* 30 Days */}
-        <div className="p-5 bg-white border border-[#E2DACD] rounded-sm space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between text-[#8A8175]">
-            <span className="text-[11px] uppercase tracking-wider font-sans font-semibold">
-              Past 30 Days
-            </span>
-            <div className="w-7 h-7 rounded-sm bg-[#FAF7F2] border border-[#E2DACD] flex items-center justify-center text-[#262320]">
-              <TrendingUp className="w-3.5 h-3.5 text-[#A85A32]" />
-            </div>
-          </div>
-          <p className="font-serif text-2xl font-bold text-[#262320]">
+          <p className="text-2xl font-bold text-slate-900 dark:text-neutral-100 lining-nums tabular-nums">
             {formatPrice(revenue30Days)}
           </p>
-          <p className="text-[10px] text-[#5C554C]">Monthly gross volume</p>
         </div>
 
-        {/* All-time */}
-        <div className="p-5 bg-[#262320] text-[#FAF6EF] border border-[#3D3934] rounded-sm space-y-2 shadow-sm">
-          <div className="flex items-center justify-between text-[#DEC99C]">
-            <span className="text-[11px] uppercase tracking-wider font-sans font-semibold">
+        <div className="p-5 bg-blue-600 text-white border border-blue-600 dark:border-blue-500 rounded-lg space-y-2">
+          <div className="flex items-center justify-between text-blue-100">
+            <span className="text-[11px] uppercase tracking-wider font-semibold">
               All-Time Revenue
             </span>
-            <div className="w-7 h-7 rounded-sm bg-[#3D3934] flex items-center justify-center text-[#DEC99C]">
+            <div className="w-7 h-7 rounded-md bg-blue-500 flex items-center justify-center text-white">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
           </div>
-          <p className="font-serif text-2xl font-bold text-white">
+          <p className="text-2xl font-bold text-white lining-nums tabular-nums">
             {formatPrice(revenueAllTime)}
           </p>
-          <p className="text-[10px] text-[#C4B7A6]">Net collected through gateway & COD</p>
         </div>
-      </div>
-
-      {/* Operational Status Tiles */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Link
-          href={PATHS.admin.orders}
-          className="p-4 bg-white border border-[#E2DACD] rounded-sm hover:border-[#262320] transition-colors shadow-2xs group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Total Orders</span>
-            <ShoppingBag className="w-4 h-4 text-[#8A8175] group-hover:text-[#262320]" />
-          </div>
-          <p className="font-serif text-2xl font-bold text-[#262320] mt-1">{totalOrders}</p>
-        </Link>
 
         <Link
-          href={`${PATHS.admin.orders}?status=PLACED`}
-          className="p-4 bg-white border border-[#E2DACD] rounded-sm hover:border-[#A85A32] transition-colors shadow-2xs group"
+          href={pendingOrdersCount > 0 ? `${PATHS.admin.orders}?status=PLACED` : PATHS.admin.orders}
+          className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg hover:border-blue-500 dark:hover:border-blue-500 transition-colors group focus-ring space-y-2"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Fulfillment Queue</span>
-            <Clock className="w-4 h-4 text-[#A85A32]" />
+          <div className="flex items-center justify-between text-slate-500 dark:text-neutral-400">
+            <span className="text-[11px] uppercase tracking-wider font-semibold">
+              Orders
+            </span>
+            <div className="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <Clock className="w-3.5 h-3.5" />
+            </div>
           </div>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <p className="font-serif text-2xl font-bold text-[#A85A32]">{pendingOrdersCount}</p>
-            <span className="text-[10px] text-[#8A8175]">pending</span>
+          <div className="flex items-baseline justify-between gap-2 lining-nums tabular-nums">
+            <p className="text-2xl font-bold text-slate-900 dark:text-neutral-100">{totalOrders}</p>
+            {pendingOrdersCount > 0 && (
+              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                {pendingOrdersCount} pending
+              </span>
+            )}
           </div>
-        </Link>
-
-        <Link
-          href={PATHS.admin.payments}
-          className="p-4 bg-white border border-[#E2DACD] rounded-sm hover:border-[#262320] transition-colors shadow-2xs group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Settled / Unpaid</span>
-            <CreditCard className="w-4 h-4 text-[#8A8175] group-hover:text-[#262320]" />
-          </div>
-          <p className="font-serif text-xl font-bold text-[#262320] mt-1">
-            {paidOrders} <span className="text-xs font-normal text-[#8A8175]">/ {unpaidOrdersCount}</span>
-          </p>
         </Link>
 
         <Link
           href={PATHS.admin.customers}
-          className="p-4 bg-white border border-[#E2DACD] rounded-sm hover:border-[#262320] transition-colors shadow-2xs group"
+          className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg hover:border-blue-500 dark:hover:border-blue-500 transition-colors group focus-ring space-y-2"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#5C554C]">Patrons & Collectors</span>
-            <Users className="w-4 h-4 text-[#8A8175] group-hover:text-[#262320]" />
+          <div className="flex items-center justify-between text-slate-500 dark:text-neutral-400">
+            <span className="text-[11px] uppercase tracking-wider font-semibold">
+              Customers
+            </span>
+            <div className="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <Users className="w-3.5 h-3.5" />
+            </div>
           </div>
-          <p className="font-serif text-2xl font-bold text-[#262320] mt-1">{totalCustomers}</p>
+          <div className="flex items-baseline gap-1.5 lining-nums tabular-nums">
+            <p className="text-2xl font-bold text-slate-900 dark:text-neutral-100">{totalCustomers}</p>
+            <span className="text-xs text-slate-500 dark:text-neutral-400">
+              {totalCustomers === 1 ? 'account' : 'accounts'}
+            </span>
+          </div>
         </Link>
       </div>
 
       {/* Main Grid: Orders & Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Orders Table */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-serif text-lg font-bold text-[#262320]">
-                Recent Orders
-              </h2>
-              <p className="text-xs text-[#5C554C]">
-                Latest customer acquisitions and shipping milestones.
-              </p>
-            </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-neutral-100">
+              Recent Orders
+            </h2>
             <Link
               href={PATHS.admin.orders}
-              className="text-xs font-medium text-[#A85A32] hover:text-[#8F4824] flex items-center gap-1"
+              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 min-h-[40px] px-2 -mr-2 transition-colors focus-ring rounded-md"
             >
-              <span>View all orders</span>
-              <ArrowRight className="w-3 h-3" />
+              <span>View all</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {recentOrders.length === 0 ? (
-            <div className="p-12 bg-white border border-[#E2DACD] rounded-sm text-center text-xs text-[#8A8175] space-y-2">
-              <ShoppingBag className="w-6 h-6 mx-auto text-[#DEC99C]" />
-              <p className="font-medium text-[#262320]">No orders recorded yet</p>
-              <p>Customer checkout orders will appear here automatically with full tracking.</p>
+            <div className="p-12 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg text-center text-xs text-slate-500 dark:text-neutral-400 space-y-2">
+              <ShoppingBag className="w-6 h-6 mx-auto text-blue-600 dark:text-blue-400" />
+              <p className="font-medium text-slate-900 dark:text-neutral-100">No orders yet</p>
             </div>
           ) : (
-            <div className="bg-white border border-[#E2DACD] rounded-sm overflow-hidden shadow-2xs">
-              <div className="overflow-x-auto">
+            <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg overflow-hidden">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Recent orders"
+                className="overflow-x-auto focus-ring"
+              >
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-[#FAF7F2] text-[#262320] border-b border-[#E2DACD]">
+                  <thead className="bg-slate-50 dark:bg-neutral-800/70 text-slate-700 dark:text-neutral-300 border-b border-slate-200 dark:border-neutral-800">
                     <tr>
-                      <th className="py-3 px-3 font-semibold">Order</th>
-                      <th className="py-3 px-3 font-semibold">Collector</th>
-                      <th className="py-3 px-3 font-semibold">Fulfillment</th>
-                      <th className="py-3 px-3 font-semibold">Payment</th>
-                      <th className="py-3 px-3 font-semibold text-right">Total</th>
-                      <th className="py-3 px-3 font-semibold text-right">Action</th>
+                      <th scope="col" className="py-3 px-3 font-semibold">Order</th>
+                      <th scope="col" className="py-3 px-3 font-semibold">Customer</th>
+                      <th scope="col" className="py-3 px-3 font-semibold">Status</th>
+                      <th scope="col" className="py-3 px-3 font-semibold">Payment</th>
+                      <th scope="col" className="py-3 px-3 font-semibold text-right">Total</th>
+                      <th scope="col" className="py-3 px-3 font-semibold text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ECE5DA]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-neutral-800">
                     {recentOrders.map((ord) => (
-                      <tr key={ord.id} className="hover:bg-[#FAF9F5] transition-colors">
-                        <td className="py-3 px-3 font-mono font-medium text-[#262320]">
+                      <tr key={ord.id} className="hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
+                        <td className="py-2 px-3 font-mono font-medium text-slate-900 dark:text-neutral-100 whitespace-nowrap lining-nums tabular-nums">
                           <Link
                             href={PATHS.admin.orderDetail(ord.id)}
-                            className="hover:underline hover:text-[#A85A32]"
+                            className="min-h-[40px] inline-flex flex-col justify-center hover:underline hover:text-blue-600 dark:hover:text-blue-400 focus-ring rounded-sm"
                           >
-                            {ord.orderNumber}
+                            <span>{ord.orderNumber}</span>
+                            <span className="block text-[10px] text-slate-500 dark:text-neutral-400 font-sans font-normal">
+                              {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                              })}
+                            </span>
                           </Link>
-                          <span className="block text-[10px] text-[#8A8175] font-sans">
-                            {new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                            })}
-                          </span>
                         </td>
                         <td className="py-3 px-3">
-                          <p className="font-medium text-[#262320] truncate max-w-[140px]">
+                          <p className="font-medium text-slate-900 dark:text-neutral-100 truncate max-w-[140px]">
                             {ord.customerName}
                           </p>
-                          <p className="text-[10px] text-[#8A8175]">{ord.items.length} {ord.items.length === 1 ? 'painting' : 'paintings'}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-neutral-400 lining-nums tabular-nums">
+                            {ord._count.items} {ord._count.items === 1 ? 'item' : 'items'}
+                          </p>
                         </td>
-                        <td className="py-3 px-3">
+                        <td className="py-3 px-3 whitespace-nowrap">
                           <span
-                            className={`inline-block px-2 py-0.5 text-[10px] rounded-xs font-medium border ${getOrderStatusBadge(
+                            className={`inline-block px-2 py-0.5 text-[10px] rounded-md font-medium border ${getOrderStatusBadge(
                               ord.status
                             )}`}
                           >
                             {ord.status}
                           </span>
                         </td>
-                        <td className="py-3 px-3">
+                        <td className="py-3 px-3 whitespace-nowrap">
                           <span
-                            className={`inline-block px-2 py-0.5 text-[10px] rounded-xs font-medium border ${getPaymentStatusBadge(
+                            className={`inline-block px-2 py-0.5 text-[10px] rounded-md font-medium border ${getPaymentStatusBadge(
                               ord.paymentStatus
                             )}`}
                           >
                             {ord.paymentStatus}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right font-medium text-[#262320]">
+                        <td className="py-3 px-3 text-right font-semibold text-slate-900 dark:text-neutral-100 whitespace-nowrap lining-nums tabular-nums">
                           {formatPrice(ord.total)}
                         </td>
-                        <td className="py-3 px-3 text-right">
+                        <td className="py-2 px-3 text-right whitespace-nowrap">
                           <Link
                             href={PATHS.admin.orderDetail(ord.id)}
-                            className="text-[#A85A32] hover:text-[#8F4824] font-medium"
+                            className="min-h-[36px] inline-flex items-center px-3 py-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-md font-medium transition-colors focus-ring"
                           >
                             Manage
                           </Link>
@@ -379,48 +301,47 @@ export default async function AdminDashboardPage() {
           )}
         </div>
 
-        {/* Operational Sidebar (Stock & Messages) */}
-        <div className="space-y-6">
-          {/* Low Stock Alerts */}
-          <div className="p-5 bg-white border border-[#E2DACD] rounded-sm space-y-4 shadow-2xs">
+        {/* Operational Sidebar */}
+        <div className="space-y-5">
+          <div className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3.5">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-sm font-bold text-[#262320] flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-[#A85A32]" />
-                <span>Low Inventory Notice</span>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-neutral-100 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>Low Stock</span>
               </h2>
               <Link
-                href={PATHS.admin.inventory}
-                className="text-xs text-[#A85A32] hover:underline font-medium"
+                href={PATHS.admin.products}
+                className="min-h-[36px] inline-flex items-center px-2 -mr-2 text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium focus-ring rounded-md"
               >
-                Stock View
+                Paintings
               </Link>
             </div>
 
             {lowStockVariants.length === 0 ? (
-              <p className="text-xs text-[#5C554C]">
-                All workshop artworks currently maintain healthy inventory reserves.
+              <p className="text-xs text-slate-500 dark:text-neutral-400">
+                All artworks have sufficient stock.
               </p>
             ) : (
-              <div className="space-y-2.5 text-xs">
+              <div className="space-y-2 text-xs">
                 {lowStockVariants.map((v) => (
                   <div
                     key={v.id}
-                    className="p-2.5 bg-[#FAF7F2] border border-[#ECE5DA] rounded-sm flex items-center justify-between gap-2"
+                    className="p-2.5 bg-slate-50 dark:bg-neutral-800/60 border border-slate-200 dark:border-neutral-800 rounded-md flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-[#262320] truncate">{v.product.title}</p>
-                      <p className="text-[10px] text-[#8A8175]">
+                      <p className="font-medium text-slate-900 dark:text-neutral-100 truncate">{v.product.title}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">
                         {v.size} {v.frame ? `• ${v.frame}` : ''}
                       </p>
                     </div>
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-xs font-semibold shrink-0 border ${
+                      className={`text-[10px] px-2 py-0.5 rounded-md font-semibold shrink-0 border lining-nums tabular-nums ${
                         v.stock === 0
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                          ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60'
+                          : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
                       }`}
                     >
-                      {v.stock === 0 ? 'Out of Stock' : `${v.stock} left`}
+                      {v.stock === 0 ? 'Out' : `${v.stock} left`}
                     </span>
                   </div>
                 ))}
@@ -428,47 +349,45 @@ export default async function AdminDashboardPage() {
             )}
           </div>
 
-          {/* Pending Inquiries */}
-          <div className="p-5 bg-white border border-[#E2DACD] rounded-sm space-y-3 shadow-2xs">
+          <div className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-sm font-bold text-[#262320] flex items-center gap-1.5">
-                <MailQuestion className="w-4 h-4 text-[#262320]" />
-                <span>Patron Inquiries</span>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-neutral-100 flex items-center gap-1.5">
+                <MailQuestion className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>Inquiries</span>
               </h2>
               {inquiriesCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#A85A32] text-white">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white lining-nums tabular-nums">
                   {inquiriesCount} new
                 </span>
               )}
             </div>
 
-            <p className="text-xs text-[#5C554C]">
+            <p className="text-xs text-slate-600 dark:text-neutral-400 lining-nums tabular-nums">
               {inquiriesCount === 0
-                ? 'All custom commission requests and inquiries are answered.'
-                : `You have ${inquiriesCount} unread patron messages awaiting curator response.`}
+                ? 'No open inquiries.'
+                : 'Awaiting reply.'}
             </p>
 
             <Link
               href={PATHS.admin.enquiries}
               className="btn-secondary text-xs py-2 px-3 w-full flex items-center justify-center gap-1.5"
             >
-              <span>Open Inquiries Portal</span>
-              <ArrowRight className="w-3 h-3" />
+              <span>View Inquiries</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          {/* Quick Stats Summary */}
-          <div className="p-4 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm text-xs space-y-2">
-            <p className="font-semibold text-[#262320] text-[11px] uppercase tracking-wider">
-              Workshop Overview
+          <div className="p-4 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg text-xs space-y-2 lining-nums tabular-nums">
+            <p className="font-semibold text-slate-900 dark:text-neutral-100 text-[11px] uppercase tracking-wider">
+              Overview
             </p>
-            <div className="flex justify-between text-[#5C554C]">
-              <span>Active Artwork Catalog:</span>
-              <span className="font-semibold text-[#262320]">{totalProducts} paintings</span>
+            <div className="flex justify-between text-slate-600 dark:text-neutral-400">
+              <span>Catalog:</span>
+              <span className="font-semibold text-slate-900 dark:text-neutral-100">{totalProducts} paintings</span>
             </div>
-            <div className="flex justify-between text-[#5C554C]">
-              <span>Registered Collectors:</span>
-              <span className="font-semibold text-[#262320]">{totalCustomers} accounts</span>
+            <div className="flex justify-between text-slate-600 dark:text-neutral-400">
+              <span>Registered Accounts:</span>
+              <span className="font-semibold text-slate-900 dark:text-neutral-100">{totalCustomers} accounts</span>
             </div>
           </div>
         </div>

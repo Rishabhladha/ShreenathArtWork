@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Trash2, Layers, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, Trash2, Layers, AlertCircle } from 'lucide-react';
 
 interface CategoryItem {
   id: string;
@@ -83,96 +83,111 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      {/* Categories List */}
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-3">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
-          Existing Traditions
-        </h2>
-
-        <div className="bg-[#FAF7F2] border border-[#E2DACD] rounded-sm divide-y divide-[#ECE5DA]">
-          {categories.map((c) => (
-            <div key={c.id} className="p-4 flex items-center justify-between gap-4 text-xs">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-sm text-[#262320]">{c.name}</span>
-                  <span className="text-[10px] text-[#8A8175] font-mono">/catalog?category={c.slug}</span>
-                </div>
-                {c.description && <p className="text-[#5C554C]">{c.description}</p>}
-                <p className="text-[11px] text-[#8A8175]">
-                  Order: {c.displayOrder} | {c._count.products} painting(s) cataloged
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleDelete(c.id, c.name)}
-                className="p-1.5 text-[#8A8175] hover:text-[#8C2B2B] hover:bg-[#FAF0F0] rounded-sm transition-colors"
-                title="Delete category"
-                aria-label={`Delete category ${c.name}`}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg divide-y divide-slate-200 dark:divide-neutral-800">
+          {categories.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500 dark:text-neutral-400 space-y-1.5">
+              <Layers className="w-6 h-6 mx-auto text-blue-600 dark:text-blue-400" />
+              <p className="font-medium text-slate-900 dark:text-neutral-100">No categories yet</p>
             </div>
-          ))}
+          ) : (
+            categories.map((c) => (
+              <div key={c.id} className="p-4 flex items-center justify-between gap-4 text-xs hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-sm text-slate-900 dark:text-neutral-100">{c.name}</span>
+                    <span className="text-[11px] text-slate-500 dark:text-neutral-400 font-mono">/catalog?category={c.slug}</span>
+                  </div>
+                  {c.description && <p className="text-slate-600 dark:text-neutral-300">{c.description}</p>}
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                    Order: {c.displayOrder} • {c._count.products} {c._count.products === 1 ? 'painting' : 'paintings'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(c.id, c.name)}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-400 dark:text-neutral-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring shrink-0"
+                  title="Delete category"
+                  aria-label={`Delete category ${c.name}`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Add Category Form */}
-      <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-        <h2 className="font-serif text-base font-semibold text-[#262320]">
-          Add New Category
+      <div className="p-5 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4 h-fit">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+          Add Category
         </h2>
 
         {error && (
-          <div className="p-2.5 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-1.5">
+          <div
+            role="alert"
+            className="p-2.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 rounded-md text-xs text-red-700 dark:text-red-300 flex items-center gap-1.5"
+          >
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleCreate} className="space-y-3 text-xs">
+        <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">Category Name *</label>
+            <label htmlFor="category-name" className="block font-medium text-slate-700 dark:text-neutral-300">
+              Category Name *
+            </label>
             <input
+              id="category-name"
               type="text"
               required
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="e.g. Pichwai"
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320]"
+              className="w-full min-h-[40px] px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">URL Slug *</label>
+            <label htmlFor="category-slug" className="block font-medium text-slate-700 dark:text-neutral-300">
+              URL Slug *
+            </label>
             <input
+              id="category-slug"
               type="text"
               required
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="pichwai"
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320] font-mono"
+              className="w-full min-h-[40px] px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 font-mono focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">Description</label>
+            <label htmlFor="category-description" className="block font-medium text-slate-700 dark:text-neutral-300">
+              Description
+            </label>
             <textarea
+              id="category-description"
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief summary of this art form..."
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320]"
+              className="w-full px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[#5C554C]">Display Order</label>
+            <label htmlFor="category-order" className="block font-medium text-slate-700 dark:text-neutral-300">
+              Display Order
+            </label>
             <input
+              id="category-order"
               type="number"
               value={displayOrder}
               onChange={(e) => setDisplayOrder(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[#E2DACD] rounded-sm bg-[#FAF6EF] text-[#262320]"
+              className="w-full min-h-[40px] px-2.5 py-2 border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-slate-900 dark:text-neutral-100 focus:border-blue-600 dark:focus:border-blue-500 focus-ring"
             />
           </div>
 
@@ -189,4 +204,3 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
     </div>
   );
 }
-

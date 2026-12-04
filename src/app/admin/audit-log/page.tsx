@@ -3,20 +3,14 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 import { PATHS } from '@/lib/paths';
 import { AuditDetailCell, formatAuditEntry } from '@/components/admin/AuditFormatters';
 import {
-  ShieldCheck,
   Search,
-  Filter,
   History,
-  User,
   Palette,
   ShoppingBag,
-  Warehouse,
-  Tag,
-  Sliders,
-  CheckCircle2,
   Lock,
 } from 'lucide-react';
 
@@ -35,7 +29,7 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
 
   const { entity, search } = await searchParams;
 
-  const where: any = {};
+  const where: Prisma.AuditLogWhereInput = {};
   if (entity && entity !== 'ALL') {
     where.entity = { equals: entity, mode: 'insensitive' };
   }
@@ -49,135 +43,133 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
     ];
   }
 
-  // Fetch audit records and statistical aggregates
-  const [logs, totalCount, productCount, orderCount, securityCount] = await Promise.all([
+  // Fetch audit records and statistical aggregates in parallel (single groupBy scan)
+  const [logs, groupedStats] = await Promise.all([
     prisma.auditLog.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
-    prisma.auditLog.count(),
-    prisma.auditLog.count({ where: { entity: { equals: 'Product', mode: 'insensitive' } } }),
-    prisma.auditLog.count({ where: { entity: { equals: 'Order', mode: 'insensitive' } } }),
-    prisma.auditLog.count({
-      where: {
-        OR: [
-          { entity: { in: ['User', 'Customer', 'Auth'], mode: 'insensitive' } },
-          { action: { contains: 'PASSWORD', mode: 'insensitive' } },
-          { action: { contains: 'EMAIL', mode: 'insensitive' } },
-        ],
-      },
+    prisma.auditLog.groupBy({
+      by: ['entity', 'action'],
+      _count: { _all: true },
     }),
   ]);
+
+  let totalCount = 0;
+  let productCount = 0;
+  let orderCount = 0;
+  let securityCount = 0;
+
+  for (const row of groupedStats) {
+    const count = row._count._all;
+    totalCount += count;
+    const entityLower = row.entity.toLowerCase();
+    const actionUpper = row.action.toUpperCase();
+    if (entityLower === 'product') productCount += count;
+    if (entityLower === 'order') orderCount += count;
+    if (
+      entityLower === 'user' ||
+      entityLower === 'customer' ||
+      entityLower === 'auth' ||
+      actionUpper.includes('PASSWORD') ||
+      actionUpper.includes('EMAIL')
+    ) {
+      securityCount += count;
+    }
+  }
 
   const entityFilters = [
     { key: 'ALL', label: 'All Activities' },
     { key: 'Product', label: 'Paintings' },
+    { key: 'ProductVariant', label: 'Stock' },
     { key: 'Order', label: 'Orders' },
-    { key: 'Inventory', label: 'Inventory' },
     { key: 'Coupon', label: 'Coupons' },
     { key: 'Category', label: 'Categories' },
     { key: 'User', label: 'Patrons & Auth' },
-    { key: 'Settings', label: 'Settings' },
+    { key: 'SiteSettings', label: 'Settings' },
   ];
 
   return (
     <div className="space-y-6 max-w-6xl">
-      {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DACD] pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-serif text-2xl font-bold text-[#262320]">
-              Management Audit Trail
-            </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-[#EAE2D5] text-[#262320] font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#2A5C38]" />
-              Immutable Log
-            </span>
-          </div>
-          <p className="text-xs text-[#5C554C] mt-1">
-            Enterprise traceability record documenting all administrator modifications, pricing edits, order status advances, inventory counts, and authentication lifecycle events.
-          </p>
-        </div>
+      <div className="border-b border-slate-200 dark:border-neutral-800 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100">
+          Audit Log
+        </h1>
       </div>
 
       {/* KPI Stats Overview */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="bg-[#FAF7F2] border border-[#E2DACD] p-3.5 rounded-sm">
+        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[#7A7165]">Total Logged Events</span>
-            <History className="w-4 h-4 text-[#A85A32]" />
+            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Total Events</span>
+            <History className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           </div>
-          <p className="text-xl font-bold text-[#262320] mt-1">{totalCount}</p>
-          <span className="text-[10px] text-[#8A8175]">Lifetime system actions</span>
+          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{totalCount}</p>
         </div>
 
-        <div className="bg-[#FAF7F2] border border-[#E2DACD] p-3.5 rounded-sm">
+        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[#7A7165]">Artwork Edits</span>
-            <Palette className="w-4 h-4 text-[#2A5C38]" />
+            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Artwork Edits</span>
+            <Palette className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="text-xl font-bold text-[#262320] mt-1">{productCount}</p>
-          <span className="text-[10px] text-[#8A8175]">Paintings created/updated</span>
+          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{productCount}</p>
         </div>
 
-        <div className="bg-[#FAF7F2] border border-[#E2DACD] p-3.5 rounded-sm">
+        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[#7A7165]">Order Transitions</span>
-            <ShoppingBag className="w-4 h-4 text-[#2C464F]" />
+            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Order Updates</span>
+            <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           </div>
-          <p className="text-xl font-bold text-[#262320] mt-1">{orderCount}</p>
-          <span className="text-[10px] text-[#8A8175]">Fulfillments & shipments</span>
+          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{orderCount}</p>
         </div>
 
-        <div className="bg-[#FAF7F2] border border-[#E2DACD] p-3.5 rounded-sm">
+        <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[#7A7165]">Security & Auth</span>
-            <Lock className="w-4 h-4 text-[#8C2B2B]" />
+            <span className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">Security &amp; Auth</span>
+            <Lock className="w-4 h-4 text-red-600 dark:text-red-400" />
           </div>
-          <p className="text-xl font-bold text-[#262320] mt-1">{securityCount}</p>
-          <span className="text-[10px] text-[#8A8175]">Verifications & resets</span>
+          <p className="text-xl font-bold text-slate-900 dark:text-neutral-100 mt-1 lining-nums tabular-nums">{securityCount}</p>
         </div>
       </div>
 
       {/* Filter & Search Toolbar */}
-      <div className="bg-[#FAF7F2] p-4 border border-[#E2DACD] rounded-sm space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <form className="flex-1 flex gap-2" method="GET" action={PATHS.admin.auditLog}>
-            <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-[#8A8175] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="bg-white dark:bg-neutral-900 p-4 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3">
+        <search>
+          <form className="flex flex-wrap sm:flex-nowrap gap-2" method="GET" action={PATHS.admin.auditLog}>
+            <div className="relative flex-1 min-w-[200px]">
+              <label htmlFor="audit-search" className="sr-only">
+                Search audit trail by administrator email, title, SKU, order number, or action
+              </label>
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                id="audit-search"
                 type="search"
                 name="search"
                 defaultValue={search || ''}
-                placeholder="Search audit trail by administrator email, title, SKU, order number, or action..."
-                className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus:outline-none focus:border-[#A85A32]"
+                placeholder="Search by admin email, title, SKU, order number, or action..."
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus:border-blue-600 dark:focus:border-blue-500 focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
               />
             </div>
             {entity && <input type="hidden" name="entity" value={entity} />}
             <button
               type="submit"
-              className="px-4 py-2 bg-[#262320] text-white text-xs font-medium rounded-sm hover:bg-[#3D3833] transition-colors"
+              className="btn-primary text-xs py-2 px-4 shrink-0"
             >
               Search
             </button>
             {(search || entity) && (
               <Link
                 href={PATHS.admin.auditLog}
-                className="px-3 py-2 border border-[#E2DACD] bg-white text-xs text-[#5C554C] rounded-sm hover:bg-[#F4EFE6] transition-colors flex items-center"
+                className="btn-secondary text-xs py-2 px-3 shrink-0"
               >
                 Clear
               </Link>
             )}
           </form>
-        </div>
+        </search>
 
-        {/* Entity Category Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#ECE5DA]">
-          <span className="text-[11px] text-[#8A8175] mr-1 flex items-center gap-1">
-            <Filter className="w-3 h-3" />
-            <span>Filter by:</span>
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-neutral-800">
           {entityFilters.map((f) => {
             const isActive = (f.key === 'ALL' && (!entity || entity === 'ALL')) || entity === f.key;
             const href =
@@ -190,10 +182,11 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
               <Link
                 key={f.key}
                 href={href}
-                className={`px-2.5 py-1 text-xs rounded-sm border transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`min-h-[36px] inline-flex items-center px-2.5 py-1 text-xs rounded-md border transition-colors focus-ring ${
                   isActive
-                    ? 'bg-[#262320] text-white border-[#262320] font-semibold'
-                    : 'bg-white text-[#5C554C] border-[#E2DACD] hover:bg-[#F4EFE6]'
+                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                    : 'bg-white dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 border-slate-200 dark:border-neutral-700 hover:bg-slate-50 dark:hover:bg-neutral-700 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {f.label}
@@ -204,42 +197,39 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
       </div>
 
       {/* Audit Log Table */}
-      <div className="bg-white border border-[#E2DACD] rounded-sm overflow-hidden shadow-2xs">
-        <div className="px-4 py-2.5 bg-[#FAF7F2] border-b border-[#E2DACD] flex items-center justify-between text-xs text-[#7A7165]">
+      <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg overflow-hidden">
+        <div className="px-4 py-2.5 bg-slate-50 dark:bg-neutral-800/70 border-b border-slate-200 dark:border-neutral-800 flex items-center justify-between text-xs text-slate-600 dark:text-neutral-400">
           <span>
-            Showing <strong className="text-[#262320]">{logs.length}</strong> recorded administrative activities
+            Showing <strong className="text-slate-900 dark:text-neutral-100">{logs.length}</strong> entries
           </span>
-          {entity && entity !== 'ALL' && (
-            <span className="text-[11px] bg-[#EAE2D5] text-[#262320] px-2 py-0.5 rounded-sm">
-              Filtered: {entity}
-            </span>
-          )}
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Management audit trail table"
+          className="overflow-x-auto focus-ring"
+        >
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-[#FAF7F2] text-[#262320] border-b border-[#E2DACD]">
+            <thead className="bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border-b border-slate-200 dark:border-neutral-800">
               <tr>
-                <th className="py-3 px-4 font-semibold w-40">Timestamp</th>
-                <th className="py-3 px-3 font-semibold w-48">Administrator</th>
-                <th className="py-3 px-3 font-semibold w-36">Action</th>
-                <th className="py-3 px-4 font-semibold">Activity Summary & Record Details</th>
+                <th scope="col" className="py-3 px-4 font-semibold w-40">Timestamp</th>
+                <th scope="col" className="py-3 px-3 font-semibold w-48">Administrator</th>
+                <th scope="col" className="py-3 px-3 font-semibold w-36">Action</th>
+                <th scope="col" className="py-3 px-4 font-semibold">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#ECE5DA]">
+            <tbody className="divide-y divide-slate-200 dark:divide-neutral-800">
               {logs.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="py-14 text-center">
-                    <History className="w-8 h-8 text-[#C4B5A5] mx-auto mb-2" />
-                    <p className="font-serif text-sm font-semibold text-[#262320]">
-                      No administrative actions found
-                    </p>
-                    <p className="text-xs text-[#8A8175] mt-1 max-w-sm mx-auto">
-                      No audit events matched your search or entity criteria. Try clearing your filters.
+                    <History className="w-8 h-8 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-slate-900 dark:text-neutral-100">
+                      No matching audit entries
                     </p>
                     <Link
                       href={PATHS.admin.auditLog}
-                      className="inline-block mt-3 px-3 py-1.5 text-xs bg-[#262320] text-white rounded-sm hover:bg-[#3D3833] transition-colors"
+                      className="btn-primary inline-flex mt-3 text-xs py-1.5 px-4"
                     >
                       Reset Filters
                     </Link>
@@ -255,17 +245,16 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
                   );
 
                   return (
-                    <tr key={log.id} className="hover:bg-[#FAF9F5] transition-colors">
-                      {/* Timestamp */}
-                      <td className="py-3.5 px-4 text-[#7A7165] whitespace-nowrap align-top">
-                        <p className="font-medium text-[#262320]">
+                    <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
+                      <td className="py-3.5 px-4 text-slate-500 dark:text-neutral-400 whitespace-nowrap align-top">
+                        <p className="font-medium text-slate-900 dark:text-neutral-100">
                           {new Date(log.createdAt).toLocaleDateString('en-IN', {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
                           })}
                         </p>
-                        <p className="text-[11px] text-[#8A8175]">
+                        <p className="text-[11px] text-slate-500 dark:text-neutral-400">
                           {new Date(log.createdAt).toLocaleTimeString('en-IN', {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -274,33 +263,27 @@ export default async function AdminAuditLogPage({ searchParams }: AuditLogPagePr
                         </p>
                       </td>
 
-                      {/* Admin User */}
                       <td className="py-3.5 px-3 align-top">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-[#EAE2D5] text-[#262320] flex items-center justify-center text-[10px] font-bold shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 flex items-center justify-center text-[10px] font-bold shrink-0">
                             {log.adminEmail.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <span className="font-medium text-[#262320] block truncate max-w-[150px]" title={log.adminEmail}>
+                            <span className="font-medium text-slate-900 dark:text-neutral-100 block truncate max-w-[150px]" title={log.adminEmail}>
                               {log.adminEmail}
-                            </span>
-                            <span className="text-[10px] text-[#8A8175] block">
-                              Staff Operator
                             </span>
                           </div>
                         </div>
                       </td>
 
-                      {/* Action Badge */}
                       <td className="py-3.5 px-3 align-top whitespace-nowrap">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-sm text-[10px] font-semibold border ${formatted.actionBadge.colorClass}`}
+                          className={`inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${formatted.actionBadge.colorClass}`}
                         >
                           {formatted.actionBadge.label}
                         </span>
                       </td>
 
-                      {/* Rich Details */}
                       <td className="py-3.5 px-4 align-top">
                         <AuditDetailCell
                           entity={log.entity}

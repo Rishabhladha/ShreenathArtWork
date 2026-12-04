@@ -14,20 +14,25 @@ interface AdminSidebarProps {
 export function AdminSidebar({ role }: AdminSidebarProps) {
   const pathname = usePathname();
 
-  // If on admin login page, hide sidebar
-  if (pathname === PATHS.admin.login()) {
-    return null;
-  }
+  const visibleSections = ADMIN_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter(
+      (item) => item.href !== PATHS.admin.settings || role === Role.OWNER
+    ),
+  })).filter((section) => section.items.length > 0);
 
   return (
-    <aside className="w-64 bg-[#FAF7F2] border-r border-[#E2DACD] flex flex-col shrink-0 overflow-y-auto hidden md:flex select-none">
-      <div className="p-4 space-y-6">
-        {ADMIN_NAV_SECTIONS.map((section) => (
+    <aside
+      aria-label="Gallery management navigation"
+      className="w-60 bg-slate-50 dark:bg-neutral-900 border-r border-slate-200 dark:border-neutral-800 flex-col shrink-0 overflow-y-auto hidden md:flex select-none print:hidden"
+    >
+      <nav className="p-3.5 pb-16 space-y-4">
+        {visibleSections.map((section) => (
           <div key={section.title} className="space-y-1">
-            <h3 className="px-3 text-[10px] font-bold uppercase tracking-widest text-[#8A8175]">
+            <h3 className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-500">
               {section.title}
             </h3>
-            <div className="space-y-0.5 pt-1">
+            <div className="space-y-0.5 pt-0.5">
               {section.items.map((item) => {
                 const isActive = isPathActive(pathname, item.href, item.exact);
                 const Icon = item.icon;
@@ -36,46 +41,28 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium rounded-sm transition-all duration-150 ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`min-h-[40px] flex items-center justify-between px-3 py-2 text-xs rounded-md transition-colors focus-ring ${
                       isActive
-                        ? 'bg-[#262320] text-[#FAF6EF] shadow-2xs font-semibold'
-                        : 'text-[#5C554C] hover:text-[#262320] hover:bg-[#F2ECE1]'
+                        ? 'bg-blue-600 text-white font-semibold'
+                        : 'text-slate-700 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 font-medium'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 truncate">
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-colors ${
-                          isActive ? 'text-[#DEC99C]' : 'text-[#8A8175]'
+                          isActive ? 'text-white' : 'text-slate-400 dark:text-neutral-500'
                         }`}
                       />
                       <span className="truncate">{item.label}</span>
                     </div>
-                    {item.badge && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#EAE2D5] text-[#262320] font-semibold">
-                        {item.badge}
-                      </span>
-                    )}
                   </Link>
                 );
               })}
             </div>
           </div>
         ))}
-      </div>
-
-      <div className="mt-auto p-4 border-t border-[#ECE5DA] bg-[#F5EFE6]/50">
-        <div className="flex items-center justify-between text-[11px] text-[#7A7165]">
-          <div>
-            <p className="font-semibold text-[#262320]">SHREENATH ART WORK</p>
-            <p className="text-[10px] text-[#8A8175]">Nathdwara, Rajasthan</p>
-          </div>
-          {role && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#262320] text-[#DEC99C]">
-              {role}
-            </span>
-          )}
-        </div>
-      </div>
+      </nav>
     </aside>
   );
 }

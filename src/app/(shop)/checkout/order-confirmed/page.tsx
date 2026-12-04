@@ -2,31 +2,55 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
+import { getServerAuthSession } from '@/lib/auth';
 import { formatPrice } from '@/lib/money';
-import { CheckCircle2, PackageCheck, Printer, MapPin, Phone, ArrowRight } from 'lucide-react';
+import { PATHS } from '@/lib/paths';
+import { PrintInvoiceButton } from '@/components/shop/PrintInvoiceButton';
+import { CopyReferenceButton } from '@/components/shop/CopyReferenceButton';
+import {
+  CheckCircle2,
+  PackageCheck,
+  MapPin,
+  Phone,
+  Truck,
+  ShieldCheck,
+} from 'lucide-react';
 
 interface OrderConfirmedProps {
-  searchParams: Promise<{ orderNumber?: string }>;
+  searchParams: Promise<{ orderNumber?: string | string[] }>;
 }
 
 export default async function OrderConfirmedPage({ searchParams }: OrderConfirmedProps) {
-  const { orderNumber } = await searchParams;
+  const resolvedParams = await searchParams;
+  const orderNumber =
+    typeof resolvedParams.orderNumber === 'string' ? resolvedParams.orderNumber.trim() : '';
 
   if (!orderNumber) {
     notFound();
   }
 
-  const order = await prisma.order.findUnique({
-    where: { orderNumber },
-    include: {
-      items: true,
-      payments: true,
-    },
-  });
-
-  if (!order) {
+  const session = await getServerAuthSession();
+  if (!session?.user?.id) {
     notFound();
   }
+
+  const [order, settings] = await Promise.all([
+    prisma.order.findUnique({
+      where: { orderNumber },
+      include: {
+        items: true,
+        payments: true,
+      },
+    }),
+    prisma.siteSettings.findFirst(),
+  ]);
+
+  if (!order || order.userId !== session.user.id) {
+    notFound();
+  }
+
+  const galleryPhone = settings?.phone || '9079901405';
+  const galleryEmail = settings?.email || 'kcartworks@gmail.com';
 
   let addressData: {
     customerName: string;
@@ -53,59 +77,66 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
-      {/* Success Hero Header */}
-      <div className="text-center space-y-3">
-        <div className="w-12 h-12 bg-[#EAE2D5] text-[#2A5C38] rounded-sm flex items-center justify-center mx-auto border border-[#D1C6B4]">
-          <CheckCircle2 className="w-7 h-7" />
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-6">
+      <div className="text-center space-y-2.5">
+        <div className="w-12 h-12 bg-emerald-50 text-emerald-700 rounded-full flex items-center justify-center mx-auto border border-emerald-200">
+          <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
         </div>
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans">
-          Order Confirmed
-        </span>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#262320]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
           Thank you for your order
         </h1>
-        <p className="text-xs text-[#5C554C] max-w-md mx-auto leading-relaxed">
-          Your order has been received by our Nathdwara gallery. We will prepare your artwork with archival materials and safe wooden framing.
+        <p className="text-sm text-slate-600 max-w-md mx-auto">
+          Your order has been received by our Nathdwara gallery. We will prepare and pack your artwork safely.
         </p>
       </div>
 
-      {/* Order Reference Box */}
-      <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#ECE5DA] pb-4">
-          <div>
-            <span className="text-xs text-[#8A8175] block">Order Number</span>
-            <span className="font-serif text-xl font-bold text-[#262320]">
-              {order.orderNumber}
-            </span>
+      {/* Order Details */}
+      <div className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="space-y-1">
+            <span className="text-xs text-slate-500 block">Order Reference</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-xl sm:text-2xl font-bold text-slate-900">
+                {order.orderNumber}
+              </span>
+              <CopyReferenceButton value={order.orderNumber} label="Copy ID" />
+            </div>
           </div>
-          <div className="sm:text-right">
-            <span className="text-xs text-[#8A8175] block">Payment Status</span>
-            <span className="inline-block px-2 py-0.5 text-xs font-medium rounded-sm bg-[#EAE2D5] text-[#262320] border border-[#D1C6B4]">
-              {order.paymentStatus === 'PAID'
-                ? 'Paid Online (Razorpay)'
-                : order.paymentMethod === 'COD'
-                ? 'Cash on Delivery (Pending)'
-                : order.paymentStatus}
+          <div className="sm:text-right space-y-1">
+            <span className="text-xs text-slate-500 block">Payment</span>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md border ${
+                order.paymentStatus === 'PAID'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-50 text-slate-800 border-slate-200'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {order.paymentStatus === 'PAID'
+                  ? 'Paid Online'
+                  : order.paymentMethod === 'COD'
+                  ? 'Cash on Delivery'
+                  : order.paymentStatus}
+              </span>
             </span>
           </div>
         </div>
 
-        {/* Items Table */}
-        <div className="space-y-3">
-          <h2 className="font-serif text-sm font-semibold text-[#262320]">
-            Ordered Paintings
+        <div className="space-y-2.5">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Items ({order.items.length})
           </h2>
-          <div className="space-y-3 divide-y divide-[#ECE5DA]">
+          <div className="divide-y divide-slate-200 border border-slate-200 rounded-md bg-white">
             {order.items.map((item) => (
-              <div key={item.id} className="pt-3 flex justify-between text-xs text-[#5C554C]">
+              <div key={item.id} className="p-3.5 flex justify-between text-xs text-slate-600 gap-4">
                 <div>
-                  <p className="font-medium text-[#262320]">{item.titleSnapshot}</p>
-                  <p className="text-[11px] text-[#8A8175]">
-                    Size: {item.sizeSnapshot} | Frame: {item.frameSnapshot} (Qty: {item.quantity})
+                  <p className="font-semibold text-slate-900 text-sm">{item.titleSnapshot}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Size: {item.sizeSnapshot} • Frame: {item.frameSnapshot} • Qty: {item.quantity}
                   </p>
                 </div>
-                <span className="font-medium text-[#262320] shrink-0">
+                <span className="font-semibold text-sm text-slate-900 shrink-0">
                   {formatPrice(item.subtotal)}
                 </span>
               </div>
@@ -113,76 +144,101 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
           </div>
         </div>
 
-        {/* Pricing Breakdown */}
-        <div className="border-t border-[#ECE5DA] pt-4 space-y-2 text-xs">
-          <div className="flex justify-between text-[#5C554C]">
-            <span>Artwork Subtotal</span>
-            <span>{formatPrice(order.subtotal)}</span>
+        <div className="border-t border-slate-200 pt-4 space-y-2 text-xs sm:text-sm">
+          <div className="flex justify-between text-slate-600">
+            <span>Subtotal</span>
+            <span className="font-medium text-slate-900">{formatPrice(order.subtotal)}</span>
           </div>
           {order.discount > 0 && (
-            <div className="flex justify-between text-[#2A5C38]">
+            <div className="flex justify-between text-emerald-700 font-medium">
               <span>Discount</span>
               <span>- {formatPrice(order.discount)}</span>
             </div>
           )}
-          <div className="flex justify-between text-[#5C554C]">
-            <span>Insured Shipping</span>
-            <span>{order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}</span>
+          <div className="flex justify-between text-slate-600">
+            <span>Shipping</span>
+            <span className="font-medium text-slate-900">
+              {formatPrice(order.shippingFee)}
+            </span>
           </div>
-          <div className="border-t border-[#ECE5DA] pt-2 flex justify-between text-base font-semibold text-[#262320]">
-            <span>Total Amount</span>
+          <div className="border-t border-slate-200 pt-3 flex justify-between text-base font-bold text-slate-900">
+            <span>Total</span>
             <span>{formatPrice(order.total)}</span>
           </div>
         </div>
 
-        {/* Delivery Address */}
-        <div className="border-t border-[#ECE5DA] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div>
-            <h3 className="font-serif font-semibold text-[#262320] mb-1">
-              Delivery Destination
+        <div className="border-t border-slate-200 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-1">
+            <h3 className="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-blue-600" aria-hidden="true" />
+              <span>Delivery Address</span>
             </h3>
-            <p className="text-[#5C554C] leading-relaxed">
-              {addressData.customerName}
+            <p className="text-slate-600 leading-relaxed">
+              <strong className="text-slate-900">{addressData.customerName}</strong>
+              {addressData.addressLine1 && (
+                <>
+                  <br />
+                  {addressData.addressLine1}
+                </>
+              )}
+              {addressData.addressLine2 && (
+                <>
+                  <br />
+                  {addressData.addressLine2}
+                </>
+              )}
+              {addressData.landmark && (
+                <>
+                  <br />
+                  Landmark: {addressData.landmark}
+                </>
+              )}
               <br />
               {addressData.city}, {addressData.state} - {addressData.postalCode}
               <br />
-              Contact: {addressData.customerPhone ? `${addressData.customerPhone.slice(0, 2)}******${addressData.customerPhone.slice(-2)}` : ''}
+              Contact:{' '}
+              {addressData.customerPhone
+                ? `${addressData.customerPhone.slice(0, 2)}******${addressData.customerPhone.slice(-2)}`
+                : ''}
             </p>
           </div>
 
-          <div>
-            <h3 className="font-serif font-semibold text-[#262320] mb-1">
-              Dispatch & Packaging
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-1">
+            <h3 className="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
+              <Truck className="w-4 h-4 text-blue-600" aria-hidden="true" />
+              <span>Dispatch &amp; Packaging</span>
             </h3>
-            <p className="text-[#5C554C] leading-relaxed">
-              Dispatched from Nathdwara, Rajasthan via insured courier. Each painting is packed in multi-layer foam and wooden boxes.
+            <p className="text-slate-600 leading-relaxed">
+              Dispatched from Nathdwara via insured courier in protective multi-layer wooden crating.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-wrap gap-3 justify-center pt-2">
+      <div className="flex flex-wrap gap-3 justify-center pt-1 no-print">
         <Link
-          href={`/track-order?orderNumber=${encodeURIComponent(order.orderNumber)}&contact=${encodeURIComponent(order.customerPhone)}`}
-          className="btn-primary text-xs py-2.5 px-4 flex items-center gap-1.5"
+          href={PATHS.account.orderDetail(order.id)}
+          className="btn-primary text-xs min-h-[44px] px-5 inline-flex items-center gap-2"
         >
-          <PackageCheck className="w-4 h-4" />
-          <span>Track Order Timeline</span>
+          <PackageCheck className="w-4 h-4" aria-hidden="true" />
+          <span>View Order</span>
         </Link>
-        <Link href="/catalog" className="btn-secondary text-xs py-2.5 px-4">
-          Continue Browsing
+        <PrintInvoiceButton />
+        <Link
+          href={PATHS.catalog()}
+          className="btn-secondary text-xs min-h-[44px] px-5"
+        >
+          Continue Shopping
         </Link>
       </div>
 
-      {/* Gallery Assistance Note */}
-      <div className="text-center text-xs text-[#8A8175] space-y-1">
-        <p>Questions regarding your order? Reach our gallery directly:</p>
-        <p className="text-[#262320] font-medium">
-          Phone / WhatsApp: 9079901405 | Email: shreenathartwork@gmail.com
+      <div className="text-center text-xs text-slate-600 space-y-1 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+        <p>Need help with your order?</p>
+        <p className="text-slate-900 font-semibold flex flex-wrap items-center justify-center gap-2">
+          <Phone className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+          <span>{galleryPhone} | {galleryEmail}</span>
         </p>
       </div>
     </div>
   );
 }
-

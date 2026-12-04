@@ -2,17 +2,10 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { Plus, Trash2, Upload, AlertCircle, CheckCircle2, ArrowLeft, Loader2 } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { PATHS } from '@/lib/paths';
-import {
-  compressImageForUpload,
-  uploadFileWithProgress,
-  formatUploadErrorMessage,
-  COMPRESSION_PROFILES,
-  type CompressionQualityProfile,
-} from '@/lib/image-compression';
+import { ProductImagesField, type ProductImageInput } from '@/components/admin/ProductImagesField';
 
 interface VariantInput {
   id?: string;
@@ -23,14 +16,6 @@ interface VariantInput {
   sku: string;
   stock: number;
   isDefault: boolean;
-}
-
-interface ImageInput {
-  id?: string;
-  url: string;
-  altText: string;
-  displayOrder: number;
-  isPrimary: boolean;
 }
 
 interface InitialImage {
@@ -86,30 +71,33 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
   const [medium, setMedium] = useState(initialProduct?.medium || 'Natural stone pigments on cotton cloth');
   const [dimensions, setDimensions] = useState(initialProduct?.dimensions || '24 x 36 inches');
   const [careInstructions, setCareInstructions] = useState(initialProduct?.careInstructions || '');
-  const [tags, setTags] = useState(initialProduct?.tags || '');
   const [featured, setFeatured] = useState(initialProduct?.featured ?? false);
   const [status, setStatus] = useState(initialProduct?.status || 'ACTIVE');
   const [seoTitle, setSeoTitle] = useState(initialProduct?.seoTitle || '');
   const [seoDescription, setSeoDescription] = useState(initialProduct?.seoDescription || '');
 
-  const [images, setImages] = useState<ImageInput[]>(
-    initialProduct?.images?.map((img: InitialImage, idx: number) => ({
-      id: img.id,
-      url: img.url,
-      altText: img.altText,
-      displayOrder: img.displayOrder ?? idx,
-      isPrimary: img.isPrimary ?? idx === 0,
-    })) || [
-      {
-        url: '/placeholder-artwork.svg',
-        altText: 'Artwork placeholder (Photo to be added)',
-        displayOrder: 0,
-        isPrimary: true,
-      },
-    ]
+  const [images, setImages] = useState<ProductImageInput[]>(() =>
+    initialProduct?.images?.length
+      ? initialProduct.images.map((img: InitialImage, idx: number) => ({
+          id: img.id,
+          clientId: img.id || `init-${idx}`,
+          url: img.url,
+          altText: img.altText,
+          displayOrder: img.displayOrder ?? idx,
+          isPrimary: img.isPrimary ?? idx === 0,
+        }))
+      : [
+          {
+            clientId: 'placeholder-0',
+            url: '/placeholder-artwork.svg',
+            altText: '',
+            displayOrder: 0,
+            isPrimary: true,
+          },
+        ]
   );
 
-  const [variants, setVariants] = useState<VariantInput[]>(
+  const [variants, setVariants] = useState<VariantInput[]>(() =>
     initialProduct?.variants?.map((v: InitialVariant) => ({
       id: v.id,
       size: v.size,
@@ -125,23 +113,13 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         frame: 'Unframed / Rolled',
         priceRupees: 18000,
         mrpRupees: 21000,
-        sku: 'SAW-NEW-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+        sku: 'KCA-NEW-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
         stock: 3,
         isDefault: true,
       },
     ]
   );
 
-  interface UploadProgressState {
-    stage: 'compressing' | 'uploading';
-    percent: number;
-    fileSizeKB?: number;
-    fileName?: string;
-  }
-
-  const [uploading, setUploading] = useState(false);
-  const [qualityProfile, setQualityProfile] = useState<CompressionQualityProfile>('art-gallery');
-  const [uploadState, setUploadState] = useState<UploadProgressState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -158,96 +136,10 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploading(true);
-    setError(null);
-    setUploadState({
-      stage: 'compressing',
-      percent: 0,
-      fileName: file.name,
-    });
-
-    try {
-      // Step 1: Compress image on client side with real-time compression progress
-      const compression = await compressImageForUpload(file, {
-        profile: qualityProfile,
-        onProgress: (progress) => {
-          setUploadState((prev) =>
-            prev ? { ...prev, stage: 'compressing', percent: Math.round(progress) } : null
-          );
-        },
-      });
-
-      const compressedKB = Math.round(compression.compressedSize / 1024);
-
-      // Step 2: Switch to uploading state
-      setUploadState({
-        stage: 'uploading',
-        percent: 0,
-        fileSizeKB: compressedKB,
-        fileName: compression.file.name,
-      });
-
-      // Guard: Ensure the file can never exceed Vercel's serverless function payload limit
-      if (compression.file.size > 4 * 1024 * 1024) {
-        throw new Error(
-          'Image size could not be optimized below server limit. Please choose a different photo.'
-        );
-      }
-
-      const formData = new FormData();
-      formData.append('file', compression.file);
-
-      // Step 3: Upload with real-time transfer progress tracking
-      const data = await uploadFileWithProgress(PATHS.api.upload, formData, (uploadPercent) => {
-        setUploadState((prev) =>
-          prev ? { ...prev, stage: 'uploading', percent: uploadPercent } : null
-        );
-      });
-
-      setImages((prev) => {
-        // If only the placeholder image exists, replace it with the uploaded image
-        const hasOnlyPlaceholder =
-          prev.length === 1 && prev[0].url === '/placeholder-artwork.svg';
-
-        if (hasOnlyPlaceholder) {
-          return [
-            {
-              url: data.url,
-              altText: `${title || 'Artwork'} photo 1`,
-              displayOrder: 0,
-              isPrimary: true,
-            },
-          ];
-        }
-
-        return [
-          ...prev,
-          {
-            url: data.url,
-            altText: `${title || 'Artwork'} photo ${prev.length + 1}`,
-            displayOrder: prev.length,
-            isPrimary: prev.length === 0,
-          },
-        ];
-      });
-
-      if (compression.isCompressed) {
-        const origMB = (compression.originalSize / (1024 * 1024)).toFixed(2);
-        setSuccessMsg(
-          `High-fidelity photo uploaded! Preserved${compression.width && compression.height ? ` at ${compression.width}x${compression.height}px` : ''}${compression.qualityUsed ? ` (${Math.round(compression.qualityUsed * 100)}% WebP)` : ''}, reduced from ${origMB} MB to ${compressedKB} KB (-${compression.compressionRatio}%).`
-        );
-        setTimeout(() => setSuccessMsg(null), 6000);
-      }
-    } catch (err: unknown) {
-      setError(formatUploadErrorMessage(err));
-    } finally {
-      setUploading(false);
-      setUploadState(null);
-      e.target.value = '';
+  const handleImageUploadSuccess = (msg: string | null) => {
+    setSuccessMsg(msg);
+    if (msg) {
+      setTimeout(() => setSuccessMsg(null), 5000);
     }
   };
 
@@ -258,7 +150,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         size: '36 x 48 in',
         frame: 'Teak Wood Frame',
         priceRupees: 25000,
-        sku: `SAW-VAR-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+        sku: `KCA-VAR-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
         stock: 2,
         isDefault: false,
       },
@@ -336,7 +228,6 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         medium,
         dimensions,
         careInstructions,
-        tags,
         featured,
         status,
         seoTitle,
@@ -405,23 +296,19 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
-      <div className="flex items-center justify-between border-b border-[#E2DACD] pb-4">
+    <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-neutral-800 pb-4">
         <div className="flex items-center gap-3">
           <Link
             href={PATHS.admin.products}
-            className="p-1.5 text-[#8A8175] hover:text-[#262320] border border-[#E2DACD] rounded-sm"
+            aria-label="Back to paintings catalog"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 hover:border-blue-600 dark:hover:border-blue-500 rounded-md transition-colors focus-ring shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
-            <h1 className="font-serif text-2xl font-bold text-[#262320]">
-              {isEditing && initialProduct ? `Edit: ${initialProduct.title}` : 'Add New Devotional Artwork'}
-            </h1>
-            <p className="text-xs text-[#5C554C]">
-              Specify artwork details, stone pigments, dimensions, and sizes.
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100 tracking-tight">
+            {isEditing && initialProduct ? `Edit: ${initialProduct.title}` : 'Add New Painting'}
+          </h1>
         </div>
 
         <div className="flex items-center gap-2">
@@ -429,7 +316,7 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
             <button
               type="button"
               onClick={handleDelete}
-              className="btn-secondary text-xs py-2 px-3 text-[#8C2B2B] hover:bg-[#FAF0F0]"
+              className="btn-secondary text-xs py-2 px-3 !text-red-700 dark:!text-red-400 !border-red-200 dark:!border-red-900/60 hover:!bg-red-50 dark:hover:!bg-red-950/50"
             >
               Delete Painting
             </button>
@@ -445,57 +332,73 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
       </div>
 
       {error && (
-        <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
+        <div
+          role="alert"
+          className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 rounded-md text-xs text-red-700 dark:text-red-300 flex items-center gap-2"
+        >
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-[#EAE2D5] border border-[#D1C6B4] rounded-sm text-xs text-[#2A5C38] flex items-center gap-2">
+        <div
+          role="status"
+          aria-live="polite"
+          className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 rounded-md text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
+        >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Details (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               Painting Details
             </h2>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Painting Title *</label>
+              <label htmlFor="product-title" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                Painting Title *
+              </label>
               <input
+                id="product-title"
                 type="text"
                 required
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
                 placeholder="e.g. Shreenathji Kamal Talai Pichwai"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">URL Slug *</label>
+              <label htmlFor="product-slug" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                URL Slug *
+              </label>
               <input
+                id="product-slug"
                 type="text"
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320] font-mono"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 font-mono"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Category *</label>
+                <label htmlFor="product-category" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                  Category *
+                </label>
                 <select
+                  id="product-category"
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -506,68 +409,75 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Dimensions *</label>
+                <label htmlFor="product-dimensions" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                  Dimensions *
+                </label>
                 <input
+                  id="product-dimensions"
                   type="text"
                   required
                   value={dimensions}
                   onChange={(e) => setDimensions(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
                   placeholder="e.g. 24 x 36 inches / 60 x 90 cm"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Medium and Materials *</label>
+              <label htmlFor="product-medium" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                Medium and Materials *
+              </label>
               <input
+                id="product-medium"
                 type="text"
                 required
                 value={medium}
                 onChange={(e) => setMedium(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
                 placeholder="e.g. Natural stone pigments on cotton cloth"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Description and Iconography *</label>
+              <label htmlFor="product-description" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                Description and Iconography *
+              </label>
               <textarea
+                id="product-description"
                 rows={4}
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Care & Preservation</label>
+              <label htmlFor="product-care" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                Care & Preservation
+              </label>
               <input
+                id="product-care"
                 type="text"
                 value={careInstructions}
                 onChange={(e) => setCareInstructions(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
                 placeholder="e.g. Keep away from moisture. Dust gently with dry cloth."
               />
             </div>
           </div>
 
           {/* Variants Table (Size, Frame, Price in INR, MRP, SKU, Stock) */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-serif text-base font-semibold text-[#262320]">
-                  Size and Framing Variants ({variants.length})
-                </h2>
-                <p className="text-[11px] text-[#8A8175]">
-                  Each variant has its own price, stock count, and SKU.
-                </p>
-              </div>
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
+                Size and Framing Variants ({variants.length})
+              </h2>
               <button
                 type="button"
                 onClick={addVariant}
-                className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"
+                className="btn-secondary !min-h-[40px] text-xs py-1.5 px-3 flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Variant</span>
@@ -578,11 +488,14 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
               {variants.map((v, idx) => (
                 <div
                   key={idx}
-                  className="p-3 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm grid grid-cols-1 sm:grid-cols-6 gap-2 items-center text-xs"
+                  className="p-3 bg-slate-50 dark:bg-neutral-800/60 border border-slate-200 dark:border-neutral-800 rounded-md grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end text-xs"
                 >
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Size</span>
+                  <div className="space-y-1">
+                    <label htmlFor={`variant-size-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                      Size
+                    </label>
                     <input
+                      id={`variant-size-${idx}`}
                       type="text"
                       value={v.size}
                       onChange={(e) => {
@@ -590,13 +503,16 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].size = e.target.value;
                         setVariants(copy);
                       }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Framing</span>
+                  <div className="space-y-1">
+                    <label htmlFor={`variant-frame-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                      Framing
+                    </label>
                     <input
+                      id={`variant-frame-${idx}`}
                       type="text"
                       value={v.frame}
                       onChange={(e) => {
@@ -604,13 +520,16 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].frame = e.target.value;
                         setVariants(copy);
                       }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Price (INR)</span>
+                  <div className="space-y-1">
+                    <label htmlFor={`variant-price-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                      Price (INR)
+                    </label>
                     <input
+                      id={`variant-price-${idx}`}
                       type="number"
                       value={v.priceRupees}
                       onChange={(e) => {
@@ -618,13 +537,16 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].priceRupees = parseInt(e.target.value || '0', 10);
                         setVariants(copy);
                       }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">MRP (INR)</span>
+                  <div className="space-y-1">
+                    <label htmlFor={`variant-mrp-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                      MRP (INR)
+                    </label>
                     <input
+                      id={`variant-mrp-${idx}`}
                       type="number"
                       value={v.mrpRupees || ''}
                       placeholder="Optional"
@@ -633,13 +555,16 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].mrpRupees = e.target.value ? parseInt(e.target.value, 10) : undefined;
                         setVariants(copy);
                       }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-ring"
                     />
                   </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-[#8A8175]">Stock</span>
+                  <div className="space-y-1">
+                    <label htmlFor={`variant-stock-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                      Stock
+                    </label>
                     <input
+                      id={`variant-stock-${idx}`}
                       type="number"
                       value={v.stock}
                       onChange={(e) => {
@@ -647,14 +572,17 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                         copy[idx].stock = parseInt(e.target.value || '0', 10);
                         setVariants(copy);
                       }}
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
+                      className="w-full min-h-[36px] px-2 py-1 text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 text-slate-900 dark:text-neutral-100 focus-ring"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 sm:pt-0">
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] text-[#8A8175]">SKU</span>
+                  <div className="flex items-end justify-between gap-1.5 pt-2 sm:pt-0">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <label htmlFor={`variant-sku-${idx}`} className="block text-[10px] font-medium text-slate-500 dark:text-neutral-400">
+                        SKU
+                      </label>
                       <input
+                        id={`variant-sku-${idx}`}
                         type="text"
                         value={v.sku}
                         onChange={(e) => {
@@ -662,17 +590,17 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                           copy[idx].sku = e.target.value;
                           setVariants(copy);
                         }}
-                        className="w-24 px-1.5 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white font-mono text-[#262320]"
+                        className="w-full px-1.5 py-1 min-h-[36px] text-xs border border-slate-200 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-900 font-mono text-slate-900 dark:text-neutral-100 focus-ring"
                       />
                     </div>
-                    <div className="flex items-center gap-1.5 mt-2">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => setDefaultVariant(idx)}
-                        className={`px-1.5 py-0.5 text-[10px] rounded-sm border transition-colors ${
+                        className={`min-h-[36px] px-2 py-1 text-[10px] rounded-md border transition-colors focus-ring ${
                           v.isDefault
-                            ? 'bg-[#1C1917] text-white border-[#1C1917] font-semibold'
-                            : 'bg-white text-[#8A8175] border-[#E2DACD] hover:text-[#1C1917]'
+                            ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                            : 'bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border-slate-200 dark:border-neutral-700 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-600 dark:hover:border-blue-500'
                         }`}
                         title={v.isDefault ? 'Default variant shown in catalog' : 'Set as default variant'}
                       >
@@ -681,8 +609,9 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
                       <button
                         type="button"
                         onClick={() => removeVariant(idx)}
-                        className="text-[#8A8175] hover:text-[#8C2B2B] p-1"
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring"
                         title="Remove variant"
+                        aria-label={`Remove variant ${idx + 1}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -697,216 +626,75 @@ export function ProductForm({ initialProduct, categories }: ProductFormProps) {
         {/* Sidebar: Images, Status, SEO (1 Col) */}
         <div className="space-y-6">
           {/* Status & Featured */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-4">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               Catalog Status
             </h2>
 
             <div className="space-y-1">
-              <label className="block text-xs text-[#5C554C]">Publish Status</label>
+              <label htmlFor="product-status" className="block text-xs font-medium text-slate-700 dark:text-neutral-300">
+                Publish Status
+              </label>
               <select
+                id="product-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
               >
-                <option value="ACTIVE">Active (Visible in Catalog)</option>
-                <option value="DRAFT">Draft (Hidden)</option>
-                <option value="ARCHIVED">Archived (Unlisted)</option>
+                <option value="ACTIVE">Active</option>
+                <option value="DRAFT">Draft</option>
+                <option value="ARCHIVED">Archived</option>
               </select>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-[#262320] cursor-pointer pt-2">
+            <label htmlFor="product-featured" className="flex items-center gap-2.5 text-xs text-slate-900 dark:text-neutral-100 cursor-pointer pt-2 min-h-[36px]">
               <input
+                id="product-featured"
                 type="checkbox"
                 checked={featured}
                 onChange={(e) => setFeatured(e.target.checked)}
-                className="rounded-sm text-[#262320]"
+                className="rounded accent-blue-600 w-4 h-4 focus-ring"
               />
               <span>Feature on Gallery Homepage</span>
             </label>
           </div>
 
           {/* Artwork Photos */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-serif text-base font-semibold text-[#262320]">
-                  Images ({images.length})
-                </h2>
-                <p className="text-xs text-[#7A7165] mt-0.5">
-                  High-fidelity stepped Canvas downscaling preserves gold foil and fine pigments.
-                </p>
-              </div>
-              <label
-                className={`btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5 transition-all ${
-                  uploading ? 'opacity-70 cursor-not-allowed pointer-events-none' : 'cursor-pointer'
-                }`}
-              >
-                {uploading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#A85A32]" />
-                ) : (
-                  <Upload className="w-3.5 h-3.5" />
-                )}
-                <span>
-                  {uploadState
-                    ? `${uploadState.stage === 'compressing' ? 'Optimizing' : 'Uploading'} ${uploadState.percent}%`
-                    : 'Upload Photo'}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleFileUpload}
-                  disabled={uploading}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            {/* Quality Profile Selector */}
-            <div className="space-y-1.5 pt-1">
-              <label className="block text-xs font-medium text-[#5C554C]">
-                Image Optimization Profile
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {(
-                  Object.keys(COMPRESSION_PROFILES) as CompressionQualityProfile[]
-                ).map((key) => {
-                  const prof = COMPRESSION_PROFILES[key];
-                  const isActive = qualityProfile === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setQualityProfile(key)}
-                      disabled={uploading}
-                      className={`text-left p-2.5 rounded-sm border transition-all ${
-                        isActive
-                          ? 'border-[#A85A32] bg-[#FAF1E8] shadow-xs'
-                          : 'border-[#E2DACD] bg-white hover:border-[#DEC99C]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`text-xs font-medium ${
-                            isActive ? 'text-[#A85A32]' : 'text-[#262320]'
-                          }`}
-                        >
-                          {prof.name}
-                        </span>
-                        {isActive && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#A85A32]" />
-                        )}
-                      </div>
-                      <p className="text-[10px] text-[#7A7165] mt-1 leading-snug">
-                        {prof.maxDimension}px • {Math.round(prof.quality * 100)}% quality
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Real-time Loading & Progress Bar State */}
-            {uploadState && (
-              <div className="p-3 bg-white border border-[#E2DACD] rounded-sm space-y-2 shadow-xs">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#262320] flex items-center gap-2">
-                    <Loader2 className="w-3.5 h-3.5 text-[#A85A32] animate-spin shrink-0" />
-                    <span>
-                      {uploadState.stage === 'compressing'
-                        ? 'Preserving fine detail (stepped downsampling)...'
-                        : 'Uploading to gallery storage...'}
-                    </span>
-                  </span>
-                  <span className="font-mono font-semibold text-[#A85A32]">
-                    {uploadState.percent}%
-                  </span>
-                </div>
-
-                {/* Visual Progress Bar */}
-                <div className="w-full bg-[#EAE2D5] h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-[#A85A32] h-full rounded-full transition-all duration-150 ease-out"
-                    style={{ width: `${Math.max(4, uploadState.percent)}%` }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] text-[#7A7165]">
-                  <span className="truncate max-w-[200px]" title={uploadState.fileName}>
-                    {uploadState.fileName || 'Artwork image'}
-                  </span>
-                  <span>
-                    {uploadState.stage === 'compressing'
-                      ? `Max ${COMPRESSION_PROFILES[qualityProfile].maxDimension}px (${Math.round(COMPRESSION_PROFILES[qualityProfile].quality * 100)}% WebP)`
-                      : `${uploadState.fileSizeKB ?? ''} KB`}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {images.map((img, idx) => (
-                <div
-                  key={idx}
-                  className="p-2.5 bg-[#FAF6EF] border border-[#ECE5DA] rounded-sm flex items-center gap-3 text-xs"
-                >
-                  <div className="relative w-12 h-14 bg-white border border-[#E2DACD] shrink-0 overflow-hidden rounded-sm">
-                    <Image src={img.url} alt={img.altText} fill className="object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <input
-                      type="text"
-                      value={img.altText}
-                      onChange={(e) => {
-                        const copy = [...images];
-                        copy[idx].altText = e.target.value;
-                        setImages(copy);
-                      }}
-                      placeholder="Alt text description"
-                      className="w-full px-2 py-1 text-xs border border-[#E2DACD] rounded-sm bg-white text-[#262320]"
-                    />
-                    <span className="text-[10px] text-[#8A8175]">
-                      {idx === 0 ? 'Primary Gallery Cover' : `Photo ${idx + 1}`}
-                    </span>
-                  </div>
-                  {images.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[#8A8175] hover:text-[#8C2B2B] p-1"
-                      title="Remove image"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <ProductImagesField
+            title={title}
+            images={images}
+            onImagesChange={setImages}
+            onError={setError}
+            onSuccess={handleImageUploadSuccess}
+          />
 
           {/* SEO Metadata */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-3 text-xs">
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
+          <div className="p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-3 text-xs">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-neutral-100">
               SEO & Metadata
             </h2>
             <div className="space-y-1">
-              <label className="block text-[#5C554C]">SEO Meta Title</label>
+              <label htmlFor="product-seo-title" className="block font-medium text-slate-700 dark:text-neutral-300">
+                SEO Meta Title
+              </label>
               <input
+                id="product-seo-title"
                 type="text"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
-                placeholder="Custom meta title..."
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-[#5C554C]">SEO Meta Description</label>
+              <label htmlFor="product-seo-description" className="block font-medium text-slate-700 dark:text-neutral-300">
+                SEO Meta Description
+              </label>
               <textarea
+                id="product-seo-description"
                 rows={2}
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
-                placeholder="Custom meta description..."
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md text-slate-900 dark:text-neutral-100 focus-ring"
               />
             </div>
           </div>

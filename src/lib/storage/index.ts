@@ -2,7 +2,12 @@ import { put } from '@vercel/blob';
 import fs from 'fs';
 import path from 'path';
 
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
 export async function uploadImage(file: File): Promise<{ url: string }> {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('Image exceeds maximum upload size of 4 MB.');
+  }
   const cleanName = path.basename(file.name).replace(/[^a-zA-Z0-9.-]/g, '_');
   const filename = `${Date.now()}-${cleanName}`;
 

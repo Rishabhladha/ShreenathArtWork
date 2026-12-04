@@ -2,7 +2,17 @@ import React from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { ProductCard } from '@/components/shop/ProductCard';
-import { Filter, SlidersHorizontal, ArrowUpDown, ChevronLeft, ChevronRight, X, Sparkles } from 'lucide-react';
+import { CatalogFilterControls } from '@/components/shop/CatalogFilterControls';
+import { PRICE_PRESETS, SORT_OPTIONS } from '@/lib/catalog-constants';
+import {
+  SlidersHorizontal,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Search,
+  Check,
+} from 'lucide-react';
 import { Prisma } from '@prisma/client';
 import { PATHS } from '@/lib/paths';
 
@@ -18,19 +28,38 @@ interface CatalogPageProps {
   }>;
 }
 
+function formatPriceRangeLabel(minPrice?: number, maxPrice?: number): string {
+  if (minPrice !== undefined && maxPrice !== undefined) {
+    return `₹${Math.round(minPrice / 100).toLocaleString('en-IN')} – ₹${Math.round(maxPrice / 100).toLocaleString('en-IN')}`;
+  }
+  if (maxPrice !== undefined) {
+    return `Under ₹${Math.round(maxPrice / 100).toLocaleString('en-IN')}`;
+  }
+  if (minPrice !== undefined) {
+    return `Above ₹${Math.round(minPrice / 100).toLocaleString('en-IN')}`;
+  }
+  return '';
+}
+
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams;
   const currentCategory = params.category || '';
   const currentSearch = params.search || '';
   const currentSort = params.sort || 'newest';
-  const currentPage = Math.max(1, parseInt(params.page || '1', 10));
-  const minPrice = params.minPrice ? parseInt(params.minPrice, 10) : undefined;
-  const maxPrice = params.maxPrice ? parseInt(params.maxPrice, 10) : undefined;
+
+  const parsedPage = Number.parseInt(params.page || '1', 10);
+  const currentPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
+  const parsedMin = params.minPrice ? Number.parseInt(params.minPrice, 10) : NaN;
+  const minPrice = Number.isFinite(parsedMin) && parsedMin >= 0 ? parsedMin : undefined;
+
+  const parsedMax = params.maxPrice ? Number.parseInt(params.maxPrice, 10) : NaN;
+  const maxPrice = Number.isFinite(parsedMax) && parsedMax >= 0 ? parsedMax : undefined;
+
   const inStockOnly = params.inStock === 'true';
 
   const pageSize = 9;
 
-  // Build Prisma where query
   const where: Prisma.ProductWhereInput = {
     status: 'ACTIVE',
   };
@@ -48,7 +77,6 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     ];
   }
 
-  // Variant price / stock filters
   const variantConditions: Prisma.ProductVariantWhereInput = {};
   if (minPrice !== undefined || maxPrice !== undefined) {
     const priceFilter: Prisma.IntFilter = {};
@@ -64,170 +92,159 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     where.variants = { some: variantConditions };
   }
 
-  // Optimize: run category fetch in parallel with main queries
   const categoriesPromise = prisma.category.findMany({
     orderBy: { displayOrder: 'asc' },
     select: { id: true, name: true, slug: true },
   });
 
-  // Query products with pagination
-  let totalCount = 0;
-  let products: Array<
-    Prisma.ProductGetPayload<{
-      include: {
-        category: true;
-        images: true;
-        variants: true;
-      };
-    }>
-  > = [];
-
-  const includeRelations = {
-    category: true,
-    images: { orderBy: { displayOrder: 'asc' as const }, take: 1 },
-    variants: { orderBy: { price: 'asc' as const } },
+  const selectFields = {
+    id: true,
+    title: true,
+    slug: true,
+    defaultPrice: true,
+    category: { select: { name: true } },
+    images: { orderBy: { displayOrder: 'asc' as const }, take: 1, select: { url: true } },
+    variants: {
+      orderBy: { price: 'asc' as const },
+      select: { price: true, mrp: true, stock: true, isDefault: true },
+    },
   };
 
-  if (currentSort === 'price-asc' || currentSort === 'price-desc') {
-    const allMatching = await prisma.product.findMany({
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] =
+    currentSort === 'price-asc'
+      ? [{ defaultPrice: 'asc' }, { createdAt: 'desc' }]
+      : currentSort === 'price-desc'
+        ? [{ defaultPrice: 'desc' }, { createdAt: 'desc' }]
+        : currentSort === 'oldest'
+          ? [{ createdAt: 'asc' }]
+          : [{ createdAt: 'desc' }];
+
+  const [totalCount, products, categories] = await Promise.all([
+    prisma.product.count({ where }),
+    prisma.product.findMany({
       where,
-      include: includeRelations,
-    });
-    totalCount = allMatching.length;
-
-    allMatching.sort((a, b) => {
-      const priceA = a.variants[0]?.price || 0;
-      const priceB = b.variants[0]?.price || 0;
-      return currentSort === 'price-asc' ? priceA - priceB : priceB - priceA;
-    });
-
-    products = allMatching.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  } else {
-    const [count, items] = await Promise.all([
-      prisma.product.count({ where }),
-      prisma.product.findMany({
-        where,
-        include: includeRelations,
-        orderBy: currentSort === 'oldest' ? { createdAt: 'asc' } : { createdAt: 'desc' },
-        skip: (currentPage - 1) * pageSize,
-        take: pageSize,
-      }),
-    ]);
-    totalCount = count;
-    products = items;
-  }
-
-  const categories = await categoriesPromise;
+      select: selectFields,
+      orderBy,
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+    }),
+    categoriesPromise,
+  ]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
   const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalCount);
 
-  // Helper to build URL with search params
+  const hasPriceFilter = minPrice !== undefined || maxPrice !== undefined;
+  const hasAnyFilter = Boolean(currentCategory || currentSearch || inStockOnly || hasPriceFilter);
+
   const createFilterUrl = (overrides: Record<string, string | undefined>) => {
     return PATHS.catalog({
-      category: currentCategory,
-      search: currentSearch,
+      category: currentCategory || undefined,
+      search: currentSearch || undefined,
       sort: currentSort,
       page: '1',
-      minPrice: params.minPrice,
-      maxPrice: params.maxPrice,
-      inStock: params.inStock,
+      minPrice: minPrice !== undefined ? String(minPrice) : undefined,
+      maxPrice: maxPrice !== undefined ? String(maxPrice) : undefined,
+      inStock: inStockOnly ? 'true' : undefined,
       ...overrides,
     });
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 sm:space-y-8">
-      {/* Title & Active Filter Summary */}
-      <div className="border-b border-[#DEC99C] pb-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#231C10]">
-              {currentCategory
-                ? categories.find((c) => c.slug === currentCategory)?.name || 'Artworks Collection'
-                : 'Sacred Paintings Collection'}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#7A694F] mt-1">
-              Hand painted and framed in Nathdwara using traditional mineral and stone pigments.
-            </p>
-          </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+      {/* Page Title & Active Filter Summary */}
+      <div className="border-b border-slate-200 pb-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            {currentCategory
+              ? categories.find((c) => c.slug === currentCategory)?.name || 'Paintings'
+              : 'All Paintings'}
+          </h1>
 
-          <p className="text-xs text-[#7A694F]">
-            Showing <span className="font-semibold text-[#231C10]">{startItem}-{endItem}</span> of{' '}
-            <span className="font-semibold text-[#231C10]">{totalCount}</span> paintings
+          <p className="text-xs text-slate-500 shrink-0 lining-nums tabular-nums">
+            Showing <span className="font-semibold text-slate-900">{startItem}–{endItem}</span> of{' '}
+            <span className="font-semibold text-slate-900">{totalCount}</span>
           </p>
         </div>
 
-        {/* Mobile & Tablet Fast Category Pill Scroller */}
-        <div className="pt-2">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-            <Link
-              href={createFilterUrl({ category: undefined })}
-              className={`shrink-0 min-h-[44px] px-4 py-2 rounded-xs border text-xs font-medium flex items-center transition-colors ${
-                !currentCategory
-                  ? 'bg-[#231C10] text-[#FAF7EE] border-[#231C10] shadow-xs'
-                  : 'bg-white text-[#4A3E2D] border-[#DEC99C] hover:border-[#B8860B] hover:text-[#231C10]'
-              }`}
-            >
-              All Paintings
-            </Link>
-            {categories.map((cat) => {
-              const isActive = currentCategory === cat.slug;
-              return (
-                <Link
-                  key={cat.id}
-                  href={createFilterUrl({ category: cat.slug })}
-                  className={`shrink-0 min-h-[44px] px-4 py-2 rounded-xs border text-xs font-medium flex items-center transition-colors ${
-                    isActive
-                      ? 'bg-[#231C10] text-[#FAF7EE] border-[#231C10] shadow-xs'
-                      : 'bg-white text-[#4A3E2D] border-[#DEC99C] hover:border-[#B8860B] hover:text-[#231C10]'
-                  }`}
-                >
-                  {cat.name}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
+        {/* Mobile Horizontal Category Pill Rail */}
+        <nav
+          aria-label="Quick collections"
+          className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+        >
+          <Link
+            href={createFilterUrl({ category: undefined })}
+            aria-current={!currentCategory ? 'page' : undefined}
+            className={`shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full text-xs border inline-flex items-center transition-colors focus-ring ${
+              !currentCategory
+                ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+            }`}
+          >
+            All Paintings
+          </Link>
+          {categories.map((cat) => {
+            const isActive = currentCategory === cat.slug;
+            return (
+              <Link
+                key={cat.id}
+                href={createFilterUrl({ category: cat.slug })}
+                aria-current={isActive ? 'page' : undefined}
+                className={`shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full text-xs border inline-flex items-center transition-colors focus-ring ${
+                  isActive
+                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                }`}
+              >
+                {cat.name}
+              </Link>
+            );
+          })}
+        </nav>
 
-        {/* Active Filters Pill Bar */}
-        {(currentCategory || currentSearch || inStockOnly) && (
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <span className="text-xs text-[#7A694F] font-medium flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-[#B8860B]" />
-              Active Filters:
-            </span>
+        {/* Active Filters Chips */}
+        {hasAnyFilter && (
+          <div className="flex flex-wrap items-center gap-2">
             {currentCategory && (
               <Link
                 href={createFilterUrl({ category: undefined })}
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#DEC99C] rounded-xs text-xs text-[#231C10] hover:border-[#B8860B] transition-colors min-h-[38px]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
               >
-                <span>Category: {categories.find((c) => c.slug === currentCategory)?.name}</span>
-                <X className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>{categories.find((c) => c.slug === currentCategory)?.name}</span>
+                <X className="w-3.5 h-3.5" />
               </Link>
             )}
             {currentSearch && (
               <Link
                 href={createFilterUrl({ search: undefined })}
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#DEC99C] rounded-xs text-xs text-[#231C10] hover:border-[#B8860B] transition-colors min-h-[38px]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
               >
                 <span>Search: &ldquo;{currentSearch}&rdquo;</span>
-                <X className="w-3.5 h-3.5 text-[#B8860B]" />
+                <X className="w-3.5 h-3.5" />
+              </Link>
+            )}
+            {hasPriceFilter && (
+              <Link
+                href={createFilterUrl({ minPrice: undefined, maxPrice: undefined })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
+              >
+                <span>{formatPriceRangeLabel(minPrice, maxPrice)}</span>
+                <X className="w-3.5 h-3.5" />
               </Link>
             )}
             {inStockOnly && (
               <Link
                 href={createFilterUrl({ inStock: undefined })}
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#DEC99C] rounded-xs text-xs text-[#231C10] hover:border-[#B8860B] transition-colors min-h-[38px]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
               >
-                <span>In Stock in Nathdwara</span>
-                <X className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>In stock only</span>
+                <X className="w-3.5 h-3.5" />
               </Link>
             )}
             <Link
               href={PATHS.catalog()}
-              className="text-xs text-[#7A694F] hover:text-[#231C10] underline ml-2 py-1 min-h-[38px] flex items-center"
+              className="text-xs font-medium text-slate-600 hover:text-blue-600 px-2 min-h-[36px] inline-flex items-center focus-ring rounded-md"
             >
               Reset all
             </Link>
@@ -236,30 +253,31 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Sidebar Filter Column (Desktop View) */}
-        <aside className="hidden lg:block space-y-6">
-          <div className="bg-white border border-[#DEC99C] rounded-xs p-5 space-y-6 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-[#DEC99C] pb-3 text-[#231C10]">
-              <SlidersHorizontal className="w-4 h-4 text-[#B8860B]" />
-              <h2 className="font-serif text-base font-semibold">Filter Collection</h2>
+        {/* Left Sidebar Filters (Desktop) */}
+        <aside className="hidden lg:block space-y-5">
+          <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-6">
+            <div className="flex items-center gap-2 border-b border-slate-200 pb-3 text-slate-900">
+              <SlidersHorizontal className="w-4 h-4 text-blue-600" />
+              <p className="text-sm font-semibold">Filters</p>
             </div>
 
-            {/* Category Filter List */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold text-[#231C10] uppercase tracking-wider">
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Categories
-              </h3>
-              <ul className="space-y-1.5 text-xs">
+              </p>
+              <ul className="space-y-1 text-xs">
                 <li>
                   <Link
                     href={createFilterUrl({ category: undefined })}
-                    className={`block py-2 px-2.5 rounded-xs transition-colors ${
+                    aria-current={!currentCategory ? 'page' : undefined}
+                    className={`flex items-center justify-between py-2 px-3 rounded-md transition-colors min-h-[40px] focus-ring ${
                       !currentCategory
-                        ? 'bg-[#231C10] text-[#FAF7EE] font-medium'
-                        : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
+                        ? 'bg-blue-50 text-blue-700 font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    All Collections
+                    <span>All Paintings</span>
+                    {!currentCategory && <Check className="w-3.5 h-3.5 text-blue-600" />}
                   </Link>
                 </li>
                 {categories.map((cat) => {
@@ -268,13 +286,15 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                     <li key={cat.id}>
                       <Link
                         href={createFilterUrl({ category: cat.slug })}
-                        className={`block py-2 px-2.5 rounded-xs transition-colors ${
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`flex items-center justify-between py-2 px-3 rounded-md transition-colors min-h-[40px] focus-ring ${
                           isActive
-                            ? 'bg-[#231C10] text-[#FAF7EE] font-medium'
-                            : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
+                            ? 'bg-blue-50 text-blue-700 font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50'
                         }`}
                       >
-                        {cat.name}
+                        <span>{cat.name}</span>
+                        {isActive && <Check className="w-3.5 h-3.5 text-blue-600" />}
                       </Link>
                     </li>
                   );
@@ -282,67 +302,87 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               </ul>
             </div>
 
-            {/* Availability Filter */}
-            <div className="border-t border-[#DEC99C] pt-5 space-y-3">
-              <h3 className="text-xs font-semibold text-[#231C10] uppercase tracking-wider">
+            <div className="border-t border-slate-200 pt-5 space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Price Range
+              </p>
+              <ul className="space-y-1 text-xs">
+                {PRICE_PRESETS.map((preset) => {
+                  const isActive = minPrice === preset.min && maxPrice === preset.max;
+                  return (
+                    <li key={preset.key}>
+                      <Link
+                        href={createFilterUrl({
+                          minPrice: preset.min !== undefined ? String(preset.min) : undefined,
+                          maxPrice: preset.max !== undefined ? String(preset.max) : undefined,
+                        })}
+                        aria-current={isActive ? 'true' : undefined}
+                        className={`flex items-center justify-between py-2 px-3 rounded-md transition-colors min-h-[40px] focus-ring ${
+                          isActive
+                            ? 'bg-blue-50 text-blue-700 font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span>{preset.label}</span>
+                        {isActive && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="border-t border-slate-200 pt-5 space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Availability
-              </h3>
+              </p>
               <Link
                 href={createFilterUrl({ inStock: inStockOnly ? undefined : 'true' })}
-                className={`flex items-center gap-2.5 py-2 px-2.5 rounded-xs text-xs transition-colors ${
+                aria-current={inStockOnly ? 'true' : undefined}
+                className={`flex items-center justify-between py-2 px-3 rounded-md text-xs transition-colors min-h-[40px] focus-ring ${
                   inStockOnly
-                    ? 'bg-[#231C10] text-[#FAF7EE] font-medium'
-                    : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
+                    ? 'bg-blue-50 text-blue-700 font-semibold'
+                    : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${inStockOnly ? 'bg-[#C59B27]' : 'bg-[#15803D]'}`} />
-                <span>In Stock in Nathdwara only</span>
+                <span>In stock only</span>
+                {inStockOnly && <Check className="w-3.5 h-3.5 text-blue-600" />}
               </Link>
             </div>
-          </div>
-
-          {/* Need Custom Painting helper box */}
-          <div className="p-5 bg-white border border-[#DEC99C] rounded-xs space-y-2.5 text-xs shadow-xs">
-            <div className="flex items-center gap-1.5 text-[#B8860B]">
-              <Sparkles className="w-4 h-4" />
-              <p className="font-serif font-semibold text-sm text-[#231C10]">Custom Sanctum Size?</p>
-            </div>
-            <p className="text-[#4A3E2D] leading-relaxed">
-              We create customized paintings according to your pooja altar or wall dimensions.
-            </p>
-            <Link
-              href={PATHS.customOrder}
-              className="inline-flex items-center text-xs font-semibold text-[#B8860B] hover:text-[#231C10] pt-1"
-            >
-              <span>Commission Custom Artwork →</span>
-            </Link>
           </div>
         </aside>
 
         {/* Catalog Main Content */}
         <div className="lg:col-span-3 space-y-6">
-          {/* Sorting Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-white border border-[#DEC99C] rounded-xs text-xs shadow-xs">
-            <div className="flex items-center gap-2 text-[#4A3E2D]">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#B8860B]" />
-              <span className="font-medium">Sort Paintings:</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white border border-slate-200 rounded-lg text-xs">
+            <div className="flex items-center gap-3">
+              <CatalogFilterControls
+                categories={categories}
+                currentCategory={currentCategory}
+                currentSearch={currentSearch}
+                currentSort={currentSort}
+                minPrice={minPrice}
+                maxPrice={maxPrice}
+                inStockOnly={inStockOnly}
+              />
+              <div className="hidden lg:flex items-center gap-2 text-slate-600 pl-1">
+                <ArrowUpDown className="w-3.5 h-3.5 text-blue-600" />
+                <span className="font-medium">Sort:</span>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { key: 'newest', label: 'Newest Arrivals' },
-                { key: 'price-asc', label: 'Price: Low to High' },
-                { key: 'price-desc', label: 'Price: High to Low' },
-                { key: 'oldest', label: 'Oldest' },
-              ].map((s) => {
+
+            <div className="hidden lg:flex flex-wrap items-center gap-1.5">
+              {SORT_OPTIONS.map((s) => {
                 const isActive = currentSort === s.key;
                 return (
                   <Link
                     key={s.key}
                     href={createFilterUrl({ sort: s.key })}
-                    className={`min-h-[44px] px-3 py-2 rounded-xs transition-colors flex items-center ${
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-md border transition-colors flex items-center focus-ring ${
                       isActive
-                        ? 'bg-[#231C10] text-[#FAF7EE] font-semibold'
-                        : 'text-[#4A3E2D] hover:text-[#231C10] hover:bg-[#FAF7EE]'
+                        ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
                     }`}
                   >
                     {s.label}
@@ -352,23 +392,34 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             </div>
           </div>
 
-          {/* Paintings Grid - Responsive 1 col mobile, 2 col tablet, 3 col desktop */}
           {products.length === 0 ? (
-            <div className="text-center py-20 bg-white border border-[#DEC99C] rounded-xs space-y-4">
-              <p className="font-serif text-xl text-[#231C10] font-semibold">No artworks found</p>
-              <p className="text-xs text-[#7A694F] max-w-sm mx-auto">
-                No devotional paintings matched your current filter criteria.
-              </p>
-              <div className="pt-2">
-                <Link href={PATHS.catalog()} className="btn-secondary text-xs py-2.5 px-5 min-h-[44px]">
+            <div className="text-center py-14 px-6 bg-white border border-slate-200 rounded-lg space-y-4">
+              <div className="w-11 h-11 mx-auto rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+                <Search className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-lg font-semibold text-slate-900">
+                  No paintings match your filters
+                </p>
+                <p className="text-sm text-slate-600 max-w-md mx-auto">
+                  Try clearing filters or broadening your search. You can also request a custom painting.
+                </p>
+              </div>
+              <div className="pt-2 flex flex-wrap justify-center gap-3">
+                <Link href={PATHS.catalog()} className="btn-primary text-xs py-2.5 px-5 min-h-[44px]">
                   Reset All Filters
+                </Link>
+                <Link href={PATHS.customOrder} className="btn-secondary text-xs py-2.5 px-5 min-h-[44px]">
+                  Request Custom Work
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {products.map((p) => {
                 const defaultVariant = p.variants.find((v) => v.isDefault) || p.variants[0];
+                const lowestPrice = p.variants[0]?.price ?? defaultVariant?.price ?? p.defaultPrice ?? 0;
+                const hasPriceRange = new Set(p.variants.map((v) => v.price)).size > 1;
                 const primaryImg = p.images[0]?.url || '/placeholder-artwork.svg';
                 const totalStock = p.variants.reduce((acc, v) => acc + v.stock, 0);
 
@@ -378,50 +429,96 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                     id={p.id}
                     title={p.title}
                     slug={p.slug}
-                    medium={p.medium}
                     categoryName={p.category?.name}
-                    price={defaultVariant?.price ?? 0}
-                    mrp={defaultVariant?.mrp}
+                    price={hasPriceRange ? lowestPrice : (defaultVariant?.price ?? p.defaultPrice ?? 0)}
+                    mrp={hasPriceRange ? null : defaultVariant?.mrp}
                     image={primaryImg}
                     stock={totalStock}
+                    variantCount={p.variants.length}
+                    hasPriceRange={hasPriceRange}
                   />
                 );
               })}
             </div>
           )}
 
-          {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="pt-8 border-t border-[#DEC99C] flex items-center justify-between text-xs">
-              <Link
-                href={currentPage > 1 ? createFilterUrl({ page: String(currentPage - 1) }) : '#'}
-                className={`flex items-center gap-1.5 px-4 py-2.5 border rounded-xs transition-colors min-h-[44px] ${
-                  currentPage > 1
-                    ? 'border-[#DEC99C] bg-white text-[#231C10] hover:bg-[#FAF7EE]'
-                    : 'border-[#DEC99C]/40 text-[#7A694F]/40 pointer-events-none'
-                }`}
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Previous</span>
-              </Link>
+            <nav
+              aria-label="Catalog pagination"
+              className="pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"
+            >
+              {currentPage > 1 ? (
+                <Link
+                  href={createFilterUrl({ page: String(currentPage - 1) })}
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 hover:border-blue-500 rounded-md transition-colors min-h-[44px] focus-ring"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Previous</span>
+                </Link>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-100 text-slate-400 rounded-md min-h-[44px] select-none"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Previous</span>
+                </span>
+              )}
 
-              <span className="text-[#4A3E2D] font-medium">
-                Page <span className="font-semibold text-[#231C10]">{currentPage}</span> of{' '}
-                <span className="font-semibold text-[#231C10]">{totalPages}</span>
-              </span>
+              <div className="flex items-center gap-1 lining-nums tabular-nums">
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                  .filter(
+                    (p) =>
+                      p === 1 ||
+                      p === totalPages ||
+                      Math.abs(p - currentPage) <= 1
+                  )
+                  .map((p, idx, arr) => {
+                    const prev = arr[idx - 1];
+                    const showEllipsis = prev !== undefined && p - prev > 1;
+                    const isCurrent = p === currentPage;
+                    return (
+                      <React.Fragment key={p}>
+                        {showEllipsis && (
+                          <span className="px-1.5 text-slate-400 select-none" aria-hidden="true">
+                            &hellip;
+                          </span>
+                        )}
+                        <Link
+                          href={createFilterUrl({ page: String(p) })}
+                          aria-current={isCurrent ? 'page' : undefined}
+                          aria-label={`Page ${p}`}
+                          className={`min-h-[40px] min-w-[40px] px-2.5 rounded-md border inline-flex items-center justify-center transition-colors focus-ring ${
+                            isCurrent
+                              ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                          }`}
+                        >
+                          {p}
+                        </Link>
+                      </React.Fragment>
+                    );
+                  })}
+              </div>
 
-              <Link
-                href={currentPage < totalPages ? createFilterUrl({ page: String(currentPage + 1) }) : '#'}
-                className={`flex items-center gap-1.5 px-4 py-2.5 border rounded-xs transition-colors min-h-[44px] ${
-                  currentPage < totalPages
-                    ? 'border-[#DEC99C] bg-white text-[#231C10] hover:bg-[#FAF7EE]'
-                    : 'border-[#DEC99C]/40 text-[#7A694F]/40 pointer-events-none'
-                }`}
-              >
-                <span>Next</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
+              {currentPage < totalPages ? (
+                <Link
+                  href={createFilterUrl({ page: String(currentPage + 1) })}
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 hover:border-blue-500 rounded-md transition-colors min-h-[44px] focus-ring"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className="flex items-center gap-1.5 px-4 py-2.5 border border-slate-100 text-slate-400 rounded-md min-h-[44px] select-none"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-4 h-4" />
+                </span>
+              )}
+            </nav>
           )}
         </div>
       </div>

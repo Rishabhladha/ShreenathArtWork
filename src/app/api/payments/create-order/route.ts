@@ -5,20 +5,53 @@ import { getServerAuthSession } from '@/lib/auth';
 import { checkoutAddressSchema, checkoutItemsSchema } from '@/lib/validators';
 import { calculateOrderTotals, calculateCouponDiscount } from '@/lib/money';
 import { getPaymentProvider } from '@/lib/payments';
+import { releaseOrderReservation } from '@/lib/payments/reservation';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { logActivityEvent } from '@/lib/events';
 
-interface ClientItem {
-  productId: string;
-  variantId: string;
-  quantity: number;
+class CheckoutConflictError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function rollbackCreatedOrder(
+  order: {
+    id: string;
+    items: Array<{ variantId: string; quantity: number }>;
+    couponRedemptions?: Array<{ couponId: string }>;
+  },
+  note: string
+) {
+  await prisma.$transaction(async (tx) => {
+    const claimed = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        paymentStatus: 'CREATED',
+        status: { not: 'CANCELLED' },
+      },
+      data: { status: 'CANCELLED', paymentStatus: 'FAILED' },
+    });
+    if (claimed.count === 0) return;
+
+    await releaseOrderReservation(tx, order);
+
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: order.id,
+        status: 'CANCELLED',
+        note,
+        changedBy: 'GATEWAY',
+      },
+    });
+  });
 }
 
 export async function POST(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = checkRateLimit(`checkout:${ip}`, 10, 60);
+    const rateCheck = await checkRateLimit(`checkout:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many checkout requests. Please try again in a minute.' },
@@ -26,8 +59,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
-    const { items, address } = body as { items: unknown; address: unknown };
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+    const { items, address } = body as { items?: unknown; address?: unknown };
 
     const itemsParsed = checkoutItemsSchema.safeParse(items);
     if (!itemsParsed.success) {
@@ -59,8 +95,8 @@ export async function POST(req: Request) {
     // Load site settings
     const settings = await prisma.siteSettings.findFirst();
 
-    const freeShippingThreshold = settings?.freeShippingThreshold ?? 500000;
-    const standardShippingCharge = settings?.standardShippingCharge ?? 25000;
+    const freeShippingThreshold = 0;
+    const standardShippingCharge = settings?.standardShippingCharge ?? 19900;
     const gstEnabled = settings?.gstEnabled ?? true;
     const gstRatePercent = settings?.gstRatePercent ?? 12;
     const codEnabled = settings?.codEnabled ?? true;
@@ -135,7 +171,7 @@ export async function POST(req: Request) {
 
     // Validate coupon if applied
     let discount = 0;
-    let couponRecord: { id: string; code: string } | null = null;
+    let couponRecord: { id: string; code: string; usageLimit: number | null } | null = null;
 
     if (shippingInfo.couponCode) {
       const coupon = await prisma.coupon.findUnique({
@@ -156,7 +192,7 @@ export async function POST(req: Request) {
       }
 
       discount = calculateCouponDiscount(coupon, subtotal);
-      couponRecord = { id: coupon.id, code: coupon.code };
+      couponRecord = { id: coupon.id, code: coupon.code, usageLimit: coupon.usageLimit };
     }
 
     // Calculate totals
@@ -187,16 +223,29 @@ export async function POST(req: Request) {
           },
         });
         if (updateRes.count === 0) {
-          throw new Error(`Insufficient stock for variant ${variantId}`);
+          throw new CheckoutConflictError(
+            409,
+            'One or more items went out of stock during checkout. Please review your cart.'
+          );
         }
       }
 
-      // 2. Increment coupon usage if used
+      // 2. Increment coupon usage atomically if used
       if (couponRecord) {
-        await tx.coupon.update({
-          where: { id: couponRecord.id },
+        const couponClaim = await tx.coupon.updateMany({
+          where: {
+            id: couponRecord.id,
+            isActive: true,
+            ...(couponRecord.usageLimit != null ? { usageCount: { lt: couponRecord.usageLimit } } : {}),
+          },
           data: { usageCount: { increment: 1 } },
         });
+        if (couponClaim.count === 0) {
+          throw new CheckoutConflictError(
+            409,
+            `Coupon "${couponRecord.code}" is no longer available or has reached its usage limit.`
+          );
+        }
       }
 
       // 3. Create Order
@@ -247,6 +296,10 @@ export async function POST(req: Request) {
                 },
               }
             : {}),
+        },
+        include: {
+          items: { select: { variantId: true, quantity: true } },
+          couponRedemptions: { select: { couponId: true } },
         },
       });
 
@@ -326,24 +379,10 @@ export async function POST(req: Request) {
       paymentOrder = await provider.createOrder(result.total, 'INR', result.orderNumber);
     } catch (providerError) {
       console.error('Payment gateway order creation failed, rolling back reserved stock:', providerError);
-      await prisma.$transaction(async (tx) => {
-        for (const [variantId, totalQty] of aggregatedQuantities.entries()) {
-          await tx.productVariant.update({
-            where: { id: variantId },
-            data: { stock: { increment: totalQty } },
-          });
-        }
-        if (couponRecord) {
-          await tx.coupon.update({
-            where: { id: couponRecord.id },
-            data: { usageCount: { decrement: 1 } },
-          });
-        }
-        await tx.order.update({
-          where: { id: result.id },
-          data: { status: 'CANCELLED', paymentStatus: 'FAILED' },
-        });
-      });
+      await rollbackCreatedOrder(
+        result,
+        'Payment gateway initialization failed; stock and coupon reservation released.'
+      );
 
       return NextResponse.json(
         { error: 'Payment gateway initialization failed. Your reserved items have been restored. Please try again.' },
@@ -351,17 +390,28 @@ export async function POST(req: Request) {
       );
     }
 
-    // Save payment intent in DB
-    await prisma.payment.create({
-      data: {
-        orderId: result.id,
-        provider: process.env.PAYMENT_MODE || 'simulated',
-        providerOrderId: paymentOrder.providerOrderId,
-        amount: result.total,
-        status: 'CREATED',
-        method: 'ONLINE',
-      },
-    });
+    // Save payment intent in DB; rollback reserved stock if persistence fails
+    try {
+      await prisma.payment.create({
+        data: {
+          orderId: result.id,
+          provider: process.env.PAYMENT_MODE || 'simulated',
+          providerOrderId: paymentOrder.providerOrderId,
+          amount: result.total,
+          status: 'CREATED',
+          method: 'ONLINE',
+        },
+      });
+    } catch (paymentPersistError) {
+      console.error('Failed to persist payment intent, rolling back reserved stock:', paymentPersistError);
+      await rollbackCreatedOrder(
+        result,
+        'Payment intent persistence failed; stock and coupon reservation released.'
+      ).catch((rollbackErr) => {
+        console.error('Rollback after payment persistence failure failed:', rollbackErr);
+      });
+      throw paymentPersistError;
+    }
 
     const isSimulated = (process.env.PAYMENT_MODE || 'simulated') === 'simulated';
 
@@ -377,6 +427,9 @@ export async function POST(req: Request) {
       keyId: process.env.RAZORPAY_KEY_ID || 'rzp_simulated_key',
     });
   } catch (error) {
+    if (error instanceof CheckoutConflictError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error('Order creation error:', error);
     return NextResponse.json(
       { error: 'An unexpected error occurred while placing your order. Please try again.' },

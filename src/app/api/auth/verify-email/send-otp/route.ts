@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { sendEmailVerificationOtpEmail } from '@/lib/email';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = checkRateLimit(`email-otp:${ip}`, 5, 300);
+    const rateCheck = await checkRateLimit(`email-otp:${ip}`, 5, 300);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many verification code requests. Please wait a few minutes before trying again.' },
@@ -17,8 +18,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
-    const { email } = body;
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: 'Invalid request body.' },
+        { status: 400 }
+      );
+    }
+    const { email } = body as { email?: unknown };
 
     if (!email || typeof email !== 'string') {
       return NextResponse.json(
@@ -28,29 +35,24 @@ export async function POST(req: Request) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    const genericMessage =
+      'If an active account exists with this email address, a 6-digit verification code has been dispatched.';
 
-    // Verify user exists
+    // Verify user exists without leaking account existence or active status
     const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
       select: { id: true, name: true, email: true, emailVerified: true, isActive: true },
     });
 
-    if (!user) {
-      return NextResponse.json(
-        { error: 'No account found with this email address. Please register an account.' },
-        { status: 404 }
-      );
+    if (!user || !user.isActive) {
+      return NextResponse.json({
+        success: true,
+        message: genericMessage,
+      });
     }
 
-    if (!user.isActive) {
-      return NextResponse.json(
-        { error: 'This account is inactive. Please contact customer care.' },
-        { status: 403 }
-      );
-    }
-
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const otpHash = await bcrypt.hash(otp, 10);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
@@ -70,16 +72,23 @@ export async function POST(req: Request) {
       },
     });
 
-    // Send real email via Gmail SMTP
-    await sendEmailVerificationOtpEmail({
-      email: cleanEmail,
-      otp,
-      customerName: user.name || undefined,
-    });
+    // Send real email via Gmail SMTP; clean up unsent OTP if SMTP fails
+    try {
+      await sendEmailVerificationOtpEmail({
+        email: cleanEmail,
+        otp,
+        customerName: user.name || undefined,
+      });
+    } catch (emailErr) {
+      await prisma.emailVerificationOtp.deleteMany({
+        where: { email: cleanEmail },
+      }).catch(() => {});
+      throw emailErr;
+    }
 
     return NextResponse.json({
       success: true,
-      message: `A 6-digit verification code has been dispatched to ${cleanEmail}.`,
+      message: genericMessage,
     });
   } catch (err: unknown) {
     console.error('Failed to send verification OTP:', err);

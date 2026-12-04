@@ -1,29 +1,33 @@
 import React from 'react';
 import Link from 'next/link';
+import { Compass, SearchX } from 'lucide-react';
+import { PATHS } from '@/lib/paths';
 
 export default function NotFound() {
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 text-center">
-      <div className="max-w-md space-y-4">
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans">
-          404 Not Found
-        </span>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#262320]">
-          Artwork or Page Not Found
-        </h1>
-        <p className="text-xs sm:text-sm text-[#5C554C] leading-relaxed">
-          The painting or gallery page you are looking for may have been archived, renamed, or is temporarily unavailable.
-        </p>
-        <div className="pt-4 flex justify-center gap-3">
-          <Link href="/" className="btn-primary text-xs py-2.5 px-5">
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 text-center bg-white">
+      <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg p-8 space-y-5">
+        <div className="w-11 h-11 mx-auto rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+          <SearchX className="w-5 h-5" aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-semibold text-slate-900">
+            Page not found
+          </h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            The painting or page you are looking for may have been moved or is unavailable.
+          </p>
+        </div>
+        <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
+          <Link href={PATHS.home} className="btn-primary text-sm py-2.5 px-5 min-h-[44px]">
             Return Home
           </Link>
-          <Link href="/catalog" className="btn-secondary text-xs py-2.5 px-5">
-            Browse Paintings
+          <Link href={PATHS.catalog()} className="btn-secondary text-sm py-2.5 px-5 min-h-[44px]">
+            <Compass className="w-4 h-4 text-blue-600" aria-hidden="true" />
+            <span>Browse Paintings</span>
           </Link>
         </div>
       </div>
     </div>
   );
 }
-

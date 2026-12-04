@@ -4,6 +4,8 @@ import { Prisma, ProductStatus } from '@prisma/client';
 import { requireAdminSession } from '@/lib/auth';
 import { productSchema } from '@/lib/validators';
 import { logAuditAction } from '@/lib/audit';
+import { getDefaultProductPrice } from '@/lib/products';
+import { revalidateCatalogCache } from '@/lib/settings';
 
 export async function GET(req: Request) {
   const session = await requireAdminSession();
@@ -129,6 +131,7 @@ export async function POST(req: Request) {
         tags: data.tags || null,
         featured: data.featured,
         status: data.status,
+        defaultPrice: getDefaultProductPrice(data.variants),
         seoTitle: data.seoTitle || null,
         seoDescription: data.seoDescription || null,
         images: {
@@ -163,6 +166,8 @@ export async function POST(req: Request) {
       details: { title: created.title, slug: created.slug },
     });
 
+    revalidateCatalogCache();
+
     return NextResponse.json({ success: true, product: created });
   } catch (error) {
     console.error('Create product error:', error);
@@ -179,7 +184,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : 'Failed to create product. Please try again.',
+        error: 'Failed to create product. Please try again.',
       },
       { status: 500 }
     );

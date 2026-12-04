@@ -1,29 +1,103 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useSession } from 'next-auth/react';
+import { useSession } from '@/lib/auth-client';
 import { useCartStore } from '@/store/cart-store';
 import { useSiteSettings } from '@/hooks/use-site-settings';
+import { useMounted } from '@/hooks/use-mounted';
 import { calculateOrderTotals, formatPrice } from '@/lib/money';
 import { trackActivity } from '@/lib/telemetry';
-import { ShieldCheck, ArrowRight, AlertCircle, Lock, Truck, CreditCard, Banknote } from 'lucide-react';
+import { INDIAN_STATES } from '@/lib/india-states';
+import { CouponControl } from '@/components/shop/CouponControl';
+import {
+  ShieldCheck,
+  AlertCircle,
+  Lock,
+  CreditCard,
+  Banknote,
+  ChevronDown,
+} from 'lucide-react';
 import { PATHS } from '@/lib/paths';
 
-const INDIAN_STATES = [
-  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
-  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
-  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
-  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-  'Delhi', 'Chandigarh', 'Puducherry', 'Jammu and Kashmir', 'Ladakh'
-];
+const CHECKOUT_DRAFT_KEY = 'kc_checkout_draft';
+
+const FIELD_LABELS: Record<string, string> = {
+  customerName: 'Full Name',
+  customerPhone: 'Mobile Phone',
+  customerEmail: 'Email Address',
+  addressLine1: 'House / Flat / Building Address',
+  city: 'City',
+  state: 'State',
+  postalCode: 'Postal PIN Code',
+};
+
+interface CheckoutFormState {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  addressLine1: string;
+  addressLine2: string;
+  landmark: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  orderNotes: string;
+  paymentMethod: 'ONLINE' | 'COD';
+}
+
+const DEFAULT_FORM_DATA: CheckoutFormState = {
+  customerName: '',
+  customerEmail: '',
+  customerPhone: '',
+  addressLine1: '',
+  addressLine2: '',
+  landmark: '',
+  city: '',
+  state: 'Rajasthan',
+  postalCode: '',
+  orderNotes: '',
+  paymentMethod: 'ONLINE',
+};
+
+function saveCheckoutDraft(data: CheckoutFormState) {
+  if (typeof window === 'undefined') return;
+  try {
+    const draft = {
+      customerName: data.customerName,
+      customerEmail: data.customerEmail,
+      customerPhone: data.customerPhone,
+      addressLine1: data.addressLine1,
+      addressLine2: data.addressLine2,
+      landmark: data.landmark,
+      city: data.city,
+      state: data.state,
+      postalCode: data.postalCode,
+      orderNotes: data.orderNotes,
+      paymentMethod: data.paymentMethod,
+    };
+    sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota/security errors
+  }
+}
+
+function clearCheckoutDraft() {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export default function CheckoutPage() {
+  const mounted = useMounted();
   const router = useRouter();
   const { data: session } = useSession();
   const { items, coupon, getSubtotal, clearCart } = useCartStore();
+  const errorBannerRef = useRef<HTMLDivElement>(null);
 
   const {
     freeShippingThreshold,
@@ -38,74 +112,181 @@ export default function CheckoutPage() {
     fetchSettings();
   }, [fetchSettings]);
 
-  const [formData, setFormData] = useState({
-    customerName: '',
-    customerEmail: '',
-    customerPhone: '',
-    addressLine1: '',
-    addressLine2: '',
-    landmark: '',
-    city: '',
-    state: 'Rajasthan',
-    postalCode: '',
-    orderNotes: '',
-    paymentMethod: 'ONLINE' as 'ONLINE' | 'COD',
-    agreeToTerms: true,
-  });
+  const [formData, setFormData] = useState<CheckoutFormState>(DEFAULT_FORM_DATA);
+  const [draftHydrated, setDraftHydrated] = useState(false);
+  const prefilledAddressUserIdRef = useRef<string | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+
+  // Restore non-sensitive delivery draft from sessionStorage on client mount
+  useEffect(() => {
+    if (!mounted || draftHydrated) return;
+    queueMicrotask(() => {
+      try {
+        const raw = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          setFormData((prev) => ({
+            ...prev,
+            customerName: typeof parsed.customerName === 'string' ? parsed.customerName : prev.customerName,
+            customerEmail: typeof parsed.customerEmail === 'string' ? parsed.customerEmail : prev.customerEmail,
+            customerPhone: typeof parsed.customerPhone === 'string' ? parsed.customerPhone : prev.customerPhone,
+            addressLine1: typeof parsed.addressLine1 === 'string' ? parsed.addressLine1 : prev.addressLine1,
+            addressLine2: typeof parsed.addressLine2 === 'string' ? parsed.addressLine2 : prev.addressLine2,
+            landmark: typeof parsed.landmark === 'string' ? parsed.landmark : prev.landmark,
+            city: typeof parsed.city === 'string' ? parsed.city : prev.city,
+            state: typeof parsed.state === 'string' ? parsed.state : prev.state,
+            postalCode: typeof parsed.postalCode === 'string' ? parsed.postalCode : prev.postalCode,
+            orderNotes: typeof parsed.orderNotes === 'string' ? parsed.orderNotes : prev.orderNotes,
+            paymentMethod: parsed.paymentMethod === 'COD' ? 'COD' : 'ONLINE',
+          }));
+        }
+      } catch {
+        // Ignore invalid draft JSON
+      } finally {
+        setDraftHydrated(true);
+      }
+    });
+  }, [mounted, draftHydrated]);
 
   // Pre-fill user data if logged in - scheduled asynchronously to avoid cascading re-renders
+  const sessionUserId = session?.user?.id || '';
+  const sessionUserName = session?.user?.name || '';
+  const sessionUserEmail = session?.user?.email || '';
   useEffect(() => {
-    if (session?.user) {
+    if (!draftHydrated) return;
+    if (sessionUserName || sessionUserEmail) {
       queueMicrotask(() => {
         setFormData((prev) => {
-          const newName = prev.customerName || session.user.name || '';
-          const newEmail = prev.customerEmail || session.user.email || '';
+          const newName = prev.customerName || sessionUserName;
+          const newEmail = prev.customerEmail || sessionUserEmail;
           if (prev.customerName === newName && prev.customerEmail === newEmail) {
             return prev;
           }
-          return {
+          const updated = {
             ...prev,
             customerName: newName,
             customerEmail: newEmail,
           };
+          saveCheckoutDraft(updated);
+          return updated;
         });
       });
     }
-  }, [session?.user?.name, session?.user?.email]);
+  }, [draftHydrated, sessionUserName, sessionUserEmail]);
 
-  // Track checkout started
+  // Pre-fill empty checkout address fields from the user's saved default Address
   useEffect(() => {
-    if (items.length > 0) {
+    if (!draftHydrated || !sessionUserId || prefilledAddressUserIdRef.current === sessionUserId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const res = await fetch('/api/account/address');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+
+        prefilledAddressUserIdRef.current = sessionUserId;
+        const addr = data?.address;
+        if (!addr) return;
+
+        setFormData((prev) => {
+          const isUntouchedDefaultState =
+            prev.state === DEFAULT_FORM_DATA.state &&
+            !prev.addressLine1 &&
+            !prev.city &&
+            !prev.postalCode;
+
+          const matchedState =
+            typeof addr.state === 'string' && addr.state.trim()
+              ? INDIAN_STATES.find(
+                  (s) => s.toLowerCase() === addr.state.trim().toLowerCase()
+                )
+              : undefined;
+
+          const nextName = prev.customerName || addr.name || '';
+          const nextPhone = prev.customerPhone || addr.phone || '';
+          const nextLine1 = prev.addressLine1 || addr.addressLine1 || '';
+          const nextLine2 = prev.addressLine2 || addr.addressLine2 || '';
+          const nextLandmark = prev.landmark || addr.landmark || '';
+          const nextCity = prev.city || addr.city || '';
+          const nextState =
+            (isUntouchedDefaultState || !prev.state) && matchedState
+              ? matchedState
+              : prev.state;
+          const nextPostalCode = prev.postalCode || addr.postalCode || '';
+
+          if (
+            prev.customerName === nextName &&
+            prev.customerPhone === nextPhone &&
+            prev.addressLine1 === nextLine1 &&
+            prev.addressLine2 === nextLine2 &&
+            prev.landmark === nextLandmark &&
+            prev.city === nextCity &&
+            prev.state === nextState &&
+            prev.postalCode === nextPostalCode
+          ) {
+            return prev;
+          }
+
+          const updated: CheckoutFormState = {
+            ...prev,
+            customerName: nextName,
+            customerPhone: nextPhone,
+            addressLine1: nextLine1,
+            addressLine2: nextLine2,
+            landmark: nextLandmark,
+            city: nextCity,
+            state: nextState,
+            postalCode: nextPostalCode,
+          };
+          saveCheckoutDraft(updated);
+          return updated;
+        });
+      } catch {
+        // Ignore address prefill errors so checkout remains usable
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [draftHydrated, sessionUserId]);
+
+  // Track checkout started once mounted
+  useEffect(() => {
+    if (mounted && items.length > 0) {
       trackActivity('CHECKOUT_STARTED', {
         itemCount: items.length,
         subtotal: getSubtotal(),
       });
     }
-  }, []); // Run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
-  const handleFillSampleAddress = () => {
-    setFormData({
-      customerName: 'Manthan Kabra',
-      customerEmail: 'shreenathartwork@gmail.com',
-      customerPhone: '9079901405',
-      addressLine1: 'Opposite Temple Gate, Near Moti Mahal',
-      addressLine2: 'Main Haveli Marg',
-      landmark: 'Near Temple Gate',
-      city: 'Nathdwara',
-      state: 'Rajasthan',
-      postalCode: '313301',
-      orderNotes: 'Devotional packaging requested. Please handle with care.',
-      paymentMethod: formData.paymentMethod,
-      agreeToTerms: true,
+  const updateField = <K extends keyof CheckoutFormState>(field: K, value: CheckoutFormState[K]) => {
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value };
+      saveCheckoutDraft(next);
+      return next;
     });
-    setErrors({});
-    setServerError(null);
+    if (errors[field as string]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[field as string];
+        return next;
+      });
+    }
   };
 
+  const totalItemCount = items.reduce((acc, i) => acc + i.quantity, 0);
   const subtotal = getSubtotal();
   const discountAmount = coupon ? coupon.discountAmount : 0;
 
@@ -158,12 +339,15 @@ export default function CheckoutPage() {
       errs.postalCode = 'Please enter a valid 6-digit Indian PIN code';
     }
 
-    if (!formData.agreeToTerms) {
-      errs.agreeToTerms = 'Please accept the Terms and Conditions to proceed';
-    }
-
     setErrors(errs);
     return Object.keys(errs).length === 0;
+  };
+
+  const focusErrorBanner = () => {
+    requestAnimationFrame(() => {
+      errorBannerRef.current?.focus();
+      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -171,21 +355,21 @@ export default function CheckoutPage() {
     if (submitting) return;
 
     if (!session?.user) {
+      saveCheckoutDraft(formData);
       setServerError('Account authentication required. Please sign in or create an account to complete your purchase.');
       window.location.href = PATHS.account.login('/checkout');
       return;
     }
 
     if (!validate()) {
-      setServerError('Please fill in all required delivery details (Name, 10-digit Phone, Email, Address, City, PIN code).');
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 100, behavior: 'smooth' });
-      }
+      setServerError('Please review and fix the highlighted delivery details below.');
+      focusErrorBanner();
       return;
     }
 
     if (items.length === 0) {
       setServerError('Your cart is empty. Please add items before checking out.');
+      focusErrorBanner();
       return;
     }
 
@@ -204,6 +388,7 @@ export default function CheckoutPage() {
           })),
           address: {
             ...formData,
+            paymentMethod: codEnabled ? formData.paymentMethod : 'ONLINE',
             couponCode: coupon?.code,
           },
         }),
@@ -214,16 +399,17 @@ export default function CheckoutPage() {
         throw new Error(data.error || 'Failed to process order. Please try again.');
       }
 
-      // If COD, clear cart and redirect to order confirmed
+      // If COD, clear cart & draft and redirect to order confirmed
       if (data.paymentMethod === 'COD') {
+        clearCheckoutDraft();
         clearCart();
-        router.push(`/checkout/order-confirmed?orderNumber=${encodeURIComponent(data.orderNumber)}`);
+        router.push(PATHS.orderConfirmed(data.orderNumber));
         return;
       }
 
       // If Online Payment (Simulated Razorpay Simulator)
       if (data.isSimulated) {
-        // Redirect to the dedicated simulated payment sheet
+        clearCheckoutDraft();
         router.push(
           `/checkout/simulator?orderId=${encodeURIComponent(data.orderId)}&orderNumber=${encodeURIComponent(
             data.orderNumber
@@ -258,7 +444,7 @@ export default function CheckoutPage() {
           key: data.keyId,
           amount: data.amount,
           currency: data.currency || 'INR',
-          name: 'SHREENATH ART WORK',
+          name: 'KC Art',
           description: `Devotional Artwork Order ${data.orderNumber}`,
           order_id: data.providerOrderId,
           prefill: {
@@ -267,7 +453,7 @@ export default function CheckoutPage() {
             contact: formData.customerPhone,
           },
           theme: {
-            color: '#1C1917',
+            color: '#2563EB',
           },
           handler: async (response: {
             razorpay_payment_id: string;
@@ -287,15 +473,18 @@ export default function CheckoutPage() {
               });
               const verifyData = await verifyRes.json();
               if (verifyRes.ok && verifyData.success) {
+                clearCheckoutDraft();
                 clearCart();
-                router.push(`/checkout/order-confirmed?orderNumber=${encodeURIComponent(data.orderNumber)}`);
+                router.push(PATHS.orderConfirmed(data.orderNumber));
               } else {
                 setServerError(verifyData.error || 'Payment verification failed');
                 setSubmitting(false);
+                focusErrorBanner();
               }
             } catch {
               setServerError('Payment verification request failed. Please check your network.');
               setSubmitting(false);
+              focusErrorBanner();
             }
           },
           modal: {
@@ -310,6 +499,7 @@ export default function CheckoutPage() {
               });
               setServerError('Payment was cancelled. Your reserved items have been restored.');
               setSubmitting(false);
+              focusErrorBanner();
             },
           },
         };
@@ -322,16 +512,38 @@ export default function CheckoutPage() {
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : 'An error occurred during checkout');
       setSubmitting(false);
+      focusErrorBanner();
     }
   };
+
+  if (!mounted) {
+    return (
+      <div
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 animate-pulse"
+        aria-busy="true"
+        aria-label="Loading checkout"
+      >
+        <div className="h-9 w-64 bg-slate-200 rounded-md" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="h-64 bg-white border border-slate-200 rounded-lg" />
+            <div className="h-80 bg-white border border-slate-200 rounded-lg" />
+          </div>
+          <div className="h-96 bg-white border border-slate-200 rounded-lg" />
+        </div>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-4">
-        <h1 className="font-serif text-2xl font-semibold text-[#262320]">Your Cart is Empty</h1>
-        <p className="text-xs text-[#5C554C]">Please add paintings to your cart before proceeding to checkout.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Your cart is empty</h1>
+        <p className="text-sm text-slate-600">
+          Please add paintings to your cart before proceeding to checkout.
+        </p>
         <div>
-          <Link href="/catalog" className="btn-primary text-xs py-2.5 px-4">
+          <Link href={PATHS.catalog()} className="btn-primary text-xs min-h-[44px] px-5">
             Browse Paintings
           </Link>
         </div>
@@ -339,50 +551,134 @@ export default function CheckoutPage() {
     );
   }
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
-      {/* Checkout Title */}
-      <div className="border-b border-[#E2DACD] pb-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-serif text-3xl font-semibold text-[#262320]">Checkout</h1>
-          <p className="text-xs text-[#5C554C] mt-0.5">
-            Insured gallery packaging and direct transit from Nathdwara.
-          </p>
-        </div>
-        {!session?.user && (
-          <p className="text-xs text-[#5C554C]">
-            Already have an account?{' '}
-            <Link href={PATHS.account.login('/checkout')} className="text-[#262320] underline font-medium">
-              Sign In
-            </Link>{' '}
-            (Required for purchase)
-          </p>
-        )}
+  const errorEntries = Object.entries(errors);
+  const inputBaseClass =
+    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 transition-colors';
+
+  const renderOrderSummaryContent = () => (
+    <>
+      <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+        {items.map((i) => (
+          <div key={i.id} className="flex justify-between text-xs text-slate-600 gap-3">
+            <div className="min-w-0">
+              <p className="font-medium text-slate-900 truncate">{i.title}</p>
+              <p className="text-[11px] text-slate-500">
+                {i.size} | {i.frame} (Qty: {i.quantity})
+              </p>
+            </div>
+            <span className="font-semibold text-slate-900 shrink-0">
+              {formatPrice(i.price * i.quantity)}
+            </span>
+          </div>
+        ))}
       </div>
 
+      <div className="border-t border-slate-200 pt-3">
+        <CouponControl compact />
+      </div>
+
+      <div className="border-t border-slate-200 pt-3 space-y-2 text-xs">
+        <div className="flex justify-between text-slate-600">
+          <span>Subtotal</span>
+          <span className="text-slate-900 font-medium lining-nums tabular-nums">{formatPrice(subtotal)}</span>
+        </div>
+
+        {coupon && (
+          <div className="flex justify-between text-emerald-700 font-medium">
+            <span>Discount ({coupon.code})</span>
+            <span className="lining-nums tabular-nums">- {formatPrice(coupon.discountAmount)}</span>
+          </div>
+        )}
+
+        <div className="flex justify-between text-slate-600">
+          <span>Shipping</span>
+          <span className="text-slate-900 font-medium lining-nums tabular-nums">
+            {formatPrice(shippingFee)}
+          </span>
+        </div>
+
+        {gstEnabled && (
+          <div className="flex justify-between text-slate-500 text-[11px] lining-nums tabular-nums">
+            <span>GST ({gstRatePercent}% included)</span>
+            <span>{formatPrice(totals.tax)}</span>
+          </div>
+        )}
+
+        <div className="border-t border-slate-200 pt-3 flex justify-between text-base font-bold text-slate-900">
+          <span>Total</span>
+          <span className="lining-nums tabular-nums">{formatPrice(total)}</span>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+      {/* Checkout Title */}
+      <div className="border-b border-slate-200 pb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          Checkout
+        </h1>
+      </div>
+
+      {/* Collapsible Mobile Order Summary */}
+      <div className="lg:hidden bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setMobileSummaryOpen((prev) => !prev)}
+          aria-expanded={mobileSummaryOpen}
+          aria-controls="mobile-order-summary-panel"
+          className="w-full min-h-[52px] px-4 py-3 bg-slate-50 flex items-center justify-between text-xs font-semibold text-slate-900 focus-ring"
+        >
+          <span className="flex items-center gap-2">
+            <ChevronDown
+              className={`w-4 h-4 text-blue-600 transition-transform ${
+                mobileSummaryOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {mobileSummaryOpen ? 'Hide' : 'Show'} Order Summary ({totalItemCount}{' '}
+              {totalItemCount === 1 ? 'item' : 'items'})
+            </span>
+          </span>
+          <span className="text-base font-bold lining-nums tabular-nums">
+            {formatPrice(total)}
+          </span>
+        </button>
+        <div
+          id="mobile-order-summary-panel"
+          hidden={!mobileSummaryOpen}
+          className="p-4 space-y-4 border-t border-slate-200"
+        >
+          {renderOrderSummaryContent()}
+        </div>
+      </div>
+
+      {/* Account Requirement Banner */}
       {!session?.user && (
-        <div className="p-4 bg-[#FAF1E8] border border-[#DEC99C] rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-start gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-[#A85A32] shrink-0 mt-0.5" />
+        <div className="p-4 sm:p-5 bg-blue-50 border border-blue-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-semibold text-sm text-[#262320]">
-                Collector Account Required for Sacred Art Orders
+              <p className="font-semibold text-sm text-slate-900">
+                Sign in required to place an order
               </p>
-              <p className="text-[#5C554C] mt-0.5">
-                To guarantee insured transit, temple authenticity certification, and real-time shipment updates, orders cannot be placed as a guest.
+              <p className="text-slate-600 mt-0.5 leading-relaxed">
+                Sign in or create an account so you can track shipment updates and access your order history.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
               href={PATHS.account.login('/checkout')}
-              className="btn-primary text-xs py-2 px-4 shadow-2xs font-semibold"
+              className="btn-primary text-xs min-h-[44px] px-4 font-semibold"
             >
-              Sign In to Order
+              Sign In
             </Link>
             <Link
               href={`${PATHS.account.register}?callbackUrl=/checkout`}
-              className="btn-secondary text-xs py-2 px-4"
+              className="btn-secondary text-xs min-h-[44px] px-4"
             >
               Create Account
             </Link>
@@ -390,143 +686,239 @@ export default function CheckoutPage() {
         </div>
       )}
 
-      {serverError && (
-        <div className="p-4 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{serverError}</span>
+      {/* Accessible Error Summary Banner */}
+      {(serverError || errorEntries.length > 0) && (
+        <div
+          ref={errorBannerRef}
+          tabIndex={-1}
+          role="alert"
+          className="p-4 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 space-y-2 focus-ring"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{serverError || 'Please fix the following errors before continuing:'}</span>
+          </div>
+          {errorEntries.length > 0 && (
+            <ul className="list-disc list-inside space-y-1 pl-6">
+              {errorEntries.map(([field, msg]) => (
+                <li key={field}>
+                  <a href={`#${field}`} className="underline hover:text-slate-900">
+                    {FIELD_LABELS[field] || field}: {msg}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Shipping & Payment Fields */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Contact Information */}
-            <div className="p-6 bg-white border border-[#E2DACD] rounded-sm shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-base font-semibold text-[#1C1917]">
+          <div className="lg:col-span-2 space-y-6">
+            {/* 1. Contact Information */}
+            <section className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <h2 className="text-base font-semibold text-slate-900">
                   1. Contact Details
                 </h2>
-                <button
-                  type="button"
-                  onClick={handleFillSampleAddress}
-                  className="text-[11px] font-sans font-medium text-[#B8511B] hover:text-[#9A4214] underline decoration-dotted"
-                >
-                  Fill Sample Delivery Address (Testing)
-                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Full Name *</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="customerName" className="block text-xs font-medium text-slate-700">
+                    Full Name <span aria-hidden="true">*</span>
+                  </label>
                   <input
+                    id="customerName"
+                    name="customerName"
                     type="text"
                     required
+                    autoComplete="name"
+                    enterKeyHint="next"
                     value={formData.customerName}
-                    onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
-                    placeholder="Collector / Recipient name"
+                    onChange={(e) => updateField('customerName', e.target.value)}
+                    aria-invalid={Boolean(errors.customerName)}
+                    aria-describedby={errors.customerName ? 'customerName-error' : undefined}
+                    className={`${inputBaseClass} ${
+                      errors.customerName ? 'border-red-600' : 'border-slate-200'
+                    }`}
+                    placeholder="Recipient full name"
                   />
                   {errors.customerName && (
-                    <p className="text-[11px] text-[#8C2B2B]">{errors.customerName}</p>
+                    <p id="customerName-error" className="text-xs text-red-600">
+                      {errors.customerName}
+                    </p>
                   )}
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Mobile Phone (10 digits) *</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="customerPhone" className="block text-xs font-medium text-slate-700">
+                    Mobile Phone (10 digits) <span aria-hidden="true">*</span>
+                  </label>
                   <input
+                    id="customerPhone"
+                    name="customerPhone"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    enterKeyHint="next"
                     required
                     maxLength={10}
                     value={formData.customerPhone}
-                    onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('customerPhone', e.target.value)}
+                    aria-invalid={Boolean(errors.customerPhone)}
+                    aria-describedby={errors.customerPhone ? 'customerPhone-error' : undefined}
+                    className={`${inputBaseClass} ${
+                      errors.customerPhone ? 'border-red-600' : 'border-slate-200'
+                    }`}
                     placeholder="e.g. 9829012345"
                   />
                   {errors.customerPhone && (
-                    <p className="text-[11px] text-[#8C2B2B]">{errors.customerPhone}</p>
+                    <p id="customerPhone-error" className="text-xs text-red-600">
+                      {errors.customerPhone}
+                    </p>
                   )}
                 </div>
 
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Email Address *</label>
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label htmlFor="customerEmail" className="block text-xs font-medium text-slate-700">
+                    Email Address <span aria-hidden="true">*</span>
+                  </label>
                   <input
+                    id="customerEmail"
+                    name="customerEmail"
                     type="email"
+                    autoComplete="email"
+                    spellCheck={false}
+                    enterKeyHint="next"
                     required
                     value={formData.customerEmail}
-                    onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('customerEmail', e.target.value)}
+                    aria-invalid={Boolean(errors.customerEmail)}
+                    aria-describedby={errors.customerEmail ? 'customerEmail-error' : undefined}
+                    className={`${inputBaseClass} ${
+                      errors.customerEmail ? 'border-red-600' : 'border-slate-200'
+                    }`}
                     placeholder="Order confirmation and tracking updates will be sent here"
                   />
                   {errors.customerEmail && (
-                    <p className="text-[11px] text-[#8C2B2B]">{errors.customerEmail}</p>
+                    <p id="customerEmail-error" className="text-xs text-red-600">
+                      {errors.customerEmail}
+                    </p>
                   )}
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Shipping Address */}
-            <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-              <h2 className="font-serif text-base font-semibold text-[#262320] flex items-center gap-2">
-                <span>2. Delivery Address in India</span>
+            {/* 2. Shipping Address */}
+            <section className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-4">
+              <h2 className="text-base font-semibold text-slate-900 border-b border-slate-200 pb-3">
+                2. Delivery Address
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="block text-xs text-[#5C554C]">House / Flat / Building Address *</label>
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label htmlFor="addressLine1" className="block text-xs font-medium text-slate-700">
+                    House / Flat / Building Address <span aria-hidden="true">*</span>
+                  </label>
                   <input
+                    id="addressLine1"
+                    name="addressLine1"
                     type="text"
                     required
+                    autoComplete="address-line1"
+                    enterKeyHint="next"
                     value={formData.addressLine1}
-                    onChange={(e) => setFormData({ ...formData, addressLine1: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('addressLine1', e.target.value)}
+                    aria-invalid={Boolean(errors.addressLine1)}
+                    aria-describedby={errors.addressLine1 ? 'addressLine1-error' : undefined}
+                    className={`${inputBaseClass} ${
+                      errors.addressLine1 ? 'border-red-600' : 'border-slate-200'
+                    }`}
                     placeholder="Flat / House number, Building name, Street"
                   />
                   {errors.addressLine1 && (
-                    <p className="text-[11px] text-[#8C2B2B]">{errors.addressLine1}</p>
+                    <p id="addressLine1-error" className="text-xs text-red-600">
+                      {errors.addressLine1}
+                    </p>
                   )}
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Area / Colony / Locality (Optional)</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="addressLine2" className="block text-xs font-medium text-slate-700">
+                    Area / Locality (Optional)
+                  </label>
                   <input
+                    id="addressLine2"
+                    name="addressLine2"
                     type="text"
+                    autoComplete="address-line2"
+                    enterKeyHint="next"
                     value={formData.addressLine2}
-                    onChange={(e) => setFormData({ ...formData, addressLine2: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('addressLine2', e.target.value)}
+                    className={`${inputBaseClass} border-slate-200`}
                     placeholder="Locality or Sector"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Landmark (Optional)</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="landmark" className="block text-xs font-medium text-slate-700">
+                    Landmark (Optional)
+                  </label>
                   <input
+                    id="landmark"
+                    name="landmark"
                     type="text"
+                    enterKeyHint="next"
                     value={formData.landmark}
-                    onChange={(e) => setFormData({ ...formData, landmark: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('landmark', e.target.value)}
+                    className={`${inputBaseClass} border-slate-200`}
                     placeholder="e.g. Near City Temple"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">City *</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="city" className="block text-xs font-medium text-slate-700">
+                    City <span aria-hidden="true">*</span>
+                  </label>
                   <input
+                    id="city"
+                    name="city"
                     type="text"
                     required
+                    autoComplete="address-level2"
+                    enterKeyHint="next"
                     value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('city', e.target.value)}
+                    aria-invalid={Boolean(errors.city)}
+                    aria-describedby={errors.city ? 'city-error' : undefined}
+                    className={`${inputBaseClass} ${
+                      errors.city ? 'border-red-600' : 'border-slate-200'
+                    }`}
                   />
-                  {errors.city && <p className="text-[11px] text-[#8C2B2B]">{errors.city}</p>}
+                  {errors.city && (
+                    <p id="city-error" className="text-xs text-red-600">
+                      {errors.city}
+                    </p>
+                  )}
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">State *</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="state" className="block text-xs font-medium text-slate-700">
+                    State <span aria-hidden="true">*</span>
+                  </label>
                   <select
+                    id="state"
+                    name="state"
+                    autoComplete="address-level1"
                     value={formData.state}
-                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('state', e.target.value)}
+                    aria-invalid={Boolean(errors.state)}
+                    aria-describedby={errors.state ? 'state-error' : undefined}
+                    className={`${inputBaseClass} ${
+                      errors.state ? 'border-red-600' : 'border-slate-200'
+                    }`}
                   >
                     {INDIAN_STATES.map((state) => (
                       <option key={state} value={state}>
@@ -534,205 +926,159 @@ export default function CheckoutPage() {
                       </option>
                     ))}
                   </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Postal PIN Code (6 digits) *</label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={6}
-                    value={formData.postalCode}
-                    onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
-                    placeholder="e.g. 313301"
-                  />
-                  {errors.postalCode && (
-                    <p className="text-[11px] text-[#8C2B2B]">{errors.postalCode}</p>
+                  {errors.state && (
+                    <p id="state-error" className="text-xs text-red-600">
+                      {errors.state}
+                    </p>
                   )}
                 </div>
 
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Delivery Notes / Special Instructions</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="postalCode" className="block text-xs font-medium text-slate-700">
+                    Postal PIN Code (6 digits) <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="postalCode"
+                    name="postalCode"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    enterKeyHint="next"
+                    required
+                    maxLength={6}
+                    value={formData.postalCode}
+                    onChange={(e) => updateField('postalCode', e.target.value)}
+                    aria-invalid={Boolean(errors.postalCode)}
+                    aria-describedby={errors.postalCode ? 'postalCode-error' : undefined}
+                    className={`${inputBaseClass} ${
+                      errors.postalCode ? 'border-red-600' : 'border-slate-200'
+                    }`}
+                    placeholder="e.g. 313301"
+                  />
+                  {errors.postalCode && (
+                    <p id="postalCode-error" className="text-xs text-red-600">
+                      {errors.postalCode}
+                    </p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label htmlFor="orderNotes" className="block text-xs font-medium text-slate-700">
+                    Delivery Notes (Optional)
+                  </label>
                   <textarea
+                    id="orderNotes"
+                    name="orderNotes"
                     rows={2}
                     value={formData.orderNotes}
-                    onChange={(e) => setFormData({ ...formData, orderNotes: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                    onChange={(e) => updateField('orderNotes', e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
                     placeholder="Any specific delivery instructions for the courier..."
                   />
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Payment Method Selection */}
-            <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-              <h2 className="font-serif text-base font-semibold text-[#262320]">
+            {/* 3. Payment Method Selection */}
+            <fieldset className="p-5 sm:p-6 bg-white border border-slate-200 rounded-lg space-y-4">
+              <legend className="text-base font-semibold text-slate-900 px-1">
                 3. Payment Method
-              </h2>
+              </legend>
 
               <div className="space-y-3">
-                <label className="flex items-start gap-3 p-3.5 border rounded-sm cursor-pointer transition-colors border-[#262320] bg-[#FAF6EF]">
+                <label
+                  htmlFor="payment-online"
+                  className={`flex items-start gap-3.5 p-4 min-h-[60px] border rounded-lg cursor-pointer transition-colors ${
+                    formData.paymentMethod === 'ONLINE'
+                      ? 'border-blue-600 bg-blue-50'
+                      : 'border-slate-200 bg-white hover:border-blue-400'
+                  }`}
+                >
                   <input
+                    id="payment-online"
                     type="radio"
                     name="paymentMethod"
                     value="ONLINE"
                     checked={formData.paymentMethod === 'ONLINE'}
-                    onChange={() => setFormData({ ...formData, paymentMethod: 'ONLINE' })}
-                    className="mt-1 text-[#262320]"
+                    onChange={() => updateField('paymentMethod', 'ONLINE')}
+                    className="mt-1 w-4 h-4 accent-blue-600 shrink-0"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 font-medium text-xs text-[#262320]">
-                      <CreditCard className="w-4 h-4 text-[#C47820]" />
-                      <span>Razorpay Secure Online Payment</span>
-                    </div>
-                    <p className="text-[11px] text-[#5C554C] mt-0.5">
-                      Pay via UPI (GPay, PhonePe, Paytm), Credit / Debit Card, Netbanking, or Wallet.
+                    <span className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-slate-900">
+                      <CreditCard className="w-4 h-4 text-blue-600" aria-hidden="true" />
+                      <span>Online Payment (Razorpay)</span>
+                    </span>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Pay via UPI (GPay, PhonePe, Paytm), Credit/Debit Card, or Netbanking.
                     </p>
                   </div>
                 </label>
 
                 {codEnabled && (
-                  <label className="flex items-start gap-3 p-3.5 border rounded-sm cursor-pointer transition-colors border-[#E2DACD] hover:border-[#8A8175] bg-[#FAF7F2]">
+                  <label
+                    htmlFor="payment-cod"
+                    className={`flex items-start gap-3.5 p-4 min-h-[60px] border rounded-lg cursor-pointer transition-colors ${
+                      formData.paymentMethod === 'COD'
+                        ? 'border-blue-600 bg-blue-50'
+                        : 'border-slate-200 bg-white hover:border-blue-400'
+                    }`}
+                  >
                     <input
+                      id="payment-cod"
                       type="radio"
                       name="paymentMethod"
                       value="COD"
                       checked={formData.paymentMethod === 'COD'}
-                      onChange={() => setFormData({ ...formData, paymentMethod: 'COD' })}
-                      className="mt-1 text-[#262320]"
+                      onChange={() => updateField('paymentMethod', 'COD')}
+                      className="mt-1 w-4 h-4 accent-blue-600 shrink-0"
                     />
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 font-medium text-xs text-[#262320]">
-                        <Banknote className="w-4 h-4 text-[#8A8175]" />
+                      <span className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-slate-900">
+                        <Banknote className="w-4 h-4 text-slate-500" aria-hidden="true" />
                         <span>Cash on Delivery (COD)</span>
-                      </div>
-                      <p className="text-[11px] text-[#5C554C] mt-0.5">
-                        Pay cash or UPI upon delivery at your doorstep. Verified before courier dispatch.
+                      </span>
+                      <p className="text-xs text-slate-600 mt-1">
+                        Pay cash or UPI upon delivery at your doorstep.
                       </p>
                     </div>
                   </label>
                 )}
               </div>
-            </div>
+            </fieldset>
           </div>
 
-          {/* Right Column: Order Summary & Place Order */}
-          <div className="space-y-6">
-            <div className="p-6 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
-              <h2 className="font-serif text-lg font-semibold text-[#262320] border-b border-[#ECE5DA] pb-3">
-                Items ({items.length})
-              </h2>
+          {/* Right Column: Sticky Order Summary (Desktop) & Place Order */}
+          <aside className="lg:sticky lg:top-20 space-y-6">
+            <div className="lg:p-6 lg:bg-white lg:border lg:border-slate-200 lg:rounded-lg space-y-4">
+              <div className="hidden lg:block space-y-4">
+                <h2 className="text-base font-semibold text-slate-900 border-b border-slate-200 pb-3 lining-nums">
+                  Order Summary ({totalItemCount} {totalItemCount === 1 ? 'item' : 'items'})
+                </h2>
 
-              <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
-                {items.map((i) => (
-                  <div key={i.id} className="flex justify-between text-xs text-[#5C554C]">
-                    <div className="pr-2 min-w-0">
-                      <p className="font-medium text-[#262320] truncate">{i.title}</p>
-                      <p className="text-[11px] text-[#8A8175]">
-                        {i.size} | {i.frame} (Qty: {i.quantity})
-                      </p>
-                    </div>
-                    <span className="font-medium text-[#262320] shrink-0">
-                      {formatPrice(i.price * i.quantity)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="border-t border-[#ECE5DA] pt-3 space-y-2 text-xs">
-                <div className="flex justify-between text-[#5C554C]">
-                  <span>Subtotal</span>
-                  <span className="text-[#262320] font-medium">{formatPrice(subtotal)}</span>
-                </div>
-
-                {coupon && (
-                  <div className="flex justify-between text-[#2A5C38]">
-                    <span>Discount ({coupon.code})</span>
-                    <span>- {formatPrice(coupon.discountAmount)}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-between text-[#5C554C]">
-                  <span>Insured Shipping</span>
-                  <span className="text-[#262320] font-medium">
-                    {shippingFee === 0 ? 'FREE' : formatPrice(shippingFee)}
-                  </span>
-                </div>
-
-                <div className="border-t border-[#ECE5DA] pt-3 flex justify-between text-base font-semibold text-[#262320]">
-                  <span>Total</span>
-                  <span>{formatPrice(total)}</span>
-                </div>
-              </div>
-
-              {/* Mandatory Agreement Checkbox */}
-              <div className="pt-3 border-t border-[#ECE5DA] space-y-2">
-                <label className="flex items-start gap-2.5 text-xs text-[#5C554C] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.agreeToTerms}
-                    onChange={(e) => setFormData({ ...formData, agreeToTerms: e.target.checked })}
-                    className="mt-0.5 text-[#262320] rounded-sm"
-                  />
-                  <span>
-                    By placing this order you agree to the{' '}
-                    <Link
-                      href="/terms"
-                      target="_blank"
-                      className="text-[#262320] underline hover:text-[#C47820]"
-                    >
-                      Terms and Conditions
-                    </Link>{' '}
-                    and{' '}
-                    <Link
-                      href="/privacy"
-                      target="_blank"
-                      className="text-[#262320] underline hover:text-[#C47820]"
-                    >
-                      Privacy Policy
-                    </Link>
-                    .
-                  </span>
-                </label>
-                {errors.agreeToTerms && (
-                  <p className="text-[11px] text-[#8C2B2B]">{errors.agreeToTerms}</p>
-                )}
+                {renderOrderSummaryContent()}
               </div>
 
               {/* Submit CTA */}
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full btn-primary text-sm py-3.5 flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                <Lock className="w-4 h-4" />
+                <Lock className="w-4 h-4 text-blue-100" aria-hidden="true" />
                 <span>
                   {submitting
                     ? 'Processing...'
                     : !session?.user
-                    ? `Sign In to Complete Order (${formatPrice(total)})`
-                    : formData.paymentMethod === 'ONLINE'
+                    ? `Sign In to Order (${formatPrice(total)})`
+                    : (codEnabled ? formData.paymentMethod : 'ONLINE') === 'ONLINE'
                     ? `Proceed to Payment: ${formatPrice(total)}`
                     : `Confirm COD Order: ${formatPrice(total)}`}
                 </span>
               </button>
-
-              <div className="pt-2 text-[11px] text-[#8A8175] space-y-1.5 text-center">
-                <div className="flex items-center justify-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#2A5C38]" />
-                  <span>Nathdwara gallery authenticity guaranteed</span>
-                </div>
-                <div className="flex items-center justify-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-[#8A8175]" />
-                  <span>Insured transit with courier tracking</span>
-                </div>
-              </div>
             </div>
-          </div>
+          </aside>
         </div>
       </form>
     </div>
   );
 }
-

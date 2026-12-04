@@ -15,18 +15,15 @@ export const contactSchema = z.object({
 export const customOrderSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Please enter a valid email address'),
-  phone: z.string().min(10, 'Please enter a valid 10-digit phone number'),
+  phone: z
+    .string()
+    .trim()
+    .refine((val) => val.replace(/\D/g, '').length >= 10, 'Please enter a valid 10-digit phone number'),
   medium: z.string().optional(),
   dimensions: z.string().optional(),
   budget: z.string().optional(),
   description: z.string().min(15, 'Please describe your artwork request in detail (at least 15 characters)'),
   referenceImageUrl: z.string().url().optional().or(z.literal('')),
-});
-
-export const reviewSchema = z.object({
-  productId: z.string().min(1, 'Product ID required'),
-  rating: z.number().int().min(1).max(5),
-  comment: z.string().min(5, 'Review must be at least 5 characters').max(1000),
 });
 
 export const couponApplySchema = z.object({
@@ -65,18 +62,17 @@ export const registerSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
-export const loginSchema = z.object({
-  email: z.string().email('Valid email is required'),
-  password: z.string().min(1, 'Password is required'),
-});
-
 export const forgotPasswordSchema = z.object({
-  email: z.string().email('Valid email is required'),
+  email: z.string().trim().toLowerCase().pipe(z.email('Valid email is required')),
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string().min(1),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email: z.string().trim().toLowerCase().pipe(z.email('Valid email is required')),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Please enter a valid 6-digit numeric verification code'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
 export const productVariantSchema = z.object({
@@ -115,22 +111,116 @@ export const productSchema = z.object({
   variants: z.array(productVariantSchema).min(1, 'At least one variant is required'),
 });
 
-export const couponSchema = z.object({
-  code: z.string().min(2).toUpperCase(),
-  description: z.string().optional(),
-  discountType: z.enum(['PERCENT', 'FLAT']),
-  discountValue: z.number().int().positive('Discount value must be positive'),
-  minOrderValue: z.number().int().nonnegative().default(0),
-  maxDiscount: z.number().int().positive().optional().nullable(),
-  usageLimit: z.number().int().positive().optional().nullable(),
-  expiresAt: z.string().optional().nullable(),
-  isActive: z.boolean().default(true),
+export const couponSchema = z
+  .object({
+    code: z.string().trim().min(2).toUpperCase(),
+    description: z.string().optional(),
+    discountType: z.enum(['PERCENT', 'FLAT']),
+    discountValue: z.number().int().positive('Discount value must be positive'),
+    minOrderValue: z.number().int().nonnegative().default(0),
+    maxDiscount: z.number().int().positive().optional().nullable(),
+    usageLimit: z.number().int().positive().optional().nullable(),
+    expiresAt: z
+      .string()
+      .refine((val) => !val || !Number.isNaN(Date.parse(val)), 'Invalid expiration date')
+      .optional()
+      .nullable(),
+    isActive: z.boolean().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountType === 'PERCENT' && data.discountValue > 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountValue'],
+        message: 'Percentage discount cannot exceed 100%',
+      });
+    }
+  });
+
+export const adminInventoryAdjustSchema = z.object({
+  variantId: z.string().trim().min(1, 'Variant ID is required'),
+  newStock: z.coerce.number().int('Stock must be a whole number').min(0, 'Stock cannot be negative'),
+  reason: z.string().trim().max(300).optional(),
+});
+
+export const adminEnquiryUpdateSchema = z.object({
+  type: z.enum(['custom_order', 'contact']),
+  id: z.string().trim().min(1, 'Enquiry ID is required'),
+  status: z.enum(['NEW', 'IN_PROGRESS', 'CLOSED']),
+  adminReplyNotes: z.string().max(2000).optional().nullable(),
+});
+
+export const adminCategoryCreateSchema = z.object({
+  name: z.string().trim().min(2, 'Category name is required').max(80),
+  slug: z
+    .string()
+    .trim()
+    .min(2, 'Slug is required')
+    .max(80)
+    .toLowerCase(),
+  description: z.string().trim().max(500).optional().nullable(),
+  displayOrder: z.coerce.number().int().min(0).default(0),
 });
 
 export const orderStatusUpdateSchema = z.object({
   status: z.enum(['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED']),
-  note: z.string().optional(),
-  courierName: z.string().optional(),
-  trackingNumber: z.string().optional(),
+  note: z.string().optional().nullable(),
+  courierName: z.string().optional().nullable(),
+  trackingNumber: z.string().optional().nullable(),
 });
+
+export const siteSettingsSchema = z.object({
+  businessName: z.string().trim().min(2, 'Business name is required').max(120),
+  address: z.string().trim().min(5, 'Address is required').max(500),
+  phone: z.string().trim().min(7, 'Phone number is required').max(25),
+  email: z.string().trim().toLowerCase().pipe(z.email('Please enter a valid email address')),
+  openingHours: z.string().trim().min(2, 'Opening hours are required').max(200),
+  instagramUrl: z
+    .httpUrl('Please enter a valid Instagram URL (http/https)')
+    .optional()
+    .nullable()
+    .or(z.literal('')),
+  facebookUrl: z
+    .httpUrl('Please enter a valid Facebook URL (http/https)')
+    .optional()
+    .nullable()
+    .or(z.literal('')),
+  freeShippingThreshold: z.number().int().nonnegative(),
+  standardShippingCharge: z.number().int().nonnegative(),
+  gstEnabled: z.boolean(),
+  gstRatePercent: z.number().int().min(0).max(100),
+  codEnabled: z.boolean(),
+  paymentModeDisplay: z
+    .string()
+    .trim()
+    .min(1, 'Payment mode label is required')
+    .max(120)
+    .optional()
+    .default('Razorpay Secure (UPI, Cards, Netbanking)'),
+  announcementBarText: z.string().trim().max(300).optional().nullable().or(z.literal('')),
+  announcementBarActive: z.boolean(),
+  policyTerms: z.string().max(20000).optional().nullable().or(z.literal('')),
+  policyPrivacy: z.string().max(20000).optional().nullable().or(z.literal('')),
+  policyShipping: z.string().max(20000).optional().nullable().or(z.literal('')),
+});
+
+export const savedAddressSchema = z.object({
+  name: z.string().trim().min(2, 'Full name is required (minimum 2 characters)').max(120),
+  phone: z
+    .string()
+    .trim()
+    .transform((val) => val.replace(/\D/g, '').slice(-10))
+    .refine((val) => val.length === 10, 'Please enter a valid 10-digit mobile number'),
+  addressLine1: z.string().trim().min(4, 'House / street address is required').max(250),
+  addressLine2: z.string().trim().max(200).optional().nullable().or(z.literal('')),
+  landmark: z.string().trim().max(150).optional().nullable().or(z.literal('')),
+  city: z.string().trim().min(2, 'City is required').max(100),
+  state: z.string().trim().min(2, 'State is required').max(100),
+  postalCode: z
+    .string()
+    .trim()
+    .transform((val) => val.replace(/\D/g, ''))
+    .refine((val) => val.length === 6, 'Please enter a valid 6-digit Indian PIN code'),
+});
+
 

@@ -4,6 +4,8 @@ import { Prisma } from '@prisma/client';
 import { requireAdminSession } from '@/lib/auth';
 import { productSchema } from '@/lib/validators';
 import { logAuditAction } from '@/lib/audit';
+import { getDefaultProductPrice } from '@/lib/products';
+import { revalidateCatalogCache } from '@/lib/settings';
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -17,20 +19,31 @@ export async function GET(req: Request, { params }: RouteProps) {
 
   const { id } = await params;
 
-  const product = await prisma.product.findUnique({
-    where: { id },
-    include: {
-      category: true,
-      variants: true,
-      images: { orderBy: { displayOrder: 'asc' } },
-    },
-  });
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: {
+        category: true,
+        variants: true,
+        images: { orderBy: { displayOrder: 'asc' } },
+      },
+    });
 
-  if (!product) {
-    return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ product });
+  } catch (error) {
+    console.error('Get product error:', error);
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2025' || error.code === 'P2023')
+    ) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+    return NextResponse.json({ error: 'Failed to load product' }, { status: 500 });
   }
-
-  return NextResponse.json({ product });
 }
 
 export async function PUT(req: Request, { params }: RouteProps) {
@@ -110,108 +123,143 @@ export async function PUT(req: Request, { params }: RouteProps) {
       );
     }
 
-    // 5. Update basic product details
-    await prisma.product.update({
+    // 4b. Verify target product exists before starting transaction
+    const existingProduct = await prisma.product.findUnique({
       where: { id },
-      data: {
-        title: data.title,
-        slug: data.slug,
-        description: data.description,
-        categoryId: data.categoryId,
-        medium: data.medium,
-        dimensions: data.dimensions,
-        careInstructions: data.careInstructions || null,
-        tags: data.tags || null,
-        featured: data.featured,
-        status: data.status,
-        seoTitle: data.seoTitle || null,
-        seoDescription: data.seoDescription || null,
-      },
+      select: { id: true },
     });
-
-    // 6. Safely replace images (product images have no external order FKs)
-    await prisma.productImage.deleteMany({ where: { productId: id } });
-    if (data.images && data.images.length > 0) {
-      for (let idx = 0; idx < data.images.length; idx++) {
-        const img = data.images[idx];
-        await prisma.productImage.create({
-          data: {
-            productId: id,
-            url: img.url,
-            altText: img.altText || `${data.title} photo ${idx + 1}`,
-            displayOrder: img.displayOrder ?? idx,
-            isPrimary: img.isPrimary ?? idx === 0,
-          },
-        });
-      }
+    if (!existingProduct) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
-    // 7. Update variants without deleting those referenced by customer orders
-    const existingVariants = await prisma.productVariant.findMany({
-      where: { productId: id },
-    });
+    const defaultPrice = getDefaultProductPrice(data.variants);
 
-    const submittedSkusSet = new Set(submittedSkus);
-
-    // Upsert or update submitted variants
-    for (const v of data.variants) {
-      const cleanSku = v.sku.trim();
-      const match = existingVariants.find((ev) => ev.sku === cleanSku || (v.id && ev.id === v.id));
-      if (match) {
-        await prisma.productVariant.update({
-          where: { id: match.id },
+    // 5-7. Atomically update product, replace images, and upsert/retire variants
+    const updated = await prisma.$transaction(
+      async (tx) => {
+        await tx.product.update({
+          where: { id },
           data: {
-            size: v.size,
-            frame: v.frame,
-            price: v.price,
-            mrp: v.mrp || null,
-            sku: cleanSku,
-            stock: v.stock,
-            isDefault: v.isDefault,
+            title: data.title,
+            slug: data.slug,
+            description: data.description,
+            categoryId: data.categoryId,
+            medium: data.medium,
+            dimensions: data.dimensions,
+            careInstructions: data.careInstructions || null,
+            tags: data.tags || null,
+            featured: data.featured,
+            status: data.status,
+            defaultPrice,
+            seoTitle: data.seoTitle || null,
+            seoDescription: data.seoDescription || null,
           },
         });
-      } else {
-        await prisma.productVariant.create({
-          data: {
-            productId: id,
-            size: v.size,
-            frame: v.frame,
-            price: v.price,
-            mrp: v.mrp || null,
-            sku: cleanSku,
-            stock: v.stock,
-            isDefault: v.isDefault,
-          },
-        });
-      }
-    }
 
-    // Safely retire obsolete variants not in the submission
-    for (const ev of existingVariants) {
-      if (!submittedSkusSet.has(ev.sku)) {
-        const orderRefCount = await prisma.orderItem.count({
-          where: { variantId: ev.id },
-        });
-        if (orderRefCount === 0) {
-          await prisma.productVariant.delete({ where: { id: ev.id } });
-        } else {
-          // If the variant was previously purchased, preserve record and zero stock
-          await prisma.productVariant.update({
-            where: { id: ev.id },
-            data: { stock: 0, isDefault: false },
+        await tx.productImage.deleteMany({ where: { productId: id } });
+        if (data.images && data.images.length > 0) {
+          await tx.productImage.createMany({
+            data: data.images.map((img, idx) => ({
+              productId: id,
+              url: img.url,
+              altText: img.altText || `${data.title} photo ${idx + 1}`,
+              displayOrder: img.displayOrder ?? idx,
+              isPrimary: img.isPrimary ?? idx === 0,
+            })),
           });
         }
-      }
-    }
 
-    const updated = await prisma.product.findUnique({
-      where: { id },
-      include: {
-        variants: true,
-        images: { orderBy: { displayOrder: 'asc' } },
-        category: true,
+        const existingVariants = await tx.productVariant.findMany({
+          where: { productId: id },
+        });
+
+        const matchedVariantIds = new Set<string>();
+        const variantPlans = data.variants.map((v) => {
+          const cleanSku = v.sku.trim();
+          const match =
+            (v.id
+              ? existingVariants.find((ev) => !matchedVariantIds.has(ev.id) && ev.id === v.id)
+              : undefined) ||
+            existingVariants.find((ev) => !matchedVariantIds.has(ev.id) && ev.sku === cleanSku);
+
+          if (match) {
+            matchedVariantIds.add(match.id);
+          }
+
+          return { variant: v, cleanSku, match };
+        });
+
+        const obsoleteVariants = existingVariants.filter((ev) => !matchedVariantIds.has(ev.id));
+        const referencedVariantIds = new Set<string>();
+        if (obsoleteVariants.length > 0) {
+          const obsoleteIds = obsoleteVariants.map((ev) => ev.id);
+          const referencedItems = await tx.orderItem.findMany({
+            where: { variantId: { in: obsoleteIds } },
+            select: { variantId: true },
+          });
+          for (const item of referencedItems) {
+            referencedVariantIds.add(item.variantId);
+          }
+
+          // Delete unreferenced obsolete variants before updating/creating so freed SKUs cannot hit P2002
+          for (const ev of obsoleteVariants) {
+            if (!referencedVariantIds.has(ev.id)) {
+              await tx.productVariant.delete({ where: { id: ev.id } });
+            }
+          }
+        }
+
+        for (const { variant: v, cleanSku, match } of variantPlans) {
+          if (match) {
+            await tx.productVariant.update({
+              where: { id: match.id },
+              data: {
+                size: v.size,
+                frame: v.frame,
+                price: v.price,
+                mrp: v.mrp || null,
+                sku: cleanSku,
+                stock: v.stock,
+                isDefault: v.isDefault,
+              },
+            });
+          } else {
+            await tx.productVariant.create({
+              data: {
+                productId: id,
+                size: v.size,
+                frame: v.frame,
+                price: v.price,
+                mrp: v.mrp || null,
+                sku: cleanSku,
+                stock: v.stock,
+                isDefault: v.isDefault,
+              },
+            });
+          }
+        }
+
+        for (const ev of obsoleteVariants) {
+          if (referencedVariantIds.has(ev.id)) {
+            // Preserve order-referenced variant history and zero stock
+            await tx.productVariant.update({
+              where: { id: ev.id },
+              data: { stock: 0, isDefault: false },
+            });
+          }
+        }
+
+        return tx.product.findUnique({
+          where: { id },
+          include: {
+            variants: true,
+            images: { orderBy: { displayOrder: 'asc' } },
+            category: true,
+          },
+        });
       },
-    });
+      { timeout: 15000 }
+    );
 
     if (!updated) {
       return NextResponse.json({ error: 'Product not found after update' }, { status: 404 });
@@ -226,23 +274,30 @@ export async function PUT(req: Request, { params }: RouteProps) {
       details: { title: updated.title },
     });
 
+    revalidateCatalogCache();
+
     return NextResponse.json({ success: true, product: updated });
   } catch (error) {
     console.error('Update product error:', error);
 
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      const target = (error.meta?.target as string[]) || [];
-      return NextResponse.json(
-        {
-          error: `A unique constraint failed on ${target.join(', ') || 'field'}. Please ensure all SKUs and slugs are unique.`,
-        },
-        { status: 400 }
-      );
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        const target = (error.meta?.target as string[]) || [];
+        return NextResponse.json(
+          {
+            error: `A unique constraint failed on ${target.join(', ') || 'field'}. Please ensure all SKUs and slugs are unique.`,
+          },
+          { status: 400 }
+        );
+      }
+      if (error.code === 'P2025' || error.code === 'P2023') {
+        return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+      }
     }
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : 'Failed to update painting. Please try again.',
+        error: 'Failed to update painting. Please try again.',
       },
       { status: 500 }
     );
@@ -258,6 +313,39 @@ export async function DELETE(req: Request, { params }: RouteProps) {
   const { id } = await params;
 
   try {
+    const existing = await prisma.product.findUnique({
+      where: { id },
+      select: { id: true, title: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    const orderItemCount = await prisma.orderItem.count({
+      where: { productId: id },
+    });
+
+    if (orderItemCount > 0) {
+      const archived = await prisma.product.update({
+        where: { id },
+        data: { status: 'ARCHIVED', featured: false },
+      });
+
+      await logAuditAction({
+        adminUserId: session.user.id,
+        adminEmail: session.user.email || 'admin',
+        action: 'ARCHIVE_PRODUCT',
+        entity: 'Product',
+        entityId: id,
+        details: { title: archived.title, orderItemCount },
+      });
+
+      revalidateCatalogCache();
+
+      return NextResponse.json({ success: true, archived: true, product: archived });
+    }
+
     const deleted = await prisma.product.delete({
       where: { id },
     });
@@ -271,9 +359,17 @@ export async function DELETE(req: Request, { params }: RouteProps) {
       details: { title: deleted.title },
     });
 
-    return NextResponse.json({ success: true });
+    revalidateCatalogCache();
+
+    return NextResponse.json({ success: true, archived: false });
   } catch (error) {
     console.error('Delete product error:', error);
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2025' || error.code === 'P2023')
+    ) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
     return NextResponse.json(
       { error: 'Could not delete product. It may have associated customer orders.' },
       { status: 400 }

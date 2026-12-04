@@ -35,14 +35,14 @@ export function AdminCustomerToggle({
       type="button"
       onClick={handleToggle}
       disabled={loading}
-      className={`px-2 py-0.5 text-[10px] rounded-sm font-semibold border transition-colors ${
+      aria-pressed={isActive}
+      className={`min-h-[36px] px-3 py-1 text-[11px] rounded-md font-semibold border transition-colors focus-ring cursor-pointer disabled:opacity-50 ${
         isActive
-          ? 'bg-[#EAE2D5] text-[#2A5C38] border-[#D1C6B4] hover:bg-[#FAF0F0] hover:text-[#8C2B2B]'
-          : 'bg-[#FAF0F0] text-[#8C2B2B] border-[#D9B5B5] hover:bg-[#EAE2D5] hover:text-[#2A5C38]'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:hover:border-red-800/60'
+          : 'bg-red-50 text-red-700 border-red-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 dark:hover:border-emerald-800/60'
       }`}
     >
-      {isActive ? 'Active (Click to Disable)' : 'Disabled (Click to Enable)'}
+      {isActive ? 'Active' : 'Disabled'}
     </button>
   );
 }
-

@@ -1,5 +1,5 @@
 /**
- * Shreenath Art Work - Centralized Path & Navigation System
+ * KC Art - Centralized Path & Navigation System
  *
  * Provides a single, type-safe source of truth for all application URLs,
  * query parameters, navigation breadcrumbs, and API endpoints.
@@ -62,13 +62,8 @@ export const PATHS = {
   cart: '/cart',
   checkout: '/checkout',
   
-  orderConfirmed: (orderId: string): string => {
-    return `/checkout/order-confirmed?orderId=${encodeURIComponent(orderId)}`;
-  },
-
-  trackOrder: (orderNumber?: string): string => {
-    if (!orderNumber) return '/track-order';
-    return `/track-order?orderNumber=${encodeURIComponent(orderNumber)}`;
+  orderConfirmed: (orderNumber: string): string => {
+    return `/checkout/order-confirmed?orderNumber=${encodeURIComponent(orderNumber)}`;
   },
 
   // Customer Account
@@ -80,6 +75,7 @@ export const PATHS = {
     },
     profile: '/account/profile',
     orders: '/account/orders',
+    orderDetail: (id: string): string => `/account/orders/${encodeURIComponent(id)}`,
     wishlist: '/account/wishlist',
     forgotPassword: '/account/forgot-password',
     register: '/account/register',
@@ -116,15 +112,9 @@ export const PATHS = {
     categories: '/admin/categories',
     orders: '/admin/orders',
     orderDetail: (id: string): string => `/admin/orders/${encodeURIComponent(id)}`,
-    payments: '/admin/payments',
     customers: '/admin/customers',
-    customerDetail: (id: string): string => `/admin/customers/${encodeURIComponent(id)}`,
-    activity: '/admin/activity',
-    inventory: '/admin/inventory',
     coupons: '/admin/coupons',
-    reviews: '/admin/reviews',
     enquiries: '/admin/enquiries',
-    newsletter: '/admin/newsletter',
     settings: '/admin/settings',
     auditLog: '/admin/audit-log',
   },
@@ -151,7 +141,6 @@ export const PATHS = {
     coupon: {
       validate: '/api/coupon/validate',
     },
-    reviews: '/api/reviews',
     settings: '/api/settings',
     upload: '/api/upload',
     payments: {
@@ -165,7 +154,6 @@ export const PATHS = {
       products: '/api/admin/products',
       product: (id: string): string => `/api/admin/products/${encodeURIComponent(id)}`,
       categories: '/api/admin/categories',
-      orders: '/api/admin/orders',
       order: (id: string): string => `/api/admin/orders/${encodeURIComponent(id)}`,
       coupons: '/api/admin/coupons',
       customer: (id: string): string => `/api/admin/customers/${encodeURIComponent(id)}`,
@@ -200,6 +188,51 @@ export function isPathActive(
 }
 
 /**
+ * Query-aware navigation active check.
+ * Preserves `isPathActive` behavior while distinguishing query-filtered routes
+ * such as `/catalog` vs `/catalog?category=pichwai`.
+ */
+export function isNavLinkActive(
+  currentPathname: string,
+  currentSearchParams:
+    | Pick<URLSearchParams, 'get'>
+    | string
+    | null
+    | undefined,
+  targetUrl: string,
+  exact = false
+): boolean {
+  if (!currentPathname || !targetUrl) return false;
+
+  const [rawTargetPath, rawTargetQuery = ''] = targetUrl.split('#')[0].split('?');
+  const targetPath = rawTargetPath || '/';
+
+  if (!isPathActive(currentPathname, targetPath, exact)) {
+    return false;
+  }
+
+  const resolvedParams =
+    typeof currentSearchParams === 'string'
+      ? new URLSearchParams(currentSearchParams)
+      : currentSearchParams;
+
+  const targetParams = new URLSearchParams(rawTargetQuery);
+  const targetEntries = Array.from(targetParams.entries());
+
+  if (targetEntries.length > 0) {
+    if (!resolvedParams) return false;
+    return targetEntries.every(([key, value]) => resolvedParams.get(key) === value);
+  }
+
+  // Base `/catalog` link should not stay active when a specific `?category=` filter is active
+  if (targetPath === '/catalog' && resolvedParams?.get('category')) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * Builds breadcrumb navigation trails based on the current pathname and optional metadata.
  */
 export function buildProductBreadcrumbs(params: {
@@ -228,27 +261,13 @@ export function buildProductBreadcrumbs(params: {
 }
 
 /**
- * Builds standard breadcrumbs for admin pages.
+ * Validates that a redirect target is a relative same-origin path (blocks open redirects).
  */
-export function buildAdminBreadcrumbs(
-  section: { label: string; href?: string },
-  subSection?: { label: string; isCurrent?: boolean }
-): BreadcrumbItem[] {
-  const items: BreadcrumbItem[] = [
-    { label: 'Admin', href: PATHS.admin.dashboard },
-    {
-      label: section.label,
-      href: subSection ? section.href : undefined,
-      isCurrent: !subSection,
-    },
-  ];
-
-  if (subSection) {
-    items.push({
-      label: subSection.label,
-      isCurrent: true,
-    });
+export function getSafeRedirectUrl(url: string | null | undefined, fallback: string): string {
+  if (!url) return fallback;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
+    return trimmed;
   }
-
-  return items;
+  return fallback;
 }

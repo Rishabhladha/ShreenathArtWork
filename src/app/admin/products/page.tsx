@@ -43,33 +43,34 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
   const [products, categories] = await Promise.all([
     prisma.product.findMany({
       where,
-      include: {
-        category: true,
-        images: { orderBy: { displayOrder: 'asc' }, take: 1 },
-        variants: { orderBy: { price: 'asc' } },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        medium: true,
+        status: true,
+        category: { select: { name: true } },
+        images: { orderBy: { displayOrder: 'asc' }, take: 1, select: { url: true } },
+        variants: { orderBy: { price: 'asc' }, select: { price: true, stock: true } },
       },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.category.findMany({
       orderBy: { displayOrder: 'asc' },
+      select: { id: true, name: true, slug: true },
     }),
   ]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DACD] pb-4">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-[#262320]">
-            Paintings Catalog ({products.length})
-          </h1>
-          <p className="text-xs text-[#5C554C] mt-0.5">
-            Manage artworks, size and frame variants, stock levels, and photographs.
-          </p>
-        </div>
+    <div className="space-y-6 max-w-7xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-neutral-800 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100 lining-nums tabular-nums">
+          Paintings Catalog ({products.length})
+        </h1>
         <div>
           <Link
             href={PATHS.admin.productNew}
-            className="btn-primary text-xs py-2 px-3.5 flex items-center gap-1.5"
+            className="btn-primary text-xs py-2 px-4 flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add New Painting</span>
@@ -78,163 +79,183 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-[#FAF7F2] p-4 border border-[#E2DACD] rounded-sm flex flex-col sm:flex-row gap-3">
-        <form className="flex-1 flex gap-2">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-[#8A8175] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              name="search"
-              defaultValue={search || ''}
-              placeholder="Search by painting title, medium, or tags..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring"
-            />
-          </div>
-          <button type="submit" className="btn-secondary text-xs py-1.5 px-3">
-            Search
-          </button>
-        </form>
+      <div className="bg-white dark:bg-neutral-900 p-4 border border-slate-200 dark:border-neutral-800 rounded-lg flex flex-col lg:flex-row lg:items-center gap-3">
+        <search className="flex-1">
+          <form className="flex gap-2" method="GET" action={PATHS.admin.products}>
+            <div className="relative flex-1">
+              <label htmlFor="products-search" className="sr-only">
+                Search paintings by title or medium
+              </label>
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="products-search"
+                type="search"
+                name="search"
+                defaultValue={search || ''}
+                placeholder="Search by painting title or medium..."
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md focus:border-blue-600 dark:focus:border-blue-500 focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500"
+              />
+            </div>
+            {category && <input type="hidden" name="category" value={category} />}
+            <button type="submit" className="btn-secondary text-xs py-2 px-4 shrink-0">
+              Search
+            </button>
+          </form>
+        </search>
 
-        <div className="flex items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-[#8A8175]" />
-          <div className="flex gap-2 text-xs">
-            {categories.slice(0, 4).map((c) => (
-              <a
-                key={c.id}
-                href={`?category=${c.slug}`}
-                className={`px-2 py-1 rounded-sm border ${
-                  category === c.slug
-                    ? 'bg-[#262320] text-white border-[#262320]'
-                    : 'bg-white text-[#5C554C] border-[#E2DACD] hover:bg-[#F4EFE6]'
-                }`}
-              >
-                {c.name}
-              </a>
-            ))}
-            {category && (
-              <a
-                href="/admin/products"
-                className="px-2 py-1 text-[#8C2B2B] hover:underline"
+        <div className="flex flex-wrap items-center gap-2">
+          <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-neutral-500 shrink-0" />
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {categories.map((c) => {
+              const active = category === c.slug;
+              return (
+                <Link
+                  key={c.id}
+                  href={`${PATHS.admin.products}?category=${encodeURIComponent(c.slug)}${search ? `&search=${encodeURIComponent(search)}` : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={`min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md border transition-colors focus-ring ${
+                    active
+                      ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                      : 'bg-white dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 border-slate-200 dark:border-neutral-700 hover:bg-slate-50 dark:hover:bg-neutral-700 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {c.name}
+                </Link>
+              );
+            })}
+            {(category || search) && (
+              <Link
+                href={PATHS.admin.products}
+                className="min-h-[40px] inline-flex items-center px-2.5 py-1.5 text-red-600 dark:text-red-400 hover:underline font-medium"
               >
                 Clear
-              </a>
+              </Link>
             )}
           </div>
         </div>
       </div>
 
       {/* Products Table */}
-      <div className="bg-white border border-[#E2DACD] rounded-sm overflow-hidden">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="bg-[#FAF7F2] border-b border-[#E2DACD] text-[#5C554C] font-semibold">
-              <th className="py-2.5 px-3">Artwork</th>
-              <th className="py-2.5 px-3">Category</th>
-              <th className="py-2.5 px-3">Variants</th>
-              <th className="py-2.5 px-3">Price Range</th>
-              <th className="py-2.5 px-3">Total Stock</th>
-              <th className="py-2.5 px-3">Status</th>
-              <th className="py-2.5 px-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#ECE5DA]">
-            {products.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-[#8A8175]">
-                  No paintings found matching the criteria.
-                </td>
+      <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg overflow-hidden">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Paintings catalog table"
+          className="overflow-x-auto focus-ring"
+        >
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50 dark:bg-neutral-800/70 border-b border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-300 font-semibold">
+                <th scope="col" className="py-3 px-3">Artwork</th>
+                <th scope="col" className="py-3 px-3">Category</th>
+                <th scope="col" className="py-3 px-3">Variants</th>
+                <th scope="col" className="py-3 px-3">Price Range</th>
+                <th scope="col" className="py-3 px-3">Total Stock</th>
+                <th scope="col" className="py-3 px-3">Status</th>
+                <th scope="col" className="py-3 px-3 text-right">Actions</th>
               </tr>
-            ) : (
-              products.map((p) => {
-                const totalStock = p.variants.reduce((acc, v) => acc + v.stock, 0);
-                const minPrice = p.variants[0]?.price || 0;
-                const maxPrice = p.variants[p.variants.length - 1]?.price || minPrice;
-                const primaryImage = p.images[0]?.url || '/placeholder-artwork.svg';
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-neutral-800">
+              {products.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-500 dark:text-neutral-400">
+                    No paintings found matching the criteria.
+                  </td>
+                </tr>
+              ) : (
+                products.map((p) => {
+                  const totalStock = p.variants.reduce((acc, v) => acc + v.stock, 0);
+                  const minPrice = p.variants[0]?.price || 0;
+                  const maxPrice = p.variants[p.variants.length - 1]?.price || minPrice;
+                  const primaryImage = p.images[0]?.url || '/placeholder-artwork.svg';
 
-                return (
-                  <tr key={p.id} className="hover:bg-[#FAF7F2] transition-colors">
-                    <td className="py-2.5 px-3">
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-10 h-12 bg-[#FAF7F2] border border-[#E2DACD] rounded-xs overflow-hidden shrink-0">
-                          <Image
-                            src={primaryImage}
-                            alt={p.title}
-                            fill
-                            className="object-cover"
-                          />
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-neutral-800/50 transition-colors">
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-3">
+                          <div className="relative w-10 h-12 bg-slate-50 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-md overflow-hidden shrink-0">
+                            <Image
+                              src={primaryImage}
+                              alt={p.title}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 dark:text-neutral-100 truncate max-w-xs">
+                              {p.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate max-w-xs">
+                              {p.medium}
+                            </p>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="font-serif font-semibold text-[#262320] truncate max-w-xs">
-                            {p.title}
-                          </p>
-                          <p className="text-[11px] text-[#8A8175] truncate max-w-xs">
-                            {p.medium}
-                          </p>
+                      </td>
+                      <td className="py-3 px-3 text-slate-600 dark:text-neutral-300 whitespace-nowrap">
+                        {p.category.name}
+                      </td>
+                      <td className="py-3 px-3 font-mono text-slate-600 dark:text-neutral-300">
+                        {p.variants.length}
+                      </td>
+                      <td className="py-3 px-3 text-slate-900 dark:text-neutral-100 font-medium whitespace-nowrap">
+                        {minPrice === maxPrice
+                          ? formatPrice(minPrice)
+                          : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={`font-medium ${
+                            totalStock === 0
+                              ? 'text-red-600 dark:text-red-400'
+                              : totalStock <= 2
+                              ? 'text-amber-700 dark:text-amber-400'
+                              : 'text-emerald-700 dark:text-emerald-400'
+                          }`}
+                        >
+                          {totalStock} units
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2 py-0.5 text-[10px] uppercase font-mono font-semibold rounded-md border ${
+                            p.status === 'ACTIVE'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
+                              : p.status === 'DRAFT'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
+                              : 'bg-white text-slate-500 border-slate-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700'
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-2">
+                          <Link
+                            href={PATHS.product(p.slug)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-md transition-colors focus-ring"
+                            title="View on storefront"
+                            aria-label={`View ${p.title} on storefront`}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </Link>
+                          <Link
+                            href={PATHS.admin.productEdit(p.id)}
+                            className="btn-secondary !min-h-[36px] text-xs py-1.5 px-3 flex items-center gap-1"
+                          >
+                            <Edit className="w-3 h-3" />
+                            <span>Edit</span>
+                          </Link>
                         </div>
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 text-[#5C554C]">
-                      {p.category.name}
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-[#5C554C]">
-                      {p.variants.length}
-                    </td>
-                    <td className="py-2.5 px-3 text-[#262320] font-medium">
-                      {minPrice === maxPrice
-                        ? formatPrice(minPrice)
-                        : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span
-                        className={`font-medium ${
-                          totalStock === 0
-                            ? 'text-[#8C2B2B]'
-                            : totalStock <= 2
-                            ? 'text-[#C47820]'
-                            : 'text-[#2A5C38]'
-                        }`}
-                      >
-                        {totalStock} units
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <span
-                        className={`inline-block px-2 py-0.5 text-[10px] uppercase font-mono font-semibold rounded-xs ${
-                          p.status === 'ACTIVE'
-                            ? 'bg-[#EBF5EE] text-[#2A5C38]'
-                            : p.status === 'DRAFT'
-                            ? 'bg-[#FEF6EE] text-[#C47820]'
-                            : 'bg-[#F4EFE6] text-[#8A8175]'
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          href={PATHS.product(p.slug)}
-                          target="_blank"
-                          className="p-1 text-[#8A8175] hover:text-[#262320]"
-                          title="View on site"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </Link>
-                        <Link
-                          href={PATHS.admin.productEdit(p.id)}
-                          className="btn-secondary text-xs py-1 px-2.5 flex items-center gap-1"
-                        >
-                          <Edit className="w-3 h-3" />
-                          <span>Edit</span>
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

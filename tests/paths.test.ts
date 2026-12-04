@@ -4,7 +4,7 @@ import {
   buildQueryString,
   isPathActive,
   buildProductBreadcrumbs,
-  buildAdminBreadcrumbs,
+  getSafeRedirectUrl,
 } from '../src/lib/paths';
 
 describe('Centralized Path System (PATHS)', () => {
@@ -60,10 +60,14 @@ describe('Centralized Path System (PATHS)', () => {
       expect(PATHS.product('art/special#1')).toBe('/product/art%2Fspecial%231');
     });
 
-    it('generates order confirmed and track order paths', () => {
-      expect(PATHS.orderConfirmed('ord_12345')).toBe('/checkout/order-confirmed?orderId=ord_12345');
-      expect(PATHS.trackOrder()).toBe('/track-order');
-      expect(PATHS.trackOrder('SAW-2026-999')).toBe('/track-order?orderNumber=SAW-2026-999');
+    it('generates order confirmed and account order detail paths', () => {
+      expect(PATHS.orderConfirmed('ORD-2026-12345')).toBe(
+        '/checkout/order-confirmed?orderNumber=ORD-2026-12345'
+      );
+      expect(PATHS.orderConfirmed('ORD/2026#1')).toBe(
+        '/checkout/order-confirmed?orderNumber=ORD%2F2026%231'
+      );
+      expect(PATHS.account.orderDetail('ord_123')).toBe('/account/orders/ord_123');
     });
 
     it('generates account routes and callbackUrl login paths', () => {
@@ -95,7 +99,6 @@ describe('Centralized Path System (PATHS)', () => {
       expect(PATHS.admin.categories).toBe('/admin/categories');
       expect(PATHS.admin.orders).toBe('/admin/orders');
       expect(PATHS.admin.orderDetail('ord_456')).toBe('/admin/orders/ord_456');
-      expect(PATHS.admin.payments).toBe('/admin/payments');
       expect(PATHS.admin.settings).toBe('/admin/settings');
     });
 
@@ -166,18 +169,16 @@ describe('Centralized Path System (PATHS)', () => {
         { label: 'Custom Portrait', isCurrent: true },
       ]);
     });
+  });
 
-    it('builds admin breadcrumbs for top section and detail page', () => {
-      const crumbs = buildAdminBreadcrumbs(
-        { label: 'Orders', href: PATHS.admin.orders },
-        { label: 'Order #SAW-1001' }
-      );
-
-      expect(crumbs).toEqual([
-        { label: 'Admin', href: '/admin' },
-        { label: 'Orders', href: '/admin/orders', isCurrent: false },
-        { label: 'Order #SAW-1001', isCurrent: true },
-      ]);
+  describe('getSafeRedirectUrl', () => {
+    it('allows same-origin relative paths and blocks external or protocol-relative redirects', () => {
+      expect(getSafeRedirectUrl('/checkout', '/account/profile')).toBe('/checkout');
+      expect(getSafeRedirectUrl('/account/orders?page=2', '/account/profile')).toBe('/account/orders?page=2');
+      expect(getSafeRedirectUrl('https://evil.example', '/account/profile')).toBe('/account/profile');
+      expect(getSafeRedirectUrl('//evil.example', '/account/profile')).toBe('/account/profile');
+      expect(getSafeRedirectUrl('/\\evil.example', '/account/profile')).toBe('/account/profile');
+      expect(getSafeRedirectUrl(null, '/account/profile')).toBe('/account/profile');
     });
   });
 });

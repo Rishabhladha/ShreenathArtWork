@@ -1,25 +1,158 @@
 'use client';
 
-import React, { useState, useSyncExternalStore } from 'react';
+import React, { Suspense, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCartStore } from '@/store/cart-store';
 import { useWishlistStore } from '@/store/wishlist-store';
-import { useSession } from 'next-auth/react';
-import { ShoppingBag, Heart, User, Menu, X, Search, MapPin, Sparkles } from 'lucide-react';
-import { PATHS, isPathActive } from '@/lib/paths';
+import { useSession, signOut } from '@/lib/auth-client';
+import { useMounted } from '@/hooks/use-mounted';
+import {
+  ShoppingBag,
+  Heart,
+  User,
+  Menu,
+  X,
+  Search,
+  ArrowRight,
+  LayoutDashboard,
+  Package,
+  LogOut,
+} from 'lucide-react';
+import { PATHS, isNavLinkActive, isPathActive } from '@/lib/paths';
 
-const emptySubscribe = () => () => {};
-function useMounted() {
-  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+export interface HeaderSiteSettings {
+  businessName?: string | null;
 }
 
-export function Header() {
+const PRIMARY_NAV_LINKS = [
+  { href: PATHS.catalog(), label: 'All' },
+  { href: PATHS.category('pichwai'), label: 'Pichwai' },
+  { href: PATHS.category('shreenathji-portraits'), label: 'Portraits' },
+  { href: PATHS.customOrder, label: 'Custom Order' },
+  { href: PATHS.info.about, label: 'About' },
+] as const;
+
+const MOBILE_NAV_LINKS = [
+  { href: PATHS.catalog(), label: 'All Paintings' },
+  { href: PATHS.category('pichwai'), label: 'Pichwai' },
+  { href: PATHS.category('shreenathji-portraits'), label: 'Sanctum Portraits' },
+  { href: PATHS.category('festival-and-utsav'), label: 'Festival & Utsav' },
+  { href: PATHS.category('miniature-art'), label: 'Miniature Art' },
+  { href: PATHS.customOrder, label: 'Custom Order' },
+  { href: PATHS.info.about, label: 'About' },
+  { href: PATHS.info.contact, label: 'Contact' },
+] as const;
+
+function DesktopNavLinks({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+
+  return (
+    <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1 shrink-0">
+      {PRIMARY_NAV_LINKS.map((link) => {
+        const isActive = isNavLinkActive(pathname, searchParams, link.href);
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={isActive ? 'page' : undefined}
+            className={`whitespace-nowrap px-3 py-2 rounded-md text-sm transition-colors focus-ring ${
+              isActive
+                ? 'bg-blue-50 text-blue-700 font-semibold'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
+            }`}
+          >
+            {link.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function DesktopNavLinksFallback({ pathname }: { pathname: string }) {
+  return (
+    <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1 shrink-0">
+      {PRIMARY_NAV_LINKS.map((link) => {
+        const isActive = !link.href.includes('?') && isPathActive(pathname, link.href);
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            className={`whitespace-nowrap px-3 py-2 rounded-md text-sm transition-colors focus-ring ${
+              isActive
+                ? 'bg-blue-50 text-blue-700 font-semibold'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
+            }`}
+          >
+            {link.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function MobileNavLinks({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const searchParams = useSearchParams();
+
+  return (
+    <>
+      {MOBILE_NAV_LINKS.map((link) => {
+        const isActive = isNavLinkActive(pathname, searchParams, link.href);
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            onClick={onNavigate}
+            aria-current={isActive ? 'page' : undefined}
+            className={`min-h-[44px] py-2.5 px-3 text-sm flex items-center justify-between transition-colors focus-ring rounded-md ${
+              isActive
+                ? 'text-blue-700 font-semibold bg-blue-50'
+                : 'text-slate-800 hover:bg-slate-50 font-medium'
+            }`}
+          >
+            <span>{link.label}</span>
+            <ArrowRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+function SearchParamSync({ onSync }: { onSync: (q: string) => void }) {
+  const searchParams = useSearchParams();
+  const urlSearch = searchParams.get('search') || '';
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      onSync(urlSearch);
+    });
+  }, [urlSearch, onSync]);
+
+  return null;
+}
+
+export function Header({ siteSettings }: { siteSettings?: HeaderSiteSettings | null } = {}) {
   const mounted = useMounted();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const pathname = usePathname();
+  const [signingOut, setSigningOut] = useState(false);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const mobileDialogRef = useRef<HTMLDialogElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
+  const pressedOutsideRef = useRef(false);
+  const mobileMenuId = useId();
+
+  const pathname = usePathname() || '/';
   const router = useRouter();
   const { data: session } = useSession();
 
@@ -27,154 +160,194 @@ export function Header() {
   const setCartDrawerOpen = useCartStore((state) => state.setDrawerOpen);
   const wishlistCount = useWishlistStore((state) => state.items.length);
 
-  const navLinks = [
-    { href: PATHS.catalog(), label: 'All Paintings' },
-    { href: PATHS.category('pichwai'), label: 'Pichwai' },
-    { href: PATHS.category('shreenathji-portraits'), label: 'Sanctum Portraits' },
-    { href: PATHS.category('festival-and-utsav'), label: 'Festival Art' },
-    { href: PATHS.category('miniature-art'), label: 'Miniature' },
-    { href: PATHS.customOrder, label: 'Custom Orders' },
-    { href: PATHS.info.about, label: 'About' },
-    { href: PATHS.info.contact, label: 'Contact' },
-  ];
+  const businessName = siteSettings?.businessName?.trim() || 'KC Art';
+
+  useEffect(() => {
+    if (searchOpen) {
+      mobileSearchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const dialog = mobileDialogRef.current;
+    if (!dialog) return;
+
+    if (mobileMenuOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!mobileMenuOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileMenuOpen(false);
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
+
+  const handleMobileSignOut = () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          setMobileMenuOpen(false);
+          window.location.href = PATHS.home;
+        },
+        onError: () => {
+          setSigningOut(false);
+        },
+      },
+    });
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(PATHS.catalog({ search: searchQuery.trim() }));
+    const trimmed = searchQuery.trim();
+    if (trimmed) {
+      router.push(PATHS.catalog({ search: trimmed }));
+      setSearchOpen(false);
+      setMobileMenuOpen(false);
+    } else {
+      router.push(PATHS.catalog());
       setSearchOpen(false);
     }
   };
 
   return (
     <>
+      <Suspense fallback={null}>
+        <SearchParamSync onSync={setSearchQuery} />
+      </Suspense>
+
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-[#231C10] focus:text-[#FAF7EE] focus:px-4 focus:py-2 focus:text-sm shadow-md"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-blue-600 focus:text-white focus:px-4 focus:py-2 focus:text-sm focus:rounded-md"
       >
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#DEC99C] shadow-[0_2px_12px_rgba(35,28,16,0.04)]">
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-200 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
-            {/* Mobile menu trigger - 44px min touch target */}
-            <div className="flex items-center lg:hidden">
+          <div className="flex items-center justify-between gap-3 h-16">
+            {/* Mobile Menu Button & Brand */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#231C10] hover:text-[#B8860B] focus-ring rounded-sm"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-expanded={mobileMenuOpen}
+                aria-controls={mobileMenuId}
+                className="lg:hidden min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-slate-700 hover:text-blue-600 hover:bg-slate-50 focus-ring rounded-md"
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-            </div>
 
-            {/* Gallery Branding */}
-            <div className="flex flex-col items-center lg:items-start">
-              <Link href={PATHS.home} className="group text-center lg:text-left py-1">
-                <span className="block font-serif text-lg sm:text-2xl tracking-[0.18em] text-[#231C10] font-semibold group-hover:text-[#B8860B] transition-colors">
-                  SHREENATH ART WORK
+              <Link
+                href={PATHS.home}
+                className="flex items-center gap-2 py-1 focus-ring rounded-md"
+              >
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-blue-600 text-white text-xs font-bold tracking-tight">
+                  KC
                 </span>
-                <span className="block text-[9px] sm:text-[10px] tracking-[0.28em] text-[#B8860B] uppercase font-sans font-medium mt-0.5">
-                  Nathdwara, Rajasthan
+                <span className="text-base sm:text-lg font-semibold text-slate-900 tracking-tight">
+                  {businessName}
                 </span>
               </Link>
             </div>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center space-x-6 text-sm font-medium">
-              {navLinks.map((link) => {
-                const isActive = isPathActive(pathname, link.href);
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`transition-colors py-1.5 border-b-2 text-[13px] tracking-wide ${
-                      isActive
-                        ? 'border-[#B8860B] text-[#B8860B] font-semibold'
-                        : 'border-transparent text-[#4A3E2D] hover:text-[#B8860B]'
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </nav>
+            {/* Desktop Primary Links */}
+            <Suspense fallback={<DesktopNavLinksFallback pathname={pathname} />}>
+              <DesktopNavLinks pathname={pathname} />
+            </Suspense>
 
-            {/* Header Right Actions with Accessible 44px Touch Targets */}
-            <div className="flex items-center space-x-1 sm:space-x-2">
-              {/* Search Toggle */}
+            {/* Always-Visible Desktop Inline Search for Zero-Friction Discovery */}
+            <form
+              onSubmit={handleSearchSubmit}
+              className="hidden md:flex items-center flex-1 max-w-xs xl:max-w-sm relative"
+              role="search"
+            >
+              <Search
+                className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Search paintings"
+                placeholder="Search paintings..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-10 pl-9 pr-8 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-600 focus-ring transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 p-1 text-slate-400 hover:text-slate-700 rounded-sm"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </form>
+
+            {/* Utility Actions */}
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setSearchOpen(!searchOpen)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#231C10] hover:text-[#B8860B] transition-colors focus-ring rounded-sm"
-                aria-label="Search paintings"
+                className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-700 hover:text-blue-600 hover:bg-slate-50 transition-colors focus-ring rounded-md"
+                aria-label="Toggle search"
+                aria-expanded={searchOpen}
               >
                 <Search className="w-5 h-5" />
               </button>
 
-              {/* Order Tracking Quick Link - Desktop & Tablet */}
-              <Link
-                href={PATHS.trackOrder()}
-                className="hidden md:flex items-center text-xs text-[#4A3E2D] hover:text-[#231C10] px-3 py-2 rounded-xs border border-[#DEC99C] hover:border-[#231C10] transition-colors min-h-[38px]"
-                title="Track your order status"
-              >
-                <MapPin className="w-3.5 h-3.5 mr-1.5 text-[#B8860B]" />
-                <span className="font-medium">Track Order</span>
-              </Link>
-
-              {/* Wishlist */}
               <Link
                 href={PATHS.account.wishlist}
-                className="relative min-h-[44px] min-w-[44px] flex items-center justify-center text-[#231C10] hover:text-[#B8860B] transition-colors focus-ring rounded-sm"
+                className="hidden lg:flex relative min-h-[44px] min-w-[44px] items-center justify-center text-slate-700 hover:text-blue-600 hover:bg-slate-50 transition-colors focus-ring rounded-md"
                 aria-label={mounted ? `Wishlist with ${wishlistCount} items` : 'Wishlist'}
               >
                 <Heart className="w-5 h-5" />
                 {mounted && wishlistCount > 0 && (
-                  <span className="absolute top-2 right-2 min-w-4 h-4 px-1 text-[10px] bg-[#B8860B] text-white flex items-center justify-center rounded-full font-bold">
+                  <span className="absolute top-1.5 right-1.5 min-w-4 h-4 px-1 text-[10px] bg-blue-600 text-white flex items-center justify-center rounded-full font-semibold leading-none">
                     {wishlistCount}
                   </span>
                 )}
               </Link>
 
-              {/* Admin Backoffice Quick Link for Authenticated Staff */}
-              {session?.user && (session.user.role === 'OWNER' || session.user.role === 'STAFF') && (
+              {session?.user && (session.user.role === 'OWNER' || session.user.role === 'STAFF') ? (
                 <Link
                   href={PATHS.admin.dashboard}
-                  className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold bg-[#231C10] text-[#FAF7EE] hover:bg-[#A85A32] px-3 py-2 rounded-xs border border-[#231C10] transition-colors"
-                  title="Open Gallery Backoffice"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-2 rounded-md border border-blue-200 transition-colors focus-ring min-h-[40px]"
+                  title="Open Admin Dashboard"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#C59B27]" />
+                  <LayoutDashboard className="w-3.5 h-3.5" />
                   <span>Admin</span>
+                </Link>
+              ) : (
+                <Link
+                  href={session?.user ? PATHS.account.profile : PATHS.account.login()}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-700 hover:text-blue-600 hover:bg-slate-50 transition-colors focus-ring rounded-md"
+                  aria-label={session?.user ? 'Customer account' : 'Sign in'}
+                >
+                  <User className="w-5 h-5" />
                 </Link>
               )}
 
-              {/* Account */}
-              <Link
-                href={
-                  session?.user
-                    ? session.user.role === 'OWNER' || session.user.role === 'STAFF'
-                      ? PATHS.admin.dashboard
-                      : PATHS.account.profile
-                    : PATHS.account.login()
-                }
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#231C10] hover:text-[#B8860B] transition-colors focus-ring rounded-sm"
-                aria-label={session?.user ? 'Customer account' : 'Sign in'}
-              >
-                <User className="w-5 h-5" />
-              </Link>
-
-              {/* Cart Drawer Trigger */}
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
-                className="relative min-h-[44px] min-w-[44px] flex items-center justify-center text-[#231C10] hover:text-[#B8860B] transition-colors focus-ring rounded-sm"
+                className="hidden lg:flex relative min-h-[44px] px-2.5 sm:px-3 items-center justify-center gap-1.5 text-slate-800 hover:text-blue-700 hover:bg-blue-50 border border-slate-200 rounded-md transition-colors focus-ring"
                 aria-label={mounted ? `Open shopping cart with ${cartItemCount} items` : 'Open shopping cart'}
               >
-                <ShoppingBag className="w-5 h-5" />
+                <ShoppingBag className="w-4 h-4 text-blue-600" />
+                <span className="hidden sm:inline text-xs font-medium">Cart</span>
                 {mounted && cartItemCount > 0 && (
-                  <span className="absolute top-2 right-2 min-w-4 h-4 px-1 text-[10px] bg-[#231C10] text-[#FAF7EE] flex items-center justify-center rounded-full font-bold">
+                  <span className="min-w-5 h-5 px-1 text-[11px] bg-blue-600 text-white flex items-center justify-center rounded-full font-semibold leading-none">
                     {cartItemCount}
                   </span>
                 )}
@@ -182,94 +355,141 @@ export function Header() {
             </div>
           </div>
 
-          {/* Expandable Search Input */}
+          {/* Mobile Search Bar */}
           {searchOpen && (
-            <div className="py-3 px-2 border-t border-[#DEC99C] bg-[#FAF7EE]">
-              <form onSubmit={handleSearchSubmit} className="flex gap-2 max-w-3xl mx-auto">
+            <div className="md:hidden py-3 border-t border-slate-200">
+              <form onSubmit={handleSearchSubmit} className="flex gap-2" role="search">
                 <input
+                  ref={mobileSearchInputRef}
                   type="search"
-                  placeholder="Search by painting title, theme, medium or size..."
+                  placeholder="Search paintings, themes, sizes..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="flex-1 px-3.5 py-2.5 text-sm bg-white border border-[#DEC99C] rounded-xs focus-ring text-[#231C10]"
-                  autoFocus
+                  className="flex-1 min-h-[44px] px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-blue-600 focus-ring text-slate-900"
                 />
-                <button type="submit" className="btn-primary text-xs py-2 px-5 min-h-[44px]">
+                <button type="submit" className="btn-primary text-xs px-4 min-h-[44px]">
                   Search
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  className="btn-secondary text-xs py-2 px-4 min-h-[44px]"
-                >
-                  Cancel
                 </button>
               </form>
             </div>
           )}
         </div>
-
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#DEC99C] bg-[#FAF7EE] px-5 pt-4 pb-8 space-y-4 shadow-xl">
-            <nav className="flex flex-col divide-y divide-[#DEC99C]/60">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-base font-serif text-[#231C10] hover:text-[#B8860B] py-3 flex items-center justify-between"
-                >
-                  <span>{link.label}</span>
-                  <span className="text-xs text-[#7A694F]">→</span>
-                </Link>
-              ))}
-              <Link
-                href={PATHS.trackOrder()}
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-sm font-medium text-[#4A3E2D] hover:text-[#231C10] py-3 flex items-center justify-between"
-              >
-                <span>Track Your Order</span>
-                <MapPin className="w-4 h-4 text-[#B8860B]" />
-              </Link>
-              {session?.user ? (
-                <>
-                  <Link
-                    href={PATHS.account.profile}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-sm font-medium text-[#4A3E2D] hover:text-[#231C10] py-3"
-                  >
-                    My Account ({session.user.name || session.user.email})
-                  </Link>
-                  {(session.user.role === 'OWNER' || session.user.role === 'STAFF') && (
-                    <Link
-                      href={PATHS.admin.dashboard}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-semibold text-[#B8860B] py-3 flex items-center justify-between"
-                    >
-                      <span>Gallery Backoffice Admin Panel</span>
-                      <span>→</span>
-                    </Link>
-                  )}
-                </>
-              ) : (
-                <Link
-                  href={PATHS.account.login()}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-sm font-medium text-[#4A3E2D] hover:text-[#231C10] py-3"
-                >
-                  Sign In / Register
-                </Link>
-              )}
-            </nav>
-            <div className="pt-4 text-xs text-[#7A694F] border-t border-[#DEC99C] space-y-1">
-              <p className="font-semibold text-[#231C10]">Shreenath Art Work Gallery</p>
-              <p>Opposite Temple Gate, Nathdwara, Rajasthan 313301</p>
-              <p>WhatsApp / Call: +91 9079901405</p>
-            </div>
-          </div>
-        )}
       </header>
+
+      {/* Mobile Menu Slide-Over Drawer */}
+      <dialog
+        ref={mobileDialogRef}
+        id={mobileMenuId}
+        aria-label="Mobile navigation menu"
+        onClose={() => setMobileMenuOpen(false)}
+        onCancel={(e) => {
+          e.preventDefault();
+          setMobileMenuOpen(false);
+        }}
+        onPointerDown={(e) => {
+          pressedOutsideRef.current = Boolean(
+            mobileSheetRef.current && !mobileSheetRef.current.contains(e.target as Node)
+          );
+        }}
+        onPointerUp={(e) => {
+          if (
+            pressedOutsideRef.current &&
+            mobileSheetRef.current &&
+            !mobileSheetRef.current.contains(e.target as Node)
+          ) {
+            setMobileMenuOpen(false);
+          }
+          pressedOutsideRef.current = false;
+        }}
+        className="gallery-drawer gallery-drawer--left lg:hidden print:hidden"
+      >
+        <div
+          ref={mobileSheetRef}
+          className="gallery-drawer-sheet w-[min(20rem,86vw)] bg-white border-r border-slate-200 shadow-2xl flex flex-col"
+        >
+          <div className="h-16 px-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <Link
+              href={PATHS.home}
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 py-1 focus-ring rounded-md"
+            >
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-blue-600 text-white text-xs font-bold tracking-tight">
+                KC
+              </span>
+              <span className="text-base font-semibold text-slate-900 tracking-tight">
+                {businessName}
+              </span>
+            </Link>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 focus-ring rounded-md"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-8">
+            <nav aria-label="Mobile collections and account" className="flex flex-col space-y-1">
+              <Suspense fallback={null}>
+                <MobileNavLinks pathname={pathname} onNavigate={() => setMobileMenuOpen(false)} />
+              </Suspense>
+              <div className="border-t border-slate-100 my-2 pt-2 space-y-1">
+                {session?.user ? (
+                  <>
+                    <Link
+                      href={PATHS.account.profile}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="min-h-[44px] text-sm font-medium text-slate-800 hover:bg-slate-50 py-2.5 px-3 rounded-md flex items-center justify-between focus-ring"
+                    >
+                      <span className="truncate">Account ({session.user.name || session.user.email})</span>
+                      <User className="w-4 h-4 text-slate-400 shrink-0" />
+                    </Link>
+                    <Link
+                      href={PATHS.account.orders}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="min-h-[44px] text-sm font-medium text-slate-800 hover:bg-slate-50 py-2.5 px-3 rounded-md flex items-center justify-between focus-ring"
+                    >
+                      <span>My Orders</span>
+                      <Package className="w-4 h-4 text-slate-400 shrink-0" />
+                    </Link>
+                    {(session.user.role === 'OWNER' || session.user.role === 'STAFF') && (
+                      <Link
+                        href={PATHS.admin.dashboard}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="min-h-[44px] text-sm font-semibold text-blue-700 hover:bg-blue-50 py-2.5 px-3 rounded-md flex items-center justify-between focus-ring"
+                      >
+                        <span>Admin Dashboard</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleMobileSignOut}
+                      disabled={signingOut}
+                      className="min-h-[44px] text-sm font-medium text-red-600 hover:bg-red-50 py-2.5 px-3 rounded-md flex items-center justify-between text-left w-full disabled:opacity-50 focus-ring"
+                    >
+                      <span>{signingOut ? 'Signing Out...' : 'Sign Out'}</span>
+                      <LogOut className="w-4 h-4 shrink-0" />
+                    </button>
+                  </>
+                ) : (
+                  <Link
+                    href={PATHS.account.login()}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="min-h-[44px] text-sm font-semibold text-blue-600 hover:bg-blue-50 py-2.5 px-3 rounded-md flex items-center justify-between focus-ring"
+                  >
+                    <span>Sign In / Register</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </Link>
+                )}
+              </div>
+            </nav>
+          </div>
+        </div>
+      </dialog>
     </>
   );
 }

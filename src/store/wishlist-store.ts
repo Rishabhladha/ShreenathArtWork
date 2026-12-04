@@ -37,7 +37,7 @@ export const useWishlistStore = create<WishlistState>()(
       },
     }),
     {
-      name: 'shreenath_wishlist_v1',
+      name: 'kcartworks_wishlist_v1',
       storage: createJSONStorage(() => localStorage),
     }
   )

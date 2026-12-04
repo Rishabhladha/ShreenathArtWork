@@ -2,16 +2,14 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { signIn } from 'next-auth/react';
+import { useSearchParams } from 'next/navigation';
 import { Mail, CheckCircle2, AlertCircle, ArrowRight, RotateCw, ShieldCheck } from 'lucide-react';
-import { PATHS } from '@/lib/paths';
+import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
 
 function VerifyEmailForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const initialEmail = searchParams.get('email') || '';
-  const callbackUrl = searchParams.get('callbackUrl') || PATHS.account.profile;
+  const callbackUrl = getSafeRedirectUrl(searchParams.get('callbackUrl'), PATHS.account.profile);
 
   const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState('');
@@ -26,7 +24,6 @@ function VerifyEmailForm() {
   const [cooldown, setCooldown] = useState(60);
   const [verifiedSuccess, setVerifiedSuccess] = useState(false);
 
-  // Live countdown timer for resending OTP
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setInterval(() => {
@@ -63,7 +60,6 @@ function VerifyEmailForm() {
       setVerifiedSuccess(true);
       setMessage('Email verified successfully! Preparing your account...');
 
-      // Smooth redirection to sign-in or destination
       setTimeout(() => {
         window.location.href = callbackUrl.startsWith('/checkout')
           ? PATHS.account.login(callbackUrl)
@@ -102,76 +98,96 @@ function VerifyEmailForm() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16 space-y-6">
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 bg-[#262320] text-[#DEC99C] rounded-sm flex items-center justify-center mx-auto shadow-xs">
-          <ShieldCheck className="w-6 h-6" />
+        <div className="w-12 h-12 bg-blue-50 text-blue-600 border border-blue-200 rounded-lg flex items-center justify-center mx-auto">
+          <ShieldCheck className="w-6 h-6" aria-hidden="true" />
         </div>
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans font-medium">
-          Patron Verification
-        </span>
-        <h1 className="font-serif text-3xl font-semibold text-[#262320]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
           Verify Your Email
         </h1>
-        <p className="text-xs text-[#5C554C]">
-          Authenticating your Nathdwara sacred art collector account.
+        <p className="text-sm text-slate-600">
+          Enter the 6-digit code sent to your inbox.
         </p>
       </div>
 
-      <div className="p-6 sm:p-8 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-5 shadow-2xs">
+      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
         {verifiedSuccess ? (
-          <div className="p-6 bg-[#EBF5EE] border border-[#B7D8BD] rounded-sm text-center space-y-2">
-            <CheckCircle2 className="w-8 h-8 text-[#2A5C38] mx-auto" />
-            <p className="font-serif text-base font-semibold text-[#2A5C38]">
-              Email Verified Successfully
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-6 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-2"
+          >
+            <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto" aria-hidden="true" />
+            <p className="text-base font-semibold text-emerald-700">
+              Email Verified
             </p>
-            <p className="text-xs text-[#5C554C]">
-              Your account is active. Redirecting you to your destination...
+            <p className="text-xs text-slate-600">
+              Your account is active. Redirecting...
             </p>
           </div>
         ) : (
           <>
             {error && (
-              <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div
+                id="verify-error"
+                role="alert"
+                className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
 
             {message && !error && (
-              <div className="p-3 bg-[#FAF7EE] border border-[#DEC99C] rounded-sm text-xs text-[#7A4B1A] flex items-start gap-2">
-                <Mail className="w-4 h-4 shrink-0 mt-0.5 text-[#A85A32]" />
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-slate-700 flex items-start gap-2"
+              >
+                <Mail className="w-4 h-4 shrink-0 mt-0.5 text-blue-600" aria-hidden="true" />
                 <span>{message}</span>
               </div>
             )}
 
             <form onSubmit={handleVerify} className="space-y-4">
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-[#5C554C]">Account Email Address</label>
+              <div className="space-y-1.5">
+                <label htmlFor="verify-email" className="block text-xs font-medium text-slate-700">
+                  Email Address <span aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="verify-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
                   placeholder="name@example.com"
                 />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-[#5C554C]">
-                    6-Digit Verification Code
+                  <label htmlFor="verify-otp" className="block text-xs font-medium text-slate-700">
+                    6-Digit Code <span aria-hidden="true">*</span>
                   </label>
-                  <span className="text-[10px] text-[#8A8175]">Valid for 10 min</span>
+                  <span className="text-[11px] text-slate-500">Valid for 10 min</span>
                 </div>
                 <input
+                  id="verify-otp"
+                  name="otp"
                   type="text"
+                  inputMode="numeric"
                   required
                   maxLength={6}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="w-full px-3 py-2.5 text-center font-mono text-xl tracking-[0.4em] bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320] font-bold"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'verify-error' : undefined}
+                  className="w-full min-h-[48px] px-3 py-2.5 text-center font-mono text-xl tracking-[0.4em] bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900 font-bold"
                   placeholder="------"
                   autoComplete="one-time-code"
                 />
@@ -180,29 +196,29 @@ function VerifyEmailForm() {
               <button
                 type="submit"
                 disabled={loading || otp.length !== 6}
-                className="w-full btn-primary text-xs py-3 flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
+                className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                <span>{loading ? 'Verifying Code...' : 'Verify Email & Continue'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{loading ? 'Verifying...' : 'Verify Email'}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
 
-            <div className="pt-3 border-t border-[#ECE5DA] flex items-center justify-between text-xs text-[#5C554C]">
+            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <button
                 type="button"
                 onClick={handleResendOtp}
                 disabled={cooldown > 0 || resending}
-                className="text-[#A85A32] hover:underline disabled:text-[#8A8175] disabled:no-underline flex items-center gap-1 font-medium"
+                className="min-h-[40px] px-2 text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline flex items-center gap-1.5 font-medium focus-ring rounded-md"
               >
-                <RotateCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
+                <RotateCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>
-                  {cooldown > 0 ? `Resend Code in ${cooldown}s` : 'Resend Verification Code'}
+                  {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}
                 </span>
               </button>
 
               <Link
                 href={PATHS.account.login(callbackUrl)}
-                className="text-[#262320] hover:underline"
+                className="min-h-[40px] px-2 inline-flex items-center text-slate-700 hover:text-blue-600 hover:underline focus-ring rounded-md"
               >
                 Back to Sign In
               </Link>
@@ -218,8 +234,8 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-md mx-auto p-12 text-center text-xs text-[#8A8175]">
-          Loading verification portal...
+        <div className="max-w-md mx-auto p-12 text-center text-xs text-slate-500">
+          Loading...
         </div>
       }
     >

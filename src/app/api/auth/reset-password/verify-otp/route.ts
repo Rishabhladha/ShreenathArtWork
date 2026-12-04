@@ -1,30 +1,34 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 
 export const dynamic = 'force-dynamic';
 
+const verifyOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Please provide a valid email address.')),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Please enter a valid 6-digit numeric verification code.'),
+});
+
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { email, otp } = body;
-
-    if (!email || !otp) {
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json(
-        { error: 'Email and verification code are required.' },
+        { error: 'Invalid request body.' },
         { status: 400 }
       );
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
-    const cleanOtp = String(otp).trim();
-
-    if (!/^\d{6}$/.test(cleanOtp)) {
+    const parsed = verifyOtpSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Please enter a valid 6-digit numeric verification code.' },
+        { error: parsed.error.issues[0]?.message || 'Email and 6-digit verification code are required.' },
         { status: 400 }
       );
     }
+
+    const { email: cleanEmail, otp: cleanOtp } = parsed.data;
 
     const record = await prisma.passwordResetOtp.findFirst({
       where: {
@@ -48,27 +52,49 @@ export async function POST(req: Request) {
       );
     }
 
-    if (record.attempts >= 5) {
+    // Atomically claim one attempt before comparing hash to prevent concurrent brute-force races
+    const attemptClaim = await prisma.passwordResetOtp.updateMany({
+      where: {
+        id: record.id,
+        used: false,
+        attempts: { lt: 5 },
+        expiresAt: { gt: new Date() },
+      },
+      data: { attempts: { increment: 1 } },
+    });
+
+    if (attemptClaim.count === 0) {
+      const latest = await prisma.passwordResetOtp.findUnique({
+        where: { id: record.id },
+        select: { attempts: true },
+      });
+      if (latest && latest.attempts >= 5) {
+        return NextResponse.json(
+          { error: 'Maximum attempts exceeded. For your security, please request a new code.' },
+          { status: 429 }
+        );
+      }
       return NextResponse.json(
-        { error: 'Maximum attempts exceeded. For your security, please request a new code.' },
-        { status: 429 }
+        { error: 'This verification code has expired or is no longer active. Please request a new code.' },
+        { status: 400 }
       );
     }
 
     const isValid = await bcrypt.compare(cleanOtp, record.otpHash);
 
     if (!isValid) {
-      await prisma.passwordResetOtp.update({
-        where: { id: record.id },
-        data: { attempts: { increment: 1 } },
-      });
-
-      const remaining = 5 - (record.attempts + 1);
+      const remaining = Math.max(0, 5 - (record.attempts + 1));
       return NextResponse.json(
         { error: `Invalid verification code. ${remaining > 0 ? `${remaining} attempts remaining.` : 'Please request a new code.'}` },
         { status: 400 }
       );
     }
+
+    // Release claimed attempt on valid code so a valid 5th attempt still passes step 3 (reset)
+    await prisma.passwordResetOtp.updateMany({
+      where: { id: record.id, attempts: { gt: 0 } },
+      data: { attempts: { decrement: 1 } },
+    });
 
     return NextResponse.json({
       success: true,

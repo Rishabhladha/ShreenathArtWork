@@ -13,16 +13,16 @@ export default function Icon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#FAF6EF',
-          border: '1px solid #D1C6B4',
-          color: '#262320',
+          backgroundColor: '#2563EB',
+          borderRadius: '6px',
+          color: '#FFFFFF',
           fontSize: '15px',
           fontWeight: 700,
-          fontFamily: 'serif',
+          fontFamily: 'sans-serif',
           letterSpacing: '-0.5px',
         }}
       >
-        SAW
+        KC
       </div>
     ),
     { ...size }

@@ -3,14 +3,9 @@ import {
   Package,
   Layers,
   ShoppingBag,
-  CreditCard,
   Users,
-  Activity,
-  Warehouse,
   Tag,
-  MessageSquare,
   MailQuestion,
-  Mail,
   Settings,
   ShieldCheck,
   type LucideIcon,
@@ -22,7 +17,6 @@ export interface AdminNavItem {
   label: string;
   icon: LucideIcon;
   exact?: boolean;
-  badge?: string;
 }
 
 export interface AdminNavSection {
@@ -32,36 +26,31 @@ export interface AdminNavSection {
 
 export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
   {
-    title: 'Core & Insights',
+    title: 'Overview',
     items: [
       { href: PATHS.admin.dashboard, label: 'Dashboard', icon: LayoutDashboard, exact: true },
-      { href: PATHS.admin.activity, label: 'Activity & Funnel', icon: Activity },
-      { href: PATHS.admin.auditLog, label: 'Audit Trail', icon: ShieldCheck },
+      { href: PATHS.admin.auditLog, label: 'Audit Log', icon: ShieldCheck },
     ],
   },
   {
-    title: 'Art Catalog',
+    title: 'Catalog',
     items: [
-      { href: PATHS.admin.products, label: 'Artworks & Products', icon: Package },
-      { href: PATHS.admin.categories, label: 'Categories & Series', icon: Layers },
-      { href: PATHS.admin.inventory, label: 'Inventory & Stock', icon: Warehouse },
+      { href: PATHS.admin.products, label: 'Paintings', icon: Package },
+      { href: PATHS.admin.categories, label: 'Categories', icon: Layers },
     ],
   },
   {
-    title: 'Commerce & Sales',
+    title: 'Orders & Sales',
     items: [
       { href: PATHS.admin.orders, label: 'Orders & Shipments', icon: ShoppingBag },
-      { href: PATHS.admin.payments, label: 'Payments & Refunds', icon: CreditCard },
-      { href: PATHS.admin.coupons, label: 'Discount Coupons', icon: Tag },
+      { href: PATHS.admin.coupons, label: 'Coupons', icon: Tag },
     ],
   },
   {
-    title: 'Collectors & Relations',
+    title: 'Customers',
     items: [
-      { href: PATHS.admin.customers, label: 'Customer Accounts', icon: Users },
-      { href: PATHS.admin.enquiries, label: 'Inquiries & Commissions', icon: MailQuestion },
-      { href: PATHS.admin.reviews, label: 'Reviews Moderation', icon: MessageSquare },
-      { href: PATHS.admin.newsletter, label: 'Newsletter Subscribers', icon: Mail },
+      { href: PATHS.admin.customers, label: 'Accounts', icon: Users },
+      { href: PATHS.admin.enquiries, label: 'Inquiries', icon: MailQuestion },
     ],
   },
   {

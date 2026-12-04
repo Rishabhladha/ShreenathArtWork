@@ -8,19 +8,17 @@ export interface PublicSettings {
   gstEnabled: boolean;
   gstRatePercent: number;
   codEnabled: boolean;
-  paymentModeDisplay: string;
   announcementBarText: string | null;
   announcementBarActive: boolean;
   loaded: boolean;
 }
 
 const DEFAULT_SETTINGS: PublicSettings = {
-  freeShippingThreshold: 500000,
-  standardShippingCharge: 25000,
+  freeShippingThreshold: 0,
+  standardShippingCharge: 19900,
   gstEnabled: true,
   gstRatePercent: 12,
   codEnabled: true,
-  paymentModeDisplay: 'Razorpay Secure (UPI, Cards, Netbanking)',
   announcementBarText: null,
   announcementBarActive: false,
   loaded: false,
@@ -35,7 +33,7 @@ export const useSiteSettings = create<
   fetchSettings: async (force?: boolean) => {
     if (get().loaded && !force) return;
     try {
-      const res = await fetch('/api/settings');
+      const res = await fetch('/api/settings', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         set({ ...data, loaded: true });

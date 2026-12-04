@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -19,8 +18,6 @@ import { PasswordInput } from '@/components/common/PasswordInput';
 type ResetStep = 'EMAIL' | 'OTP' | 'NEW_PASSWORD' | 'SUCCESS';
 
 export default function ForgotPasswordPage() {
-  const router = useRouter();
-
   const [step, setStep] = useState<ResetStep>('EMAIL');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -32,7 +29,6 @@ export default function ForgotPasswordPage() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
 
-  // Resend countdown timer
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setInterval(() => {
@@ -41,7 +37,6 @@ export default function ForgotPasswordPage() {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Step 1: Send OTP
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!email.trim()) {
@@ -77,7 +72,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Step 2: Verify OTP
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanOtp = otp.trim();
@@ -113,7 +107,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Step 3: Set New Password
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -154,61 +147,97 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  const steps: { id: ResetStep; label: string }[] = [
+    { id: 'EMAIL', label: '1. Email' },
+    { id: 'OTP', label: '2. Code' },
+    { id: 'NEW_PASSWORD', label: '3. Reset' },
+  ];
+
+  const activeIdx =
+    step === 'EMAIL' ? 0 : step === 'OTP' ? 1 : step === 'NEW_PASSWORD' ? 2 : 3;
+
   return (
-    <div className="max-w-md mx-auto px-4 py-16 space-y-6">
-      {/* Title Header */}
-      <div className="text-center space-y-2">
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans font-medium">
-          Account Security & Recovery
-        </span>
-        <h1 className="font-serif text-3xl font-semibold text-[#262320]">
-          {step === 'SUCCESS' ? 'Password Updated' : 'Reset Your Password'}
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
+      <div className="text-center space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          {step === 'SUCCESS' ? 'Password Updated' : 'Reset Password'}
         </h1>
-        <p className="text-xs text-[#5C554C]">
-          {step === 'EMAIL' && 'Enter your registered email to receive a 6-digit verification code.'}
-          {step === 'OTP' && `Enter the 6-digit verification code sent to ${email}.`}
-          {step === 'NEW_PASSWORD' && 'Create a strong, new password for your collector account.'}
-          {step === 'SUCCESS' && 'Your account security credentials have been updated.'}
+        <p className="text-sm text-slate-600">
+          {step === 'EMAIL' && 'Enter your email to receive a 6-digit verification code.'}
+          {step === 'OTP' && `Enter the 6-digit code sent to ${email}.`}
+          {step === 'NEW_PASSWORD' && 'Choose a new password for your account.'}
+          {step === 'SUCCESS' && 'Your password has been updated.'}
         </p>
       </div>
 
-      <div className="p-6 sm:p-8 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-5 shadow-2xs">
-        {/* Error Notification */}
+      {step !== 'SUCCESS' && (
+        <nav aria-label="Password Reset Progress">
+          <ol className="grid grid-cols-3 gap-2 text-xs font-medium">
+            {steps.map((s, idx) => (
+              <li
+                key={s.id}
+                aria-current={idx === activeIdx ? 'step' : undefined}
+                className={`py-2 px-3 text-center rounded-md border ${
+                  idx === activeIdx
+                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                    : idx < activeIdx
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-slate-50 text-slate-500 border-slate-200'
+                }`}
+              >
+                {s.label}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
+      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
         {error && (
-          <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            id="forgot-error"
+            role="alert"
+            className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Development helper banner when testing without live Resend domain */}
         {devCodeHint && step === 'OTP' && (
-          <div className="p-3 bg-[#EAF0F6] border border-[#BFD5E9] rounded-sm text-xs text-[#1D4E89] flex items-center justify-between">
-            <span>Dev Verification Code: <strong className="font-mono text-sm">{devCodeHint}</strong></span>
+          <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-slate-900 flex items-center justify-between">
+            <span>
+              Dev Code: <strong className="font-mono text-sm">{devCodeHint}</strong>
+            </span>
             <button
               type="button"
               onClick={() => setOtp(devCodeHint)}
-              className="text-[11px] underline font-medium hover:text-[#11325D]"
+              className="min-h-[36px] px-2 text-xs underline font-semibold text-blue-600 hover:text-blue-700 focus-ring rounded-sm"
             >
               Auto-fill
             </button>
           </div>
         )}
 
-        {/* STEP 1: Enter Email */}
         {step === 'EMAIL' && (
           <form onSubmit={handleSendOtp} className="space-y-4">
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#5C554C]">
-                Registered Email Address
+            <div className="space-y-1.5">
+              <label htmlFor="forgot-email" className="block text-xs font-medium text-slate-700">
+                Registered Email <span aria-hidden="true">*</span>
               </label>
               <input
+                id="forgot-email"
+                name="email"
                 type="email"
+                autoComplete="email"
+                spellCheck={false}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'forgot-error' : undefined}
                 placeholder="name@example.com"
-                className="w-full px-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
                 autoFocus
               />
             </div>
@@ -216,31 +245,30 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full btn-primary text-xs py-3 flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
+              className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              <Mail className="w-3.5 h-3.5" />
-              <span>{loading ? 'Dispatching Code...' : 'Send 6-Digit OTP Code'}</span>
+              <Mail className="w-4 h-4" aria-hidden="true" />
+              <span>{loading ? 'Sending Code...' : 'Send 6-Digit Code'}</span>
             </button>
 
             <div className="pt-2 text-center">
               <Link
                 href={PATHS.account.login()}
-                className="text-xs text-[#8A8175] hover:text-[#262320] inline-flex items-center gap-1.5"
+                className="min-h-[40px] px-2 text-xs text-slate-500 hover:text-blue-600 inline-flex items-center gap-1.5 focus-ring rounded-md"
               >
-                <ArrowLeft className="w-3 h-3" />
-                <span>Return to Sign In</span>
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Back to Sign In</span>
               </Link>
             </div>
           </form>
         )}
 
-        {/* STEP 2: Enter 6-digit OTP */}
         {step === 'OTP' && (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-medium text-[#5C554C]">
-                  6-Digit Verification Code
+                <label htmlFor="forgot-otp" className="block text-xs font-medium text-slate-700">
+                  6-Digit Code <span aria-hidden="true">*</span>
                 </label>
                 <button
                   type="button"
@@ -248,22 +276,28 @@ export default function ForgotPasswordPage() {
                     setStep('EMAIL');
                     setError(null);
                   }}
-                  className="text-[11px] text-[#A85A32] hover:underline"
+                  className="min-h-[36px] px-2 text-xs text-blue-600 hover:underline focus-ring rounded-sm"
                 >
                   Change Email
                 </button>
               </div>
               <input
+                id="forgot-otp"
+                name="otp"
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 required
                 maxLength={6}
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'forgot-error' : 'forgot-otp-hint'}
                 placeholder="123456"
-                className="w-full text-center tracking-[0.5em] font-mono text-xl py-3 bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                className="w-full min-h-[48px] text-center tracking-[0.5em] font-mono text-xl py-3 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
                 autoFocus
               />
-              <p className="text-[11px] text-[#8A8175] text-center">
+              <p id="forgot-otp-hint" className="text-[11px] text-slate-500 text-center">
                 Code is valid for 10 minutes.
               </p>
             </div>
@@ -271,19 +305,19 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading || otp.length !== 6}
-              className="w-full btn-primary text-xs py-3 flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
+              className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>{loading ? 'Verifying Code...' : 'Verify Code & Proceed'}</span>
+              <KeyRound className="w-4 h-4" aria-hidden="true" />
+              <span>{loading ? 'Verifying...' : 'Verify Code'}</span>
             </button>
 
             <div className="flex items-center justify-between pt-2 text-xs">
               <button
                 type="button"
                 onClick={() => setStep('EMAIL')}
-                className="text-[#8A8175] hover:text-[#262320] flex items-center gap-1"
+                className="min-h-[40px] px-2 text-slate-500 hover:text-slate-900 flex items-center gap-1 focus-ring rounded-md"
               >
-                <ArrowLeft className="w-3 h-3" />
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Back</span>
               </button>
 
@@ -291,69 +325,87 @@ export default function ForgotPasswordPage() {
                 type="button"
                 disabled={resendCooldown > 0 || loading}
                 onClick={() => handleSendOtp()}
-                className="text-[#A85A32] hover:underline disabled:opacity-50 disabled:no-underline flex items-center gap-1 font-medium"
+                className="min-h-[40px] px-2 text-blue-600 hover:underline disabled:opacity-50 disabled:no-underline flex items-center gap-1.5 font-medium focus-ring rounded-md"
               >
-                <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>
-                  {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend Code'}
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
                 </span>
               </button>
             </div>
           </form>
         )}
 
-        {/* STEP 3: Enter New Password with Eye Toggle */}
         {step === 'NEW_PASSWORD' && (
           <form onSubmit={handleResetPassword} className="space-y-4">
-            <PasswordInput
-              label="New Password (min 8 characters) *"
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter new password"
-              autoFocus
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="forgot-new-password" className="block text-xs font-medium text-slate-700">
+                New Password (min 8 characters) <span aria-hidden="true">*</span>
+              </label>
+              <PasswordInput
+                id="forgot-new-password"
+                name="newPassword"
+                autoComplete="new-password"
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'forgot-error' : undefined}
+                className="min-h-[44px] py-2 text-sm bg-white border-slate-200 text-slate-900"
+                placeholder="Enter new password"
+                autoFocus
+              />
+            </div>
 
-            <PasswordInput
-              label="Confirm New Password *"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-type new password"
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="forgot-confirm-password" className="block text-xs font-medium text-slate-700">
+                Confirm New Password <span aria-hidden="true">*</span>
+              </label>
+              <PasswordInput
+                id="forgot-confirm-password"
+                name="confirmPassword"
+                autoComplete="new-password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'forgot-error' : undefined}
+                className="min-h-[44px] py-2 text-sm bg-white border-slate-200 text-slate-900"
+                placeholder="Re-type new password"
+              />
+            </div>
 
             <button
               type="submit"
               disabled={loading || !newPassword || !confirmPassword}
-              className="w-full btn-primary text-xs py-3 flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
+              className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              <Lock className="w-3.5 h-3.5" />
-              <span>{loading ? 'Updating Password...' : 'Save New Password & Sign In'}</span>
+              <Lock className="w-4 h-4" aria-hidden="true" />
+              <span>{loading ? 'Updating...' : 'Save New Password'}</span>
             </button>
           </form>
         )}
 
-        {/* STEP 4: Success Screen */}
         {step === 'SUCCESS' && (
-          <div className="space-y-4 text-center py-2">
-            <div className="w-12 h-12 bg-[#EAF3EB] text-[#2A5C38] rounded-full flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-6 h-6" />
+          <div role="status" aria-live="polite" className="space-y-4 text-center py-2">
+            <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-serif text-lg font-semibold text-[#262320]">
-                Password Reset Successfully
+              <h2 className="text-lg font-semibold text-slate-900">
+                Password Updated
               </h2>
-              <p className="text-xs text-[#5C554C] leading-relaxed">
-                Your account password has been updated. You can now securely sign in to your collector portal.
+              <p className="text-sm text-slate-600">
+                Your password has been updated. You can now sign in.
               </p>
             </div>
             <div className="pt-2">
               <Link
                 href={PATHS.account.login()}
-                className="btn-primary w-full text-xs py-3 flex items-center justify-center gap-2"
+                className="btn-primary w-full min-h-[48px] text-sm py-3 flex items-center justify-center gap-2"
               >
-                <span>Proceed to Sign In</span>
-                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
           </div>

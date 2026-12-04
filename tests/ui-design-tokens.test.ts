@@ -14,12 +14,12 @@ describe('UI Redesign & Modern Web Guidance Conformance', () => {
     expect(globalsCss.toLowerCase()).not.toContain('to-purple');
   });
 
-  it('defines the authentic Nathdwara sanctum palette design tokens', () => {
-    expect(globalsCss).toContain('--bg-ivory: #FAF7EE');
-    expect(globalsCss).toContain('--border-sand: #DEC99C');
-    expect(globalsCss).toContain('--text-charcoal: #231C10');
-    expect(globalsCss).toContain('--accent-saffron: #B8860B');
-    expect(globalsCss).toContain('--accent-gold: #C59B27');
+  it('defines the minimal white-and-blue palette design tokens', () => {
+    expect(globalsCss).toContain('--bg-white: #FFFFFF');
+    expect(globalsCss).toContain('--border-default: #E2E8F0');
+    expect(globalsCss).toContain('--text-primary: #0F172A');
+    expect(globalsCss).toContain('--accent-blue: #2563EB');
+    expect(globalsCss).toContain('--accent-blue-hover: #1D4ED8');
   });
 
   it('enforces modern text wrapping for typography legibility', () => {
@@ -37,6 +37,6 @@ describe('UI Redesign & Modern Web Guidance Conformance', () => {
     expect(PATHS.home).toBe('/');
     expect(PATHS.catalog()).toBe('/catalog');
     expect(PATHS.account.wishlist).toBe('/account/wishlist');
-    expect(PATHS.trackOrder()).toBe('/track-order');
+    expect(PATHS.account.orders).toBe('/account/orders');
   });
 });

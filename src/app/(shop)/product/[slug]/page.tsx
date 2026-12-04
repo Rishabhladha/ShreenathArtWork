@@ -2,20 +2,20 @@ import React, { Suspense, cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
-import { logActivityEvent } from '@/lib/events';
 import { ImageGallery } from '@/components/shop/ImageGallery';
 import { VariantSelector } from '@/components/shop/VariantSelector';
-import { ReviewSection } from '@/components/shop/ReviewSection';
 import { ProductCard } from '@/components/shop/ProductCard';
+import { ProductViewTracker } from '@/components/shop/ProductViewTracker';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { buildProductBreadcrumbs } from '@/lib/paths';
-import { ShieldCheck, Truck, RotateCcw, Sparkles } from 'lucide-react';
+import { Truck, Maximize2, Home } from 'lucide-react';
+
+export const revalidate = 60;
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
-// Deduplicate database queries across generateMetadata and ProductDetailPage
 const getProduct = cache(async (slug: string) => {
   return prisma.product.findUnique({
     where: { slug },
@@ -31,13 +31,16 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const { slug } = await params;
   const product = await getProduct(slug);
 
-  if (!product) return {};
+  if (!product || product.status !== 'ACTIVE') return {};
 
   const minPrice = product.variants[0]?.price ? Math.round(product.variants[0].price / 100) : 0;
   const primaryImg = product.images[0]?.url || '/placeholder-artwork.svg';
+  const cleanTitle = product.seoTitle
+    ? product.seoTitle.replace(/\s*\|\s*KC Art\s*$/i, '')
+    : product.title;
 
   return {
-    title: product.seoTitle || `${product.title} | SHREENATH ART WORK`,
+    title: cleanTitle,
     description:
       product.seoDescription ||
       `Authentic devotional painting from Nathdwara: ${product.title}. Hand painted using ${product.medium}. Starting from ₹${minPrice.toLocaleString('en-IN')}.`,
@@ -49,7 +52,6 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   };
 }
 
-// Subcomponent for streaming Related Paintings asynchronously
 async function RelatedProductsSection({
   categoryId,
   productId,
@@ -58,7 +60,6 @@ async function RelatedProductsSection({
   categoryId: string;
   productId: string;
   categoryName: string;
-  categorySlug: string;
 }) {
   const relatedProducts = await prisma.product.findMany({
     where: {
@@ -76,13 +77,17 @@ async function RelatedProductsSection({
   if (relatedProducts.length === 0) return null;
 
   return (
-    <section className="pt-12 border-t border-[#DEC99C] space-y-6">
-      <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#231C10]">
-        More from {categoryName}
-      </h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <section className="pt-10 border-t border-slate-200 space-y-5">
+      <div>
+        <h2 className="text-xl sm:text-2xl font-semibold text-slate-900">
+          More from {categoryName}
+        </h2>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {relatedProducts.map((p) => {
           const defaultVar = p.variants.find((v) => v.isDefault) || p.variants[0];
+          const lowestPrice = p.variants[0]?.price ?? defaultVar?.price ?? 0;
+          const hasPriceRange = new Set(p.variants.map((v) => v.price)).size > 1;
           const pImg = p.images[0]?.url || '/placeholder-artwork.svg';
           const totalStock = p.variants.reduce((acc, v) => acc + v.stock, 0);
 
@@ -92,12 +97,13 @@ async function RelatedProductsSection({
               id={p.id}
               title={p.title}
               slug={p.slug}
-              medium={p.medium}
               categoryName={categoryName}
-              price={defaultVar?.price ?? 0}
-              mrp={defaultVar?.mrp}
+              price={hasPriceRange ? lowestPrice : (defaultVar?.price ?? 0)}
+              mrp={hasPriceRange ? null : defaultVar?.mrp}
               image={pImg}
               stock={totalStock}
+              variantCount={p.variants.length}
+              hasPriceRange={hasPriceRange}
             />
           );
         })}
@@ -108,18 +114,18 @@ async function RelatedProductsSection({
 
 function RelatedProductsSkeleton() {
   return (
-    <div className="pt-12 border-t border-[#DEC99C] space-y-6">
-      <div className="h-6 w-52 bg-[#DEC99C]/50 rounded-xs animate-pulse" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="pt-10 border-t border-slate-200 space-y-5">
+      <div className="h-6 w-52 bg-slate-200 rounded-md animate-pulse" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="bg-white border border-[#DEC99C] rounded-xs p-4 space-y-3 animate-pulse"
+            className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 animate-pulse"
           >
-            <div className="aspect-[4/5] bg-[#FAF7EE] rounded-xs w-full" />
-            <div className="h-4 w-20 bg-[#DEC99C]/60 rounded-xs" />
-            <div className="h-5 w-3/4 bg-[#DEC99C] rounded-xs" />
-            <div className="h-4 w-24 bg-[#DEC99C]/80 rounded-xs" />
+            <div className="aspect-[4/5] bg-slate-100 rounded-md w-full" />
+            <div className="h-4 w-20 bg-slate-200 rounded-md" />
+            <div className="h-5 w-3/4 bg-slate-200 rounded-md" />
+            <div className="h-4 w-24 bg-slate-100 rounded-md" />
           </div>
         ))}
       </div>
@@ -131,25 +137,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await getProduct(slug);
 
-  if (!product || product.status === 'ARCHIVED') {
+  if (!product || product.status !== 'ACTIVE') {
     notFound();
   }
-
-  // Audit activity trail for high-intent artwork view
-  logActivityEvent({
-    eventType: 'PRODUCT_VIEW',
-    metadata: {
-      productId: product.id,
-      title: product.title,
-      slug: product.slug,
-      category: product.category?.name,
-    },
-  });
 
   const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
   const primaryImg = product.images[0]?.url || '/placeholder-artwork.svg';
 
-  // JSON-LD structured data
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -158,7 +152,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     image: product.images.map((img) => img.url),
     brand: {
       '@type': 'Brand',
-      name: 'SHREENATH ART WORK',
+      name: 'KC Art',
     },
     offers: {
       '@type': 'AggregateOffer',
@@ -180,39 +174,37 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   return (
     <>
+      <ProductViewTracker
+        productId={product.id}
+        title={product.title}
+        slug={product.slug}
+        category={product.category?.name}
+      />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10 sm:space-y-12">
-        {/* Breadcrumb Navigation */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 space-y-10">
         <Breadcrumbs items={breadcrumbs} />
 
-        {/* Product Hero: Gallery + Purchasing Details */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14">
-          {/* Left: Image Gallery */}
-          <div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+          <div className="lg:sticky lg:top-20">
             <ImageGallery title={product.title} images={product.images} />
           </div>
 
-          {/* Right: Artwork Details & Variant Selection */}
           <div className="space-y-6">
-            <div>
-              <span className="text-xs uppercase tracking-widest text-[#B8860B] font-sans font-semibold">
-                {product.category.name}
-              </span>
-              <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-[#231C10] mt-1 leading-snug">
-                {product.title}
-              </h1>
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug">
+              {product.title}
+            </h1>
 
-            {/* Variant Selector: size, frame, price, quantity, add to cart + mobile action bar */}
             <VariantSelector
               productId={product.id}
               title={product.title}
               slug={product.slug}
               image={primaryImg}
+              medium={product.medium}
+              dimensions={product.dimensions}
               variants={product.variants.map((v) => ({
                 id: v.id,
                 size: v.size,
@@ -225,90 +217,54 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               }))}
             />
 
-            {/* Specifications Grid */}
-            <div className="border-t border-[#DEC99C] pt-6 space-y-3">
-              <h2 className="font-serif text-sm font-semibold text-[#231C10]">
-                Artwork Specifications
+            <div className="border-t border-slate-200 pt-6 space-y-2.5">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Description
               </h2>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
-                <div>
-                  <dt className="text-[#7A694F]">Medium and Technique:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">{product.medium}</dd>
-                </div>
-                <div>
-                  <dt className="text-[#7A694F]">Standard Dimensions:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">{product.dimensions}</dd>
-                </div>
-                <div>
-                  <dt className="text-[#7A694F]">Origin:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">Nathdwara, Rajasthan</dd>
-                </div>
-                <div>
-                  <dt className="text-[#7A694F]">Artists:</dt>
-                  <dd className="font-medium text-[#231C10] mt-0.5">
-                    Traditional Nathdwara Lineage Artists
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            {/* Artwork Description */}
-            <div className="border-t border-[#DEC99C] pt-6 space-y-3">
-              <h2 className="font-serif text-sm font-semibold text-[#231C10]">
-                Description and Iconography
-              </h2>
-              <div className="text-xs text-[#4A3E2D] leading-relaxed space-y-2 whitespace-pre-line">
+              <div className="text-sm text-slate-600 leading-relaxed space-y-2 whitespace-pre-line">
                 {product.description}
               </div>
             </div>
 
-            {/* Care Instructions */}
             {product.careInstructions && (
-              <div className="border-t border-[#DEC99C] pt-6 space-y-2">
-                <h3 className="font-serif text-sm font-semibold text-[#231C10] flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#B8860B]" />
-                  <span>Preservation and Care</span>
+              <div className="border-t border-slate-200 pt-6 space-y-2">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Care Instructions
                 </h3>
-                <p className="text-xs text-[#4A3E2D] leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   {product.careInstructions}
                 </p>
               </div>
             )}
 
-            {/* Shipping & Return Highlights */}
-            <div className="p-4 bg-white border border-[#DEC99C] rounded-xs space-y-3 text-xs text-[#4A3E2D] shadow-xs">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5 text-xs sm:text-sm text-slate-700">
               <div className="flex items-start gap-2.5">
-                <Truck className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Free insured dispatch on orders above ₹5,000. Packed in reinforced wooden boxes.
+                  Carefully packed and dispatched within 3–5 business days across India.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                <Maximize2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Authenticity guarantee from our Nathdwara workshop with every painting.
+                  Custom sizes and framing options available on request.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <RotateCcw className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                <Home className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Transit damage protection: immediate replacement or refund upon inspection.
+                  Crafted for home temples, pooja rooms, living spaces, and auspicious gifting.
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Collector Reviews Section */}
-        <ReviewSection productId={product.id} />
-
-        {/* Related Paintings Section (Streamed via Suspense) */}
         <Suspense fallback={<RelatedProductsSkeleton />}>
           <RelatedProductsSection
             categoryId={product.categoryId}
             productId={product.id}
             categoryName={product.category.name}
-            categorySlug={product.category.slug}
           />
         </Suspense>
       </div>

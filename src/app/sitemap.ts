@@ -2,7 +2,8 @@ import type { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://shreenathartwork.com';
+  const baseUrl =
+    process.env.BETTER_AUTH_URL || process.env.NEXTAUTH_URL || 'https://kcartworks.com';
 
   const staticRoutes: MetadataRoute.Sitemap = [
     '',

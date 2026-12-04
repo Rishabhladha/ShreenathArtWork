@@ -8,11 +8,10 @@ export function PrintInvoiceButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5"
+      className="btn-secondary text-xs py-2.5 px-4 min-h-[44px] inline-flex items-center gap-2"
     >
-      <Printer className="w-3.5 h-3.5" />
+      <Printer className="w-4 h-4 text-blue-600" aria-hidden="true" />
       <span>Print Invoice</span>
     </button>
   );
 }
-

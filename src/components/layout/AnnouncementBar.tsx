@@ -6,17 +6,20 @@ interface AnnouncementBarProps {
 }
 
 export function AnnouncementBar({
-  text = 'Free insured delivery across India on all paintings above Rs 5,000.',
-  active = true,
+  text = null,
+  active = false,
 }: AnnouncementBarProps) {
   if (!active || !text) return null;
 
   return (
-    <aside aria-label="Announcement" className="bg-[#262320] text-[#FAF6EF] text-xs py-2 px-4 text-center tracking-wide font-sans border-b border-[#3D3934]">
-      <div className="max-w-7xl mx-auto flex items-center justify-center">
-        <span>{text}</span>
+    <aside
+      aria-label="Gallery announcement"
+      className="bg-blue-50 text-blue-900 text-xs py-2 px-4 text-center border-b border-blue-200 print:hidden"
+    >
+      <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
+        <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" aria-hidden="true" />
+        <p className="leading-snug font-medium lining-nums tabular-nums">{text}</p>
       </div>
     </aside>
   );
 }
-

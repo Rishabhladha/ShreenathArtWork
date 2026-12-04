@@ -2,13 +2,13 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'SHREENATH ART WORK',
-    short_name: 'Shreenath Art',
+    name: 'KC Art',
+    short_name: 'KC Art',
     description: 'Original and print devotional paintings of Shreenathji from Nathdwara, Rajasthan.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FAF6EF',
-    theme_color: '#262320',
+    background_color: '#FFFFFF',
+    theme_color: '#2563EB',
     icons: [
       {
         src: '/icon',
@@ -23,4 +23,3 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
   };
 }
-

@@ -60,21 +60,65 @@ model User {
   id                String             @id @default(auto()) @map("_id") @db.ObjectId
   name              String?
   email             String             @unique
-  passwordHash      String?
+  emailVerified     Boolean            @default(false)
+  image             String?
   phone             String?
   role              Role               @default(CUSTOMER)
-  emailVerified     DateTime?
   isActive          Boolean            @default(true)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
+  sessions          Session[]
+  accounts          Account[]
   addresses         Address[]
   orders            Order[]
-  reviews           Review[]
-  wishlistItems     WishlistItem[]
   couponRedemptions CouponRedemption[]
   activityEvents    ActivityEvent[]
 
   @@index([role])
+}
+
+model Session {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(auto()) @map("_id") @db.ObjectId
+  accountId             String
+  providerId            String
+  userId                String    @db.ObjectId
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
 }
 
 model Address {
@@ -123,20 +167,20 @@ model Product {
   tags             String?
   featured         Boolean          @default(false)
   status           ProductStatus    @default(ACTIVE)
+  defaultPrice     Int              @default(0)
   seoTitle         String?
   seoDescription   String?
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
   variants         ProductVariant[]
   images           ProductImage[]
-  reviews          Review[]
-  wishlistItems    WishlistItem[]
   orderItems       OrderItem[]
 
   @@index([categoryId])
   @@index([status])
   @@index([featured])
   @@index([createdAt])
+  @@index([defaultPrice])
 }
 
 model ProductVariant {
@@ -154,6 +198,7 @@ model ProductVariant {
   orderItems OrderItem[]
 
   @@index([productId])
+  @@index([stock])
 }
 
 model ProductImage {
@@ -198,6 +243,7 @@ model Order {
   statusHistory     OrderStatusHistory[]
   couponRedemptions CouponRedemption[]
 
+  @@index([userId])
   @@index([customerEmail])
   @@index([customerPhone])
   @@index([status])
@@ -302,32 +348,6 @@ model CouponRedemption {
   @@index([orderId])
 }
 
-model Review {
-  id         String   @id @default(auto()) @map("_id") @db.ObjectId
-  productId  String   @db.ObjectId
-  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  userId     String   @db.ObjectId
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  rating     Int
-  comment    String
-  isApproved Boolean  @default(false)
-  createdAt  DateTime @default(now())
-
-  @@index([productId])
-  @@index([userId])
-}
-
-model WishlistItem {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String   @db.ObjectId
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  productId String   @db.ObjectId
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-
-  @@unique([userId, productId])
-}
-
 model ContactMessage {
   id              String        @id @default(auto()) @map("_id") @db.ObjectId
   name            String
@@ -390,21 +410,21 @@ model AuditLog {
   createdAt   DateTime @default(now())
 
   @@index([createdAt])
-  @@index([entity])
+  @@index([entity, action])
 }
 
 model SiteSettings {
   id                     String   @id @default(auto()) @map("_id") @db.ObjectId
   key                    String   @unique @default("default")
-  businessName           String   @default("SHREENATH ART WORK")
-  address                String   @default("Opposite Temple Gate, Nathdwara, Rajasthan 313301")
+  businessName           String   @default("KC Art")
+  address                String   @default("Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301")
   phone                  String   @default("9079901405")
-  email                  String   @default("shreenathartwork@gmail.com")
+  email                  String   @default("kcartworks@gmail.com")
   openingHours           String   @default("Monday to Sunday: 9:00 AM to 8:30 PM")
   instagramUrl           String?
   facebookUrl            String?
-  freeShippingThreshold  Int      @default(500000)
-  standardShippingCharge Int      @default(25000)
+  freeShippingThreshold  Int      @default(0)
+  standardShippingCharge Int      @default(19900)
   gstEnabled             Boolean  @default(true)
   gstRatePercent         Int      @default(12)
   codEnabled             Boolean  @default(true)
@@ -442,4 +462,15 @@ model EmailVerificationOtp {
 
   @@index([email])
   @@index([createdAt])
+}
+
+model RateLimit {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key       String   @unique
+  count     Int      @default(1)
+  resetAt   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
 }

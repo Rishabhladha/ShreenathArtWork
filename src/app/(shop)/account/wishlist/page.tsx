@@ -1,27 +1,93 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useWishlistStore } from '@/store/wishlist-store';
+import { useMounted } from '@/hooks/use-mounted';
 import { formatPrice } from '@/lib/money';
-import { Heart, Trash2, ArrowRight } from 'lucide-react';
+import { PATHS } from '@/lib/paths';
+import { Heart, Trash2, ArrowLeft } from 'lucide-react';
+
+function WishlistCardImage({
+  image,
+  slug,
+  title,
+}: {
+  image?: string;
+  slug: string;
+  title: string;
+}) {
+  const preferredSrc = image?.trim() || '/placeholder-artwork.svg';
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const finalSrc = failedSrc === preferredSrc ? '/placeholder-artwork.svg' : preferredSrc;
+
+  return (
+    <Link
+      href={PATHS.product(slug)}
+      className="relative block aspect-[4/5] bg-slate-50 border-b border-slate-100 overflow-hidden focus-ring group"
+    >
+      <Image
+        src={finalSrc}
+        alt={title}
+        fill
+        loading="eager"
+        unoptimized={finalSrc.endsWith('.svg')}
+        sizes="(max-width: 640px) calc(100vw - 2.5rem), (max-width: 1024px) 46vw, 310px"
+        className="object-cover object-top"
+        onError={() => {
+          if (failedSrc !== finalSrc) {
+            setFailedSrc(finalSrc);
+          }
+        }}
+      />
+    </Link>
+  );
+}
 
 export default function WishlistPage() {
+  const mounted = useMounted();
   const { items, removeItem, clearWishlist } = useWishlistStore();
+  const [confirmClearWishlist, setConfirmClearWishlist] = useState(false);
+  const [statusAnnouncement, setStatusAnnouncement] = useState('');
+
+  if (!mounted) {
+    return (
+      <div
+        className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 animate-pulse"
+        aria-busy="true"
+        aria-label="Loading saved paintings"
+      >
+        <div className="h-5 w-28 bg-slate-200 rounded-md" />
+        <div className="border-b border-slate-200 pb-4 flex items-baseline justify-between">
+          <div className="h-8 w-56 bg-slate-200 rounded-md" />
+          <div className="h-6 w-24 bg-slate-100 rounded-md" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="h-80 bg-white border border-slate-200 rounded-lg" />
+          <div className="h-80 bg-white border border-slate-200 rounded-lg" />
+          <div className="h-80 bg-white border border-slate-200 rounded-lg" />
+        </div>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <Heart className="w-12 h-12 text-[#D1C6B4] mx-auto" />
-        <h1 className="font-serif text-2xl font-semibold text-[#262320]">
-          Your Wishlist is Empty
-        </h1>
-        <p className="text-xs text-[#5C554C] max-w-sm mx-auto">
-          Explore our collection of Pichwai and devotional sanctum paintings, and save your favorite artworks here.
-        </p>
-        <div className="pt-2">
-          <Link href="/catalog" className="btn-primary text-xs py-2.5 px-4">
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-5">
+        <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center mx-auto text-blue-600">
+          <Heart className="w-7 h-7" aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            Your Wishlist is Empty
+          </h1>
+          <p className="text-sm text-slate-600 max-w-sm mx-auto">
+            Browse our collection and save your favorite paintings here.
+          </p>
+        </div>
+        <div className="pt-1">
+          <Link href={PATHS.catalog()} className="btn-primary text-xs min-h-[44px] px-6">
             Browse Paintings
           </Link>
         </div>
@@ -30,70 +96,103 @@ export default function WishlistPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
-      <div className="border-b border-[#E2DACD] pb-4 flex items-baseline justify-between">
-        <div>
-          <h1 className="font-serif text-3xl font-semibold text-[#262320]">
-            Saved Paintings ({items.length})
-          </h1>
-          <p className="text-xs text-[#5C554C] mt-1">
-            Artworks you have saved for contemplation or future acquisition.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={clearWishlist}
-          className="text-xs text-[#8A8175] hover:text-[#8C2B2B] underline"
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+      <p className="sr-only" role="status" aria-live="polite">
+        {statusAnnouncement}
+      </p>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href={PATHS.account.profile}
+          className="min-h-[40px] inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-blue-600 focus-ring rounded-md px-1"
         >
-          Clear Wishlist
-        </button>
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Back to Account</span>
+        </Link>
+        <Link
+          href={PATHS.catalog()}
+          className="min-h-[40px] inline-flex items-center text-xs font-medium text-blue-600 hover:underline focus-ring rounded-md px-1"
+        >
+          Browse Catalog
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="border-b border-slate-200 pb-4 flex flex-wrap items-baseline justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 lining-nums tabular-nums">
+            Saved Paintings ({items.length})
+          </h1>
+        </div>
+        {confirmClearWishlist ? (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-600">Clear all?</span>
+            <button
+              type="button"
+              onClick={() => {
+                clearWishlist();
+                setConfirmClearWishlist(false);
+                setStatusAnnouncement('Cleared all saved paintings from wishlist.');
+              }}
+              className="min-h-[40px] px-3 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md focus-ring"
+            >
+              Confirm
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmClearWishlist(false)}
+              className="btn-secondary min-h-[40px] px-3 text-xs"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmClearWishlist(true)}
+            className="min-h-[40px] px-3 text-xs font-medium text-slate-500 hover:text-red-600 focus-ring rounded-md"
+          >
+            Clear Wishlist
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {items.map((item) => (
           <div
             key={item.productId}
-            className="bg-[#FAF7F2] border border-[#E2DACD] rounded-sm overflow-hidden flex flex-col justify-between"
+            className="bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col justify-between"
           >
             <div>
-              <Link
-                href={`/product/${item.slug}`}
-                className="relative block aspect-[4/5] bg-[#F4EFE6] overflow-hidden"
-              >
-                <Image
-                  src={item.image || '/placeholder-artwork.svg'}
-                  alt={item.title}
-                  fill
-                  className="object-cover"
-                />
-              </Link>
+              <WishlistCardImage image={item.image} slug={item.slug} title={item.title} />
               <div className="p-4 space-y-1">
                 <Link
-                  href={`/product/${item.slug}`}
-                  className="font-serif text-base font-semibold text-[#262320] hover:text-[#C47820] line-clamp-1 block"
+                  href={PATHS.product(item.slug)}
+                  className="text-sm sm:text-base font-semibold text-slate-900 hover:text-blue-600 leading-snug line-clamp-2 block focus-ring rounded-sm"
                 >
                   {item.title}
                 </Link>
-                <p className="text-xs font-medium text-[#262320]">
+                <p className="text-sm font-semibold text-slate-900 lining-nums tabular-nums">
                   {formatPrice(item.price)}
                 </p>
               </div>
             </div>
 
-            <div className="p-4 pt-0 border-t border-[#ECE5DA] flex items-center justify-between gap-2 mt-3">
+            <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2.5">
               <Link
-                href={`/product/${item.slug}`}
-                className="btn-primary text-xs py-2 px-3 flex-1 text-center"
+                href={PATHS.product(item.slug)}
+                className="btn-primary text-xs min-h-[44px] px-4 flex-1 text-center"
               >
-                View Artwork
+                View Painting
               </Link>
               <button
                 type="button"
-                onClick={() => removeItem(item.productId)}
-                className="p-2 text-[#8A8175] hover:text-[#8C2B2B] border border-[#E2DACD] rounded-sm focus-ring"
-                aria-label="Remove from wishlist"
+                onClick={() => {
+                  removeItem(item.productId);
+                  setStatusAnnouncement(`Removed ${item.title} from wishlist.`);
+                }}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 border border-slate-200 rounded-md focus-ring transition-colors"
+                aria-label={`Remove ${item.title} from wishlist`}
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -102,4 +201,3 @@ export default function WishlistPage() {
     </div>
   );
 }
-

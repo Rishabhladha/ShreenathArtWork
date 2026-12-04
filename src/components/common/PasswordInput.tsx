@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, forwardRef } from 'react';
+import React, { useId, useState, forwardRef } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 export interface PasswordInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -9,41 +9,56 @@ export interface PasswordInputProps extends React.InputHTMLAttributes<HTMLInputE
 }
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
-  ({ className = '', error, label, ...props }, ref) => {
+  ({ className = '', error, label, id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     const [showPassword, setShowPassword] = useState(false);
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
+    const errorId = `${inputId}-error`;
+    const describedBy = error
+      ? [ariaDescribedBy, errorId].filter(Boolean).join(' ')
+      : ariaDescribedBy;
 
     return (
-      <div className="space-y-1 w-full">
+      <div className="space-y-1.5 w-full">
         {label && (
-          <label className="block text-xs font-medium text-[#5C554C]">
+          <label
+            htmlFor={inputId}
+            className="block text-xs font-medium text-slate-700 dark:text-neutral-300"
+          >
             {label}
           </label>
         )}
         <div className="relative flex items-center">
           <input
             {...props}
+            id={inputId}
             ref={ref}
             type={showPassword ? 'text' : 'password'}
-            className={`w-full pr-10 pl-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320] transition-colors ${
-              error ? 'border-red-400 focus:border-red-500' : ''
+            aria-invalid={error ? 'true' : 'false'}
+            aria-describedby={describedBy}
+            className={`w-full min-h-[44px] pr-12 pl-3.5 py-2.5 text-sm bg-white dark:bg-neutral-800 border rounded-md focus-ring text-slate-900 dark:text-neutral-100 placeholder:text-slate-400 dark:placeholder:text-neutral-500 transition-colors ${
+              error ? 'border-red-600' : 'border-slate-200 dark:border-neutral-700 focus:border-blue-600 dark:focus:border-blue-500'
             } ${className}`}
           />
           <button
             type="button"
-            tabIndex={-1}
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-2 p-1.5 text-[#8A8175] hover:text-[#262320] focus-ring rounded-xs transition-colors flex items-center justify-center min-h-[32px] min-w-[32px]"
+            className="absolute right-0.5 p-2 text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-100 focus-ring rounded-md transition-colors flex items-center justify-center min-h-[44px] min-w-[44px]"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             title={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? (
-              <EyeOff className="w-4 h-4 text-[#A85A32]" />
+              <EyeOff className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             ) : (
-              <Eye className="w-4 h-4" />
+              <Eye className="w-4 h-4" aria-hidden="true" />
             )}
           </button>
         </div>
-        {error && <p className="text-[11px] text-[#8C2B2B]">{error}</p>}
+        {error && (
+          <p id={errorId} className="text-xs text-red-600 dark:text-red-400">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

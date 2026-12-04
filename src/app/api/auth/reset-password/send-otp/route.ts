@@ -1,47 +1,61 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { sendPasswordResetOtpEmail } from '@/lib/email';
 import { logActivityEvent } from '@/lib/events';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { forgotPasswordSchema } from '@/lib/validators';
 
 export const dynamic = 'force-dynamic';
 
+const GENERIC_SUCCESS_MESSAGE =
+  'If an account with that email exists, a 6-digit verification code has been sent.';
+
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { email } = body;
-
-    if (!email || typeof email !== 'string') {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const rateCheck = await checkRateLimit(`reset-otp:${ip}`, 5, 300);
+    if (!rateCheck.success) {
       return NextResponse.json(
-        { error: 'Please provide a valid email address.' },
+        { error: 'Too many password reset requests. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: 'Invalid request body.' },
         { status: 400 }
       );
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const parsed = forgotPasswordSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Please provide a valid email address.' },
+        { status: 400 }
+      );
+    }
 
-    // Check if account exists
+    const cleanEmail = parsed.data.email;
+
+    // Check if account exists (always return generic 200 to prevent email enumeration)
     const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
       select: { id: true, name: true, email: true, isActive: true },
     });
 
-    if (!user) {
-      return NextResponse.json(
-        { error: 'No account found with this email address. Please verify your spelling or create an account.' },
-        { status: 404 }
-      );
+    if (!user || !user.isActive) {
+      return NextResponse.json({
+        success: true,
+        message: GENERIC_SUCCESS_MESSAGE,
+      });
     }
 
-    if (!user.isActive) {
-      return NextResponse.json(
-        { error: 'This account has been deactivated. Please contact our gallery for assistance.' },
-        { status: 403 }
-      );
-    }
-
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const otpHash = await bcrypt.hash(otp, 10);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
@@ -61,14 +75,21 @@ export async function POST(req: Request) {
       },
     });
 
-    // Send email dispatch
-    await sendPasswordResetOtpEmail({
-      email: cleanEmail,
-      otp,
-      customerName: user.name || undefined,
-    });
+    // Send email dispatch; clean up unsent OTP if SMTP fails
+    try {
+      await sendPasswordResetOtpEmail({
+        email: cleanEmail,
+        otp,
+        customerName: user.name || undefined,
+      });
+    } catch (emailErr) {
+      await prisma.passwordResetOtp.deleteMany({
+        where: { email: cleanEmail },
+      }).catch(() => {});
+      throw emailErr;
+    }
 
-    logActivityEvent({
+    await logActivityEvent({
       eventType: 'PASSWORD_RESET_OTP_REQUESTED',
       userId: user.id,
       metadata: { email: cleanEmail },
@@ -76,8 +97,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `A 6-digit verification code has been sent to ${cleanEmail}.`,
-      ...(process.env.NODE_ENV !== 'production' ? { devOtp: otp } : {}),
+      message: GENERIC_SUCCESS_MESSAGE,
     });
   } catch (err: unknown) {
     console.error('Failed to dispatch password reset OTP:', err);

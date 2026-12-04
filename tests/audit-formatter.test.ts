@@ -42,7 +42,7 @@ describe('formatAuditEntry (Human-Readable Audit Trail)', () => {
 
     expect(formatted.headline).toBe('Inventory count adjusted for SKU SKU-PICHWAI-1: 5 → 2 units');
     expect(formatted.entityLabel).toBe('Stock Inventory');
-    expect(formatted.entityLink).toBe('/admin/inventory');
+    expect(formatted.entityLink).toBe('/admin/products');
     expect(formatted.actionBadge.label).toBe('STOCK UPDATED');
   });
 

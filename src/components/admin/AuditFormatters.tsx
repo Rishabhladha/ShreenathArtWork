@@ -2,23 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { PATHS } from '@/lib/paths';
 import { formatPrice } from '@/lib/money';
-import {
-  Tag,
-  Package,
-  Layers,
-  ShoppingBag,
-  User,
-  Settings,
-  Star,
-  ExternalLink,
-  ShieldCheck,
-  CheckCircle2,
-  Trash2,
-  Edit3,
-  PlusCircle,
-  Clock,
-  Warehouse,
-} from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 export interface FormattedAudit {
   headline: string;
@@ -26,7 +10,6 @@ export interface FormattedAudit {
   entityLabel: string;
   entityLink?: string;
   actionBadge: { label: string; colorClass: string };
-  iconName: string;
 }
 
 /**
@@ -50,38 +33,29 @@ export function formatAuditEntry(
 
   // 1. Action Badge Styling & Labels
   let actionLabel = action.replace(/_/g, ' ');
-  let colorClass = 'bg-[#FAF6EF] text-[#262320] border-[#E2DACD]';
-  let iconName = 'edit';
+  let colorClass = 'bg-white text-slate-800 border-slate-200 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700';
 
-  if (action === 'CREATE_PRODUCT' || action.includes('CREATE') || action.includes('ADD') || action.includes('APPROVE')) {
+  if (action === 'CREATE_PRODUCT' || action.includes('CREATE') || action.includes('ADD')) {
     actionLabel = action.replace('CREATE_', '').replace('ADD_', '') + ' CREATED';
-    if (action === 'APPROVE_REVIEW') actionLabel = 'REVIEW APPROVED';
-    colorClass = 'bg-[#EBF5EE] text-[#2A5C38] border-[#B7D8BD]';
-    iconName = 'create';
+    colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60';
   } else if (action === 'DELETE_PRODUCT' || action.includes('DELETE') || action.includes('REMOVE') || action.includes('CANCEL')) {
     actionLabel = action.replace('DELETE_', '') + ' REMOVED';
-    colorClass = 'bg-[#FAF0F0] text-[#8C2B2B] border-[#D9B5B5]';
-    iconName = 'delete';
+    colorClass = 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60';
   } else if (action === 'UPDATE_ORDER_STATUS') {
     actionLabel = 'ORDER STATUS ADVANCED';
-    colorClass = 'bg-[#EEF2F6] text-[#2C464F] border-[#CCD7E2]';
-    iconName = 'order';
+    colorClass = 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30';
   } else if (action.includes('REFUND')) {
     actionLabel = 'REFUND ISSUED';
-    colorClass = 'bg-[#F5EEF8] text-[#6B2D82] border-[#D8BFD8]';
-    iconName = 'refund';
+    colorClass = 'bg-slate-50 text-blue-700 border-slate-200 dark:bg-neutral-800 dark:text-blue-300 dark:border-neutral-700';
   } else if (action === 'EMAIL_VERIFIED') {
     actionLabel = 'EMAIL VERIFIED';
-    colorClass = 'bg-[#EBF5EE] text-[#2A5C38] border-[#B7D8BD]';
-    iconName = 'verify';
+    colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60';
   } else if (action === 'PASSWORD_RESET') {
     actionLabel = 'PASSWORD RESET';
-    colorClass = 'bg-[#FAF1E8] text-[#A85A32] border-[#DEC99C]';
-    iconName = 'security';
+    colorClass = 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60';
   } else if (action.includes('UPDATE') || action.includes('ADJUST')) {
     actionLabel = action.replace('UPDATE_', '').replace('ADJUST_', '') + ' UPDATED';
-    colorClass = 'bg-[#FAF1E8] text-[#A85A32] border-[#DEC99C]';
-    iconName = 'update';
+    colorClass = 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60';
   }
 
   // 2. Entity Links & Humanized Names
@@ -106,19 +80,17 @@ export function formatAuditEntry(
       entityLink = PATHS.admin.coupons;
       break;
     case 'inventory':
+    case 'productvariant':
       entityLabel = 'Stock Inventory';
-      entityLink = PATHS.admin.inventory;
+      entityLink = PATHS.admin.products;
       break;
     case 'customer':
     case 'user':
       entityLabel = 'Collector Account';
-      if (entityId) entityLink = PATHS.admin.customerDetail(entityId);
-      break;
-    case 'review':
-      entityLabel = 'Patron Review';
-      entityLink = PATHS.admin.reviews;
+      entityLink = PATHS.admin.customers;
       break;
     case 'settings':
+    case 'sitesettings':
       entityLabel = 'Gallery Settings';
       entityLink = PATHS.admin.settings;
       break;
@@ -173,9 +145,10 @@ export function formatAuditEntry(
   if (parsed.sku) {
     chips.push({ label: 'SKU', value: String(parsed.sku) });
   }
-  if (parsed.oldStock !== undefined && parsed.newStock !== undefined) {
-    headline = `Inventory count adjusted for SKU ${parsed.sku || ''}: ${parsed.oldStock} → ${parsed.newStock} units`;
-    chips.push({ label: 'Change', value: `${parsed.oldStock} → ${parsed.newStock}` });
+  const prevStock = parsed.oldStock ?? parsed.previousStock;
+  if (prevStock !== undefined && parsed.newStock !== undefined) {
+    headline = `Inventory count adjusted for SKU ${parsed.sku || ''}: ${prevStock} → ${parsed.newStock} units`;
+    chips.push({ label: 'Change', value: `${prevStock} → ${parsed.newStock}` });
   }
   if (parsed.reason) {
     chips.push({ label: 'Note', value: String(parsed.reason) });
@@ -230,7 +203,6 @@ export function formatAuditEntry(
     entityLabel,
     entityLink,
     actionBadge: { label: actionLabel, colorClass },
-    iconName,
   };
 }
 
@@ -253,13 +225,13 @@ export function AuditDetailCell({
   return (
     <div className="space-y-1.5 py-1">
       <div className="flex items-center gap-2">
-        <span className="font-semibold text-[#262320] text-xs">
+        <span className="font-semibold text-slate-900 dark:text-neutral-100 text-xs">
           {formatted.headline}
         </span>
         {formatted.entityLink && (
           <Link
             href={formatted.entityLink}
-            className="text-[#A85A32] hover:text-[#8F4824] inline-flex items-center text-[10px] gap-0.5 font-medium ml-1"
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 inline-flex items-center text-[10px] gap-0.5 font-medium ml-1"
             title="Inspect record"
           >
             <span>View Record</span>
@@ -273,57 +245,13 @@ export function AuditDetailCell({
           {formatted.chips.map((c, i) => (
             <span
               key={i}
-              className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] bg-white border border-[#E2DACD] text-[#5C554C]"
+              className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-neutral-300"
             >
-              <strong className="text-[#262320] mr-1">{c.label}:</strong> {c.value}
+              <strong className="text-slate-900 dark:text-neutral-100 mr-1">{c.label}:</strong> {c.value}
             </span>
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * Formats telemetry event metadata for the Activity Feed
- */
-export function formatActivityMetadata(eventType: string, metadataRaw: string | null) {
-  if (!metadataRaw) return null;
-
-  let parsed: Record<string, unknown> = {};
-  try {
-    parsed = JSON.parse(metadataRaw);
-  } catch {
-    return <span className="text-[11px] text-[#5C554C]">{metadataRaw}</span>;
-  }
-
-  const chips: Array<{ label: string; value: string }> = [];
-
-  if (parsed.title) chips.push({ label: 'Artwork', value: String(parsed.title) });
-  if (parsed.slug) chips.push({ label: 'Slug', value: String(parsed.slug) });
-  if (parsed.email) chips.push({ label: 'Email', value: String(parsed.email) });
-  if (parsed.orderNumber) chips.push({ label: 'Order', value: String(parsed.orderNumber) });
-  if (parsed.price) chips.push({ label: 'Price', value: formatPrice(Number(parsed.price)) });
-  if (parsed.size) chips.push({ label: 'Size', value: String(parsed.size) });
-
-  if (chips.length === 0) {
-    Object.entries(parsed).forEach(([k, v]) => {
-      if (typeof v === 'string' || typeof v === 'number') {
-        chips.push({ label: k, value: String(v) });
-      }
-    });
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1.5 mt-1">
-      {chips.map((c, idx) => (
-        <span
-          key={idx}
-          className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] bg-white border border-[#ECE5DA] text-[#5C554C]"
-        >
-          <strong className="text-[#262320] mr-1">{c.label}:</strong> {c.value}
-        </span>
-      ))}
     </div>
   );
 }

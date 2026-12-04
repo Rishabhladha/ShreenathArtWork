@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { ProductForm } from '@/components/admin/ProductForm';
+import { PATHS } from '@/lib/paths';
 
 interface EditProductPageProps {
   params: Promise<{ id: string }>;
@@ -11,7 +12,7 @@ interface EditProductPageProps {
 export default async function EditProductPage({ params }: EditProductPageProps) {
   const session = await requireAdminSession();
   if (!session) {
-    redirect('/admin/login');
+    redirect(PATHS.admin.login());
   }
 
   const { id } = await params;

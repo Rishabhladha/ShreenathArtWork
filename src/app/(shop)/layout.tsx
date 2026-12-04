@@ -4,35 +4,50 @@ import { Footer } from '@/components/layout/Footer';
 import { CartDrawer } from '@/components/layout/CartDrawer';
 import { MobileBottomBar } from '@/components/layout/MobileBottomBar';
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
-import prisma from '@/lib/prisma';
-
-export const dynamic = 'force-dynamic';
+import { getSiteSettings } from '@/lib/settings';
 
 export default async function ShopLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  let settings = null;
-  try {
-    settings = await prisma.siteSettings.findFirst();
-  } catch {
-    // Fallback if settings not yet loaded
-  }
+  const settings = await getSiteSettings();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7EE] text-[#231C10]">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900">
       <AnnouncementBar
-        text={settings?.announcementBarText}
-        active={settings?.announcementBarActive}
+        text={settings?.announcementBarText ?? null}
+        active={settings?.announcementBarActive ?? false}
       />
-      <Header />
-      <main id="main-content" className="flex-1 pb-20 lg:pb-0">
+      <Header
+        siteSettings={
+          settings
+            ? {
+                businessName: settings.businessName,
+              }
+            : null
+        }
+      />
+      <main id="main-content" className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:pb-0 print:pb-0">
         {children}
       </main>
-      <Footer />
+      <Footer
+        siteSettings={
+          settings
+            ? {
+                businessName: settings.businessName,
+                address: settings.address,
+                phone: settings.phone,
+                email: settings.email,
+                openingHours: settings.openingHours,
+                instagramUrl: settings.instagramUrl,
+                facebookUrl: settings.facebookUrl,
+              }
+            : null
+        }
+      />
       <MobileBottomBar />
-      <CartDrawer />
+      <CartDrawer initialStandardShippingCharge={settings?.standardShippingCharge ?? undefined} />
     </div>
   );
 }

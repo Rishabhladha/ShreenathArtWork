@@ -38,10 +38,10 @@ export const COMPRESSION_PROFILES: Record<CompressionQualityProfile, Compression
   },
   'web': {
     name: 'Standard Web',
-    description: '1920px resolution with 85% WebP quality. Fast loading for general catalog display.',
+    description: '1920px resolution with 85% WebP quality. Compact file size for fast loading and maximum storage efficiency.',
     maxDimension: 1920,
     quality: 0.85,
-    maxSizeMB: 2.0,
+    maxSizeMB: 1.0,
   },
 };
 
@@ -112,12 +112,49 @@ async function loadImageSource(
   });
 }
 
+const MAX_SAFE_CANVAS_PIXELS = 16_000_000; // Stay safely under Safari's 16.7MP canvas limit
+const SERVER_ACCEPTED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+/**
+ * Formats a byte count as a human-readable string (e.g. "420 KB" or "3.4 MB").
+ */
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function createConfiguredCanvas(width: number, height: number): {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+} {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, width);
+  canvas.height = Math.max(1, height);
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) {
+    throw new Error('Canvas context could not be created');
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  return { canvas, ctx };
+}
+
+function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 /**
  * Multi-step stepped downscaling (simulates mipmapped / Lanczos interpolation).
  *
  * When downscaling an image by more than 2x (e.g. 6000px down to 2560px), a single-pass
  * canvas drawImage discards pixel frequencies and creates significant blur and aliasing.
  * Halving the dimensions in steps preserves edge contrast, stone textures, and gold shimmer.
+ * Avoids allocating a 1:1 full-resolution intermediate canvas so 48MP+ mobile photos stay
+ * safely within mobile browser canvas memory limits.
  */
 function renderSteppedCanvas(
   source: CanvasImageSource,
@@ -128,70 +165,93 @@ function renderSteppedCanvas(
 ): HTMLCanvasElement {
   // If target is same size as source, render directly
   if (sourceWidth === targetWidth && sourceHeight === targetHeight) {
-    const canvas = document.createElement('canvas');
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-    const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) throw new Error('Canvas context could not be created');
+    const { canvas, ctx } = createConfiguredCanvas(targetWidth, targetHeight);
     ctx.drawImage(source, 0, 0, targetWidth, targetHeight);
     return canvas;
   }
 
-  // If reduction is small (less than 2x), a single high-quality draw is optimal
-  if (sourceWidth <= targetWidth * 2 && sourceHeight <= targetHeight * 2) {
-    const canvas = document.createElement('canvas');
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-    const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) throw new Error('Canvas context could not be created');
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+  // If reduction is small (less than 2x) and fits safe canvas pixel limits, a single high-quality draw is optimal
+  if (
+    sourceWidth <= targetWidth * 2 &&
+    sourceHeight <= targetHeight * 2 &&
+    targetWidth * targetHeight <= MAX_SAFE_CANVAS_PIXELS
+  ) {
+    const { canvas, ctx } = createConfiguredCanvas(targetWidth, targetHeight);
     ctx.drawImage(source, 0, 0, targetWidth, targetHeight);
     return canvas;
   }
 
-  // Multi-step downscaling: halve the dimensions on each step
-  let curWidth = sourceWidth;
-  let curHeight = sourceHeight;
-  let curCanvas = document.createElement('canvas');
-  curCanvas.width = curWidth;
-  curCanvas.height = curHeight;
-  const initialCtx = curCanvas.getContext('2d', { alpha: true });
-  if (!initialCtx) throw new Error('Canvas context could not be created');
-  initialCtx.imageSmoothingEnabled = true;
-  initialCtx.imageSmoothingQuality = 'high';
-  initialCtx.drawImage(source, 0, 0, curWidth, curHeight);
+  // Start directly at the first halved step (or safe pixel bound) without copying 1:1 into a giant canvas
+  let curWidth = Math.max(targetWidth, Math.round(sourceWidth / 2));
+  let curHeight = Math.max(targetHeight, Math.round(sourceHeight / 2));
+
+  if (curWidth * curHeight > MAX_SAFE_CANVAS_PIXELS) {
+    const scale = Math.sqrt(MAX_SAFE_CANVAS_PIXELS / (curWidth * curHeight));
+    curWidth = Math.max(targetWidth, Math.floor(curWidth * scale));
+    curHeight = Math.max(targetHeight, Math.floor(curHeight * scale));
+  }
+
+  const firstStep = createConfiguredCanvas(curWidth, curHeight);
+  let curCanvas = firstStep.canvas;
+  firstStep.ctx.drawImage(source, 0, 0, curWidth, curHeight);
 
   while (curWidth > targetWidth * 2 || curHeight > targetHeight * 2) {
     const nextWidth = Math.max(targetWidth, Math.round(curWidth / 2));
     const nextHeight = Math.max(targetHeight, Math.round(curHeight / 2));
-    const nextCanvas = document.createElement('canvas');
-    nextCanvas.width = nextWidth;
-    nextCanvas.height = nextHeight;
-    const nextCtx = nextCanvas.getContext('2d', { alpha: true });
-    if (!nextCtx) throw new Error('Canvas context could not be created');
-    nextCtx.imageSmoothingEnabled = true;
-    nextCtx.imageSmoothingQuality = 'high';
+    const { canvas: nextCanvas, ctx: nextCtx } = createConfiguredCanvas(nextWidth, nextHeight);
     nextCtx.drawImage(curCanvas, 0, 0, nextWidth, nextHeight);
 
+    releaseCanvas(curCanvas);
     curCanvas = nextCanvas;
     curWidth = nextWidth;
     curHeight = nextHeight;
   }
 
   if (curWidth !== targetWidth || curHeight !== targetHeight) {
-    const finalCanvas = document.createElement('canvas');
-    finalCanvas.width = targetWidth;
-    finalCanvas.height = targetHeight;
-    const finalCtx = finalCanvas.getContext('2d', { alpha: true });
-    if (!finalCtx) throw new Error('Canvas context could not be created');
-    finalCtx.imageSmoothingEnabled = true;
-    finalCtx.imageSmoothingQuality = 'high';
+    const { canvas: finalCanvas, ctx: finalCtx } = createConfiguredCanvas(targetWidth, targetHeight);
     finalCtx.drawImage(curCanvas, 0, 0, targetWidth, targetHeight);
+    releaseCanvas(curCanvas);
     return finalCanvas;
   }
 
   return curCanvas;
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, mimeType, quality));
+}
+
+function prepareJpegCanvas(sourceCanvas: HTMLCanvasElement): HTMLCanvasElement {
+  const jpegCanvas = document.createElement('canvas');
+  jpegCanvas.width = sourceCanvas.width;
+  jpegCanvas.height = sourceCanvas.height;
+  const ctx = jpegCanvas.getContext('2d', { alpha: false });
+  if (!ctx) {
+    throw new Error('Canvas context could not be created');
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, jpegCanvas.width, jpegCanvas.height);
+  ctx.drawImage(sourceCanvas, 0, 0);
+  return jpegCanvas;
+}
+
+function calculateAspectFitDimensions(
+  originalWidth: number,
+  originalHeight: number,
+  maxDimension: number
+): { width: number; height: number } {
+  let width = originalWidth;
+  let height = originalHeight;
+  if (width > maxDimension || height > maxDimension) {
+    if (width >= height) {
+      height = Math.max(1, Math.round((height * maxDimension) / width));
+      width = maxDimension;
+    } else {
+      width = Math.max(1, Math.round((width * maxDimension) / height));
+      height = maxDimension;
+    }
+  }
+  return { width, height };
 }
 
 /**
@@ -200,11 +260,17 @@ function renderSteppedCanvas(
 async function compressWithNativeCanvas(
   file: File,
   options?: CompressionOptions
-): Promise<{ file: File; width: number; height: number; qualityUsed: number }> {
+): Promise<{
+  file: File;
+  width: number;
+  height: number;
+  qualityUsed: number;
+  usedOriginal: boolean;
+}> {
   options?.onProgress?.(15);
 
-  const profile = options?.profile || 'art-gallery';
-  const profileDefaults = COMPRESSION_PROFILES[profile] || COMPRESSION_PROFILES['art-gallery'];
+  const profile = options?.profile || 'web';
+  const profileDefaults = COMPRESSION_PROFILES[profile] || COMPRESSION_PROFILES['web'];
 
   const maxDimension = options?.maxWidthOrHeight ?? profileDefaults.maxDimension;
   const initialQuality = options?.quality ?? profileDefaults.quality;
@@ -212,55 +278,49 @@ async function compressWithNativeCanvas(
 
   const { source, width: originalWidth, height: originalHeight, cleanup } = await loadImageSource(file);
 
+  let activeCanvas: HTMLCanvasElement | null = null;
+  let jpegFallbackCanvas: HTMLCanvasElement | null = null;
+
   try {
     options?.onProgress?.(35);
 
-    // Calculate aspect-ratio preserved dimensions
-    let targetWidth = originalWidth;
-    let targetHeight = originalHeight;
-
-    if (targetWidth > maxDimension || targetHeight > maxDimension) {
-      if (targetWidth > targetHeight) {
-        targetHeight = Math.round((targetHeight * maxDimension) / targetWidth);
-        targetWidth = maxDimension;
-      } else {
-        targetWidth = Math.round((targetWidth * maxDimension) / targetHeight);
-        targetHeight = maxDimension;
-      }
-    }
+    const initialTarget = calculateAspectFitDimensions(originalWidth, originalHeight, maxDimension);
+    let targetWidth = initialTarget.width;
+    let targetHeight = initialTarget.height;
 
     // Render using multi-step stepped downscaling for exceptional clarity
-    const canvas = renderSteppedCanvas(source, originalWidth, originalHeight, targetWidth, targetHeight);
+    activeCanvas = renderSteppedCanvas(source, originalWidth, originalHeight, targetWidth, targetHeight);
 
     options?.onProgress?.(65);
 
     // Initial high-quality WebP encoding
     let currentQuality = initialQuality;
-    let blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/webp', currentQuality)
-    );
+    let encodeMimeType: 'image/webp' | 'image/jpeg' = 'image/webp';
+    let encodeTargetCanvas: HTMLCanvasElement = activeCanvas;
 
-    // Fallback to JPEG if browser does not support WebP export
-    if (!blob) {
-      blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', currentQuality)
-      );
+    let blob = await canvasToBlob(encodeTargetCanvas, 'image/webp', currentQuality);
+
+    // Note: Per HTML spec, browsers without WebP canvas encoding return 'image/png' instead of null.
+    // If WebP was not produced, fall back to JPEG with white alpha background rather than huge lossless PNG.
+    if (!blob || blob.type !== 'image/webp') {
+      encodeMimeType = 'image/jpeg';
+      jpegFallbackCanvas = prepareJpegCanvas(activeCanvas);
+      encodeTargetCanvas = jpegFallbackCanvas;
+      blob = await canvasToBlob(encodeTargetCanvas, 'image/jpeg', currentQuality);
     }
 
     if (!blob) {
       throw new Error('Failed to encode image from canvas');
     }
 
-    // Adaptive graceful tiering: If the blob exceeds the server payload budget,
-    // step down quality gently instead of plummeting straight to 0.70.
+    // Adaptive graceful tiering: If the blob exceeds the storage budget,
+    // step down quality gently instead of plummeting straight to low quality.
     if (blob.size > maxSizeBytes) {
-      const fallbackQualities = [0.88, 0.85, 0.82];
+      const fallbackQualities = [0.88, 0.85, 0.82, 0.78, 0.75, 0.70];
       for (const q of fallbackQualities) {
         if (q >= currentQuality) continue;
-        const candidateBlob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, 'image/webp', q)
-        );
-        if (candidateBlob) {
+        const candidateBlob = await canvasToBlob(encodeTargetCanvas, encodeMimeType, q);
+        if (candidateBlob && candidateBlob.type === encodeMimeType) {
           blob = candidateBlob;
           currentQuality = q;
           if (candidateBlob.size <= maxSizeBytes) {
@@ -270,10 +330,75 @@ async function compressWithNativeCanvas(
       }
     }
 
+    // Dimension step-down fallback for ultra-dense / noisy high-resolution uploads that still exceed budget
+    if (blob.size > maxSizeBytes) {
+      for (const capDim of [2048, 1600, 1280]) {
+        if (targetWidth <= capDim && targetHeight <= capDim) continue;
+        const steppedDims = calculateAspectFitDimensions(targetWidth, targetHeight, capDim);
+        const downscaled = renderSteppedCanvas(
+          activeCanvas,
+          targetWidth,
+          targetHeight,
+          steppedDims.width,
+          steppedDims.height
+        );
+        releaseCanvas(activeCanvas);
+        activeCanvas = downscaled;
+        targetWidth = steppedDims.width;
+        targetHeight = steppedDims.height;
+
+        if (jpegFallbackCanvas) {
+          releaseCanvas(jpegFallbackCanvas);
+          jpegFallbackCanvas = prepareJpegCanvas(activeCanvas);
+          encodeTargetCanvas = jpegFallbackCanvas;
+        } else {
+          encodeTargetCanvas = activeCanvas;
+        }
+
+        for (const q of [0.85, 0.80, 0.75, 0.70]) {
+          const candidateBlob = await canvasToBlob(encodeTargetCanvas, encodeMimeType, q);
+          if (candidateBlob && candidateBlob.type === encodeMimeType) {
+            blob = candidateBlob;
+            currentQuality = q;
+            if (candidateBlob.size <= maxSizeBytes) {
+              break;
+            }
+          }
+        }
+        if (blob.size <= maxSizeBytes) {
+          break;
+        }
+      }
+    }
+
     options?.onProgress?.(100);
 
-    const baseName = file.name.replace(/\.[^/.]+$/, '');
-    const extension = blob.type === 'image/webp' ? '.webp' : '.jpg';
+    // Avoid inflating already-optimized web images (e.g. a small 180KB JPEG becoming 320KB WebP)
+    const isWithinDimensions = originalWidth <= maxDimension && originalHeight <= maxDimension;
+    const isWithinSizeBudget = file.size <= maxSizeBytes;
+    const isAlreadyAcceptedFormat = SERVER_ACCEPTED_MIME_TYPES.has(file.type);
+    if (
+      isAlreadyAcceptedFormat &&
+      isWithinDimensions &&
+      isWithinSizeBudget &&
+      blob.size >= file.size
+    ) {
+      return {
+        file,
+        width: originalWidth,
+        height: originalHeight,
+        qualityUsed: 1,
+        usedOriginal: true,
+      };
+    }
+
+    const baseName = file.name.replace(/\.[^/.]+$/, '') || 'artwork';
+    const extension =
+      blob.type === 'image/webp'
+        ? '.webp'
+        : blob.type === 'image/png'
+          ? '.png'
+          : '.jpg';
     const finalFileName = `${baseName}${extension}`;
 
     const compressedFile = new File([blob], finalFileName, {
@@ -286,8 +411,11 @@ async function compressWithNativeCanvas(
       width: targetWidth,
       height: targetHeight,
       qualityUsed: currentQuality,
+      usedOriginal: false,
     };
   } finally {
+    if (jpegFallbackCanvas) releaseCanvas(jpegFallbackCanvas);
+    if (activeCanvas) releaseCanvas(activeCanvas);
     cleanup();
   }
 }
@@ -315,7 +443,13 @@ export async function compressImageForUpload(
   }
 
   try {
-    const { file: compressedFile, width, height, qualityUsed } = await compressWithNativeCanvas(file, options);
+    const {
+      file: compressedFile,
+      width,
+      height,
+      qualityUsed,
+      usedOriginal,
+    } = await compressWithNativeCanvas(file, options);
     const compressedSize = compressedFile.size;
     const compressionRatio =
       originalSize > 0
@@ -327,7 +461,7 @@ export async function compressImageForUpload(
       originalSize,
       compressedSize,
       compressionRatio: Math.max(0, compressionRatio),
-      isCompressed: true,
+      isCompressed: !usedOriginal,
       width,
       height,
       qualityUsed,

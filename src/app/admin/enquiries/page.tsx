@@ -3,11 +3,12 @@ import { redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { AdminEnquiryManager } from '@/components/admin/AdminEnquiryManager';
+import { PATHS } from '@/lib/paths';
 
 export default async function AdminEnquiriesPage() {
   const session = await requireAdminSession();
   if (!session) {
-    redirect('/admin/login');
+    redirect(PATHS.admin.login());
   }
 
   const [messages, customOrders] = await Promise.all([
@@ -17,13 +18,10 @@ export default async function AdminEnquiriesPage() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="border-b border-[#E2DACD] pb-4">
-        <h1 className="font-serif text-2xl font-bold text-[#262320]">
-          Inquiries & Commission Requests
+      <div className="border-b border-slate-200 dark:border-neutral-800 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-neutral-100">
+          Inquiries &amp; Commission Requests
         </h1>
-        <p className="text-xs text-[#5C554C] mt-0.5">
-          General collector messages and bespoke made-to-order painting commissions.
-        </p>
       </div>
 
       <AdminEnquiryManager messages={messages} customOrders={customOrders} />

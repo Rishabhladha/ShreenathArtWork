@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { couponSchema } from '@/lib/validators';
@@ -61,6 +62,12 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true, coupon: created });
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'A coupon with this code already exists.' },
+        { status: 400 }
+      );
+    }
     console.error('Create coupon error:', error);
     return NextResponse.json({ error: 'Failed to create coupon' }, { status: 500 });
   }
@@ -73,9 +80,10 @@ export async function PATCH(req: Request) {
   }
 
   try {
-    const body = await req.json();
-    const { id, isActive } = body;
-    if (!id || typeof isActive !== 'boolean') {
+    const body = await req.json().catch(() => null);
+    const id = body && typeof body === 'object' ? (body as { id?: unknown }).id : undefined;
+    const isActive = body && typeof body === 'object' ? (body as { isActive?: unknown }).isActive : undefined;
+    if (typeof id !== 'string' || !id.trim() || typeof isActive !== 'boolean') {
       return NextResponse.json({ error: 'Coupon ID and isActive boolean required' }, { status: 400 });
     }
 
@@ -119,6 +127,14 @@ export async function DELETE(req: Request) {
       const updated = await prisma.coupon.update({
         where: { id },
         data: { isActive: false },
+      });
+      await logAuditAction({
+        adminUserId: session.user.id,
+        adminEmail: session.user.email || 'admin',
+        action: 'DISABLE_COUPON',
+        entity: 'Coupon',
+        entityId: id,
+        details: { code: updated.code, reason: 'Has existing redemptions' },
       });
       return NextResponse.json({
         success: true,

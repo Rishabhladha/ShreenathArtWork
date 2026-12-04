@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { calculateCouponDiscount } from '@/lib/money';
+import { calculateCouponDiscount, formatPrice } from '@/lib/money';
 
 export interface CartItem {
   id: string; // unique key: `${productId}-${variantId}`
@@ -27,26 +27,38 @@ export interface AppliedCoupon {
   maxDiscount?: number | null;
 }
 
-function recalculateCoupon(coupon: AppliedCoupon | null, items: CartItem[]): AppliedCoupon | null {
-  if (!coupon) return null;
+function recalculateCoupon(
+  coupon: AppliedCoupon | null,
+  items: CartItem[]
+): { coupon: AppliedCoupon | null; notice: string | null } {
+  if (!coupon) return { coupon: null, notice: null };
   const subtotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
 
   if (subtotal <= 0) {
-    return null;
+    return { coupon: null, notice: null };
   }
 
   if (coupon.minOrderValue && subtotal < coupon.minOrderValue) {
-    return null;
+    return {
+      coupon: null,
+      notice: `Coupon ${coupon.code} was removed because your subtotal dropped below the ${formatPrice(coupon.minOrderValue)} minimum.`,
+    };
   }
 
   const newDiscount = calculateCouponDiscount(coupon, subtotal);
   if (newDiscount === 0 && coupon.minOrderValue && subtotal < coupon.minOrderValue) {
-    return null;
+    return {
+      coupon: null,
+      notice: `Coupon ${coupon.code} was removed because your subtotal dropped below the ${formatPrice(coupon.minOrderValue)} minimum.`,
+    };
   }
 
   return {
-    ...coupon,
-    discountAmount: newDiscount,
+    coupon: {
+      ...coupon,
+      discountAmount: newDiscount,
+    },
+    notice: null,
   };
 }
 
@@ -54,6 +66,7 @@ interface CartState {
   items: CartItem[];
   isDrawerOpen: boolean;
   coupon: AppliedCoupon | null;
+  couponNotice: string | null;
   addItem: (item: Omit<CartItem, 'id'>) => void;
   updateQuantity: (id: string, quantity: number) => void;
   removeItem: (id: string) => void;
@@ -61,6 +74,7 @@ interface CartState {
   setDrawerOpen: (open: boolean) => void;
   applyCoupon: (coupon: AppliedCoupon) => void;
   removeCoupon: () => void;
+  clearCouponNotice: () => void;
   getSubtotal: () => number;
   getItemCount: () => number;
 }
@@ -71,6 +85,7 @@ export const useCartStore = create<CartState>()(
       items: [],
       isDrawerOpen: false,
       coupon: null,
+      couponNotice: null,
 
       addItem: (itemData) => {
         const id = `${itemData.productId}-${itemData.variantId}`;
@@ -93,10 +108,11 @@ export const useCartStore = create<CartState>()(
           ];
         }
 
-        const nextCoupon = recalculateCoupon(get().coupon, nextItems);
+        const { coupon: nextCoupon } = recalculateCoupon(get().coupon, nextItems);
         set({
           items: nextItems,
           coupon: nextCoupon,
+          couponNotice: null,
           isDrawerOpen: true,
         });
       },
@@ -115,24 +131,26 @@ export const useCartStore = create<CartState>()(
           return item;
         });
 
-        const nextCoupon = recalculateCoupon(get().coupon, nextItems);
+        const { coupon: nextCoupon, notice } = recalculateCoupon(get().coupon, nextItems);
         set({
           items: nextItems,
           coupon: nextCoupon,
+          couponNotice: notice,
         });
       },
 
       removeItem: (id) => {
         const nextItems = get().items.filter((item) => item.id !== id);
-        const nextCoupon = recalculateCoupon(get().coupon, nextItems);
+        const { coupon: nextCoupon, notice } = recalculateCoupon(get().coupon, nextItems);
         set({
           items: nextItems,
           coupon: nextCoupon,
+          couponNotice: notice,
         });
       },
 
       clearCart: () => {
-        set({ items: [], coupon: null });
+        set({ items: [], coupon: null, couponNotice: null });
       },
 
       setDrawerOpen: (open) => {
@@ -140,12 +158,16 @@ export const useCartStore = create<CartState>()(
       },
 
       applyCoupon: (coupon) => {
-        const recalculated = recalculateCoupon(coupon, get().items);
-        set({ coupon: recalculated || coupon });
+        const { coupon: recalculated, notice } = recalculateCoupon(coupon, get().items);
+        set({ coupon: recalculated, couponNotice: notice });
       },
 
       removeCoupon: () => {
-        set({ coupon: null });
+        set({ coupon: null, couponNotice: null });
+      },
+
+      clearCouponNotice: () => {
+        set({ couponNotice: null });
       },
 
       getSubtotal: () => {
@@ -157,7 +179,7 @@ export const useCartStore = create<CartState>()(
       },
     }),
     {
-      name: 'shreenath_cart_v1',
+      name: 'kcartworks_cart_v1',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ items: state.items, coupon: state.coupon }),
     }

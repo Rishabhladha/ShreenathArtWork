@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { AdminOrderDetailManager } from '@/components/admin/AdminOrderDetailManager';
+import { PATHS } from '@/lib/paths';
 
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>;
@@ -11,7 +12,7 @@ interface OrderDetailPageProps {
 export default async function AdminOrderDetailPage({ params }: OrderDetailPageProps) {
   const session = await requireAdminSession();
   if (!session) {
-    redirect('/admin/login');
+    redirect(PATHS.admin.login());
   }
 
   const { id } = await params;

@@ -1,87 +1,91 @@
-import { NextAuthOptions, getServerSession } from 'next-auth';
-import CredentialsProvider from 'next-auth/providers/credentials';
+import { cache } from 'react';
+import { betterAuth } from 'better-auth';
+import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { nextCookies } from 'better-auth/next-js';
+import { APIError } from 'better-auth/api';
+import { headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { Role } from '@prisma/client';
 
-export const authOptions: NextAuthOptions = {
+const authSecret =
+  process.env.BETTER_AUTH_SECRET ||
+  process.env.NEXTAUTH_SECRET ||
+  (process.env.NODE_ENV === 'production' ? undefined : 'dev_secret_key_change_in_production');
+
+export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXTAUTH_URL,
+  secret: authSecret,
+  database: prismaAdapter(prisma, {
+    provider: 'mongodb',
+  }),
+  advanced: {
+    database: {
+      // Let MongoDB generate ObjectId values for _id fields
+      generateId: false,
+    },
+  },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: false,
+    password: {
+      hash: async (password) => bcrypt.hash(password, 10),
+      verify: async ({ hash, password }) => bcrypt.compare(password, hash),
+    },
+  },
+  user: {
+    additionalFields: {
+      role: {
+        type: [Role.CUSTOMER, Role.STAFF, Role.OWNER] as const,
+        required: true,
+        defaultValue: Role.CUSTOMER,
+        input: false,
+      },
+      phone: {
+        type: 'string',
+        required: false,
+      },
+      isActive: {
+        type: 'boolean',
+        required: false,
+        defaultValue: true,
+        input: false,
+      },
+    },
+  },
   session: {
-    strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 days
-  },
-  pages: {
-    signIn: '/account/login',
-  },
-  providers: [
-    CredentialsProvider({
-      id: 'credentials',
-      name: 'Credentials',
-      credentials: {
-        email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          throw new Error('Please provide email and password');
-        }
-
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email.toLowerCase().trim() },
-        });
-
-        if (!user || !user.passwordHash) {
-          throw new Error('Invalid email or password');
-        }
-
-        if (!user.isActive) {
-          throw new Error('This account has been disabled. Please contact the gallery.');
-        }
-
-        const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!isValid) {
-          throw new Error('Invalid email or password');
-        }
-
-        if (user.role === 'CUSTOMER' && !user.emailVerified) {
-          throw new Error('EMAIL_NOT_VERIFIED');
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        };
-      },
-    }),
-  ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id;
-        token.role = (user as unknown as { role: Role }).role;
-      }
-      return token;
-    },
-    async session({ session, token }) {
-      if (token && session.user) {
-        session.user.id = token.id as string;
-        session.user.role = token.role as Role;
-      }
-      return session;
+    expiresIn: 30 * 24 * 60 * 60, // 30 days
+    updateAge: 24 * 60 * 60, // 1 day
+    cookieCache: {
+      enabled: true,
+      maxAge: 2 * 60, // 2-minute signed cookie cache to avoid repeated MongoDB round-trips
     },
   },
-  secret: (() => {
-    if (process.env.NODE_ENV === 'production' && !process.env.NEXTAUTH_SECRET) {
-      throw new Error('NEXTAUTH_SECRET must be set in production environment.');
-    }
-    return process.env.NEXTAUTH_SECRET || 'dev_secret_key_change_in_production';
-  })(),
-};
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { isActive: true },
+          });
+          if (user && !user.isActive) {
+            throw new APIError('FORBIDDEN', {
+              message: 'This account has been disabled. Please contact the gallery.',
+            });
+          }
+        },
+      },
+    },
+  },
+  plugins: [nextCookies()],
+});
 
-export async function getServerAuthSession() {
-  return await getServerSession(authOptions);
-}
+export const getServerAuthSession = cache(async () => {
+  return await auth.api.getSession({
+    headers: await headers(),
+  });
+});
 
 export async function requireAdminSession() {
   const session = await getServerAuthSession();
@@ -92,12 +96,18 @@ export async function requireAdminSession() {
   if (role !== Role.OWNER && role !== Role.STAFF) {
     return null;
   }
+  if (session.user.isActive === false) {
+    return null;
+  }
   return session;
 }
 
 export async function requireOwnerSession() {
   const session = await getServerAuthSession();
   if (!session || !session.user || session.user.role !== Role.OWNER) {
+    return null;
+  }
+  if (session.user.isActive === false) {
     return null;
   }
   return session;

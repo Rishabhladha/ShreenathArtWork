@@ -1,13 +1,19 @@
 import React from 'react';
 import Link from 'next/link';
+import { getSiteSettings } from '@/lib/settings';
+import { PATHS } from '@/lib/paths';
+import { FaqAccordion, type FaqItem } from '@/components/shop/FaqAccordion';
+import { MessageCircle } from 'lucide-react';
+
+export const revalidate = 300;
 
 export const metadata = {
-  title: 'Frequently Asked Questions | SHREENATH ART WORK',
+  title: 'Frequently Asked Questions',
   description:
     'Answers to common questions regarding our authentic Nathdwara paintings, framing choices, shipping transit, and commissions.',
 };
 
-const FAQS = [
+const FAQS: FaqItem[] = [
   {
     question: 'Are these authentic hand painted artworks from Nathdwara?',
     answer:
@@ -45,57 +51,50 @@ const FAQS = [
   },
 ];
 
-export default function FAQPage() {
+export default async function FAQPage() {
+  const settings = await getSiteSettings();
+
+  const phone = settings?.phone?.trim() || '9079901405';
+  const digits = phone.replace(/\D/g, '');
+  const whatsappHref =
+    digits.length === 10
+      ? `https://wa.me/91${digits}`
+      : digits
+      ? `https://wa.me/${digits}`
+      : 'https://wa.me/919079901405';
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-      <div className="border-b border-[#E2DACD] pb-6 space-y-2">
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans">
-          Collector Assistance
-        </span>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-[#262320]">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <div className="border-b border-slate-200 pb-5">
+        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">
           Frequently Asked Questions
         </h1>
-        <p className="text-sm text-[#5C554C] leading-relaxed">
-          Detailed information regarding our artworks, framing, insured delivery, and care.
-        </p>
       </div>
 
-      <div className="space-y-4">
-        {FAQS.map((faq, idx) => (
-          <div
-            key={idx}
-            className="p-5 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-2"
-          >
-            <h2 className="font-serif text-base font-semibold text-[#262320]">
-              {faq.question}
-            </h2>
-            <p className="text-xs text-[#5C554C] leading-relaxed">{faq.answer}</p>
-          </div>
-        ))}
-      </div>
+      <FaqAccordion items={FAQS} />
 
-      <div className="p-6 bg-[#F4EFE6] border border-[#E2DACD] rounded-sm space-y-3">
-        <h3 className="font-serif text-base font-semibold text-[#262320]">
+      <div className="p-6 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+        <h2 className="text-lg font-semibold text-slate-900">
           Still have questions?
-        </h3>
-        <p className="text-xs text-[#5C554C] leading-relaxed">
-          Our gallery team in Nathdwara is available to answer any questions regarding deity iconography or framing choices.
+        </h2>
+        <p className="text-sm text-slate-600">
+          Contact our team in Nathdwara for help with sizing, framing, or orders.
         </p>
         <div className="pt-1 flex flex-wrap gap-3">
-          <Link href="/contact" className="btn-primary text-xs py-2 px-4">
-            Contact Gallery
+          <Link href={PATHS.info.contact} className="btn-primary text-xs min-h-[44px] px-5">
+            Contact Us
           </Link>
           <a
-            href="https://wa.me/919079901405"
+            href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-secondary text-xs py-2 px-4"
+            className="btn-secondary text-xs min-h-[44px] px-5 inline-flex items-center gap-2"
           >
-            WhatsApp 9079901405
+            <MessageCircle className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+            <span className="lining-nums tabular-nums">WhatsApp {phone}</span>
           </a>
         </div>
       </div>
     </div>
   );
 }
-

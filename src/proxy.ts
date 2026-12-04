@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getToken } from 'next-auth/jwt';
+import { auth } from '@/lib/auth';
 import { PATHS } from '@/lib/paths';
 
 export async function proxy(request: NextRequest) {
@@ -8,26 +8,19 @@ export async function proxy(request: NextRequest) {
 
   // Protect admin paths except /admin/login
   if (pathname.startsWith(PATHS.admin.dashboard) && pathname !== PATHS.admin.login()) {
-    const authSecret =
-      process.env.NEXTAUTH_SECRET ||
-      (process.env.NODE_ENV === 'production' ? undefined : 'dev_secret_key_change_in_production');
-    if (!authSecret) {
-      console.error('CRITICAL: NEXTAUTH_SECRET must be set in production environment.');
-      const loginUrl = new URL(PATHS.admin.login(undefined, 'server_error'), request.url);
-      return NextResponse.redirect(loginUrl);
-    }
-
-    const token = await getToken({
-      req: request,
-      secret: authSecret,
+    const session = await auth.api.getSession({
+      headers: request.headers,
     });
 
-    if (!token) {
+    if (!session?.user) {
       const loginUrl = new URL(PATHS.admin.login(pathname), request.url);
       return NextResponse.redirect(loginUrl);
     }
 
-    if (token.role !== 'OWNER' && token.role !== 'STAFF') {
+    if (
+      (session.user.role !== 'OWNER' && session.user.role !== 'STAFF') ||
+      session.user.isActive === false
+    ) {
       const loginUrl = new URL(PATHS.admin.login(undefined, 'unauthorized'), request.url);
       return NextResponse.redirect(loginUrl);
     }
@@ -35,19 +28,15 @@ export async function proxy(request: NextRequest) {
 
   // Protect admin API paths
   if (pathname.startsWith('/api/admin')) {
-    const authSecret =
-      process.env.NEXTAUTH_SECRET ||
-      (process.env.NODE_ENV === 'production' ? undefined : 'dev_secret_key_change_in_production');
-    if (!authSecret) {
-      return NextResponse.json({ error: 'Server authentication misconfiguration' }, { status: 500 });
-    }
-
-    const token = await getToken({
-      req: request,
-      secret: authSecret,
+    const session = await auth.api.getSession({
+      headers: request.headers,
     });
 
-    if (!token || (token.role !== 'OWNER' && token.role !== 'STAFF')) {
+    if (
+      !session?.user ||
+      (session.user.role !== 'OWNER' && session.user.role !== 'STAFF') ||
+      session.user.isActive === false
+    ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
   }

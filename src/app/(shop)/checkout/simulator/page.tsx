@@ -4,6 +4,7 @@ import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCartStore } from '@/store/cart-store';
 import { formatPrice } from '@/lib/money';
+import { PATHS } from '@/lib/paths';
 import { ShieldAlert, CheckCircle2, XCircle, Clock, AlertTriangle, ArrowLeft } from 'lucide-react';
 
 function PaymentSimulatorContent() {
@@ -17,10 +18,6 @@ function PaymentSimulatorContent() {
   const amountStr = searchParams.get('amount') || '0';
   const amount = parseInt(amountStr, 10);
 
-  const [method, setMethod] = useState<'upi' | 'card' | 'netbanking' | 'wallet'>('upi');
-  const [upiId, setUpiId] = useState('collector@okaxis');
-  const [cardNumber, setCardNumber] = useState('4111 1111 1111 1111');
-  const [cardExpiry, setCardExpiry] = useState('12/28');
   const [processing, setProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +28,9 @@ function PaymentSimulatorContent() {
     setError(null);
 
     try {
-      // 1. Generate fake payment id: pay_SIM_xxxxx
       const randomSuffix = Math.random().toString(36).substring(2, 10);
       const paymentId = `pay_SIM_${randomSuffix}`;
 
-      // 2. Request simulated HMAC signature from server
       const sigRes = await fetch('/api/payments/simulate-signature', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -50,9 +45,8 @@ function PaymentSimulatorContent() {
         throw new Error('Failed to generate test signature');
       }
 
-      setStatusMessage('Verifying HMAC signature with gallery order service...');
+      setStatusMessage('Verifying payment signature...');
 
-      // 3. Call server payment verification endpoint
       const verifyRes = await fetch('/api/payments/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -69,9 +63,8 @@ function PaymentSimulatorContent() {
         throw new Error(verifyData.error || 'Signature verification failed');
       }
 
-      // Success: clear cart and redirect to order confirmed
       clearCart();
-      router.push(`/checkout/order-confirmed?orderNumber=${encodeURIComponent(orderNumber)}`);
+      router.push(PATHS.orderConfirmed(orderNumber));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Verification failed');
       setProcessing(false);
@@ -81,7 +74,7 @@ function PaymentSimulatorContent() {
 
   const handleSimulatedFailure = async () => {
     setProcessing(true);
-    setStatusMessage('Simulating gateway payment decline...');
+    setStatusMessage('Simulating payment decline...');
     setError(null);
 
     try {
@@ -94,7 +87,7 @@ function PaymentSimulatorContent() {
         }),
       });
 
-      setError('Payment declined by issuing bank. Reserved items have been released back to stock.');
+      setError('Payment declined. Reserved items have been released back to stock.');
     } catch {
       setError('Payment failed.');
     } finally {
@@ -114,26 +107,26 @@ function PaymentSimulatorContent() {
           reason: 'cancelled',
         }),
       });
-      router.push('/cart');
+      router.push(PATHS.cart);
     } catch {
-      router.push('/cart');
+      router.push(PATHS.cart);
     }
   };
 
   if (!orderId || !providerOrderId) {
     return (
       <div className="max-w-md mx-auto p-8 text-center space-y-4">
-        <AlertTriangle className="w-10 h-10 text-[#C47820] mx-auto" />
-        <h1 className="font-serif text-xl font-semibold text-[#262320]">
+        <AlertTriangle className="w-10 h-10 text-blue-600 mx-auto" aria-hidden="true" />
+        <h1 className="text-xl font-semibold text-slate-900">
           Invalid Payment Session
         </h1>
-        <p className="text-xs text-[#5C554C]">
+        <p className="text-xs text-slate-600">
           No active payment attempt was found. Please return to your cart.
         </p>
         <button
           type="button"
-          onClick={() => router.push('/cart')}
-          className="btn-primary text-xs py-2 px-4"
+          onClick={() => router.push(PATHS.cart)}
+          className="btn-primary text-xs min-h-[44px] px-5"
         >
           Return to Cart
         </button>
@@ -143,158 +136,64 @@ function PaymentSimulatorContent() {
 
   return (
     <div className="max-w-xl mx-auto py-10 px-4 sm:px-6">
-      {/* Required Visible Disclaimer Banner */}
-      <div className="mb-6 p-4 bg-[#F4EFE6] border-2 border-[#C47820] rounded-sm text-xs text-[#262320] flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-[#C47820] shrink-0 mt-0.5" />
+      <div className="mb-5 p-4 bg-blue-50 border border-blue-200 rounded-lg text-xs text-slate-800 flex items-start gap-3">
+        <ShieldAlert className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
-          <p className="font-semibold text-sm">
-            Payment Simulator: No real money is charged
+          <p className="font-semibold text-sm text-blue-900">
+            Payment Simulator (Test Mode)
           </p>
-          <p className="text-[#5C554C] leading-relaxed">
-            This simulator allows testing the complete payment flow, HMAC SHA256 signature verification, and stock reservation. Real Razorpay can be activated by providing API keys in production.
+          <p className="text-slate-600 leading-relaxed">
+            No real money is charged. Use this screen to test payment confirmation, failure handling, and stock reservation.
           </p>
         </div>
       </div>
 
-      {/* Simulator Payment Sheet */}
-      <div className="bg-white border border-[#E7E2D8] rounded-sm shadow-md overflow-hidden">
-        {/* Sheet Header */}
-        <div className="p-5 bg-[#1C1917] text-white flex items-center justify-between">
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="p-5 bg-blue-600 text-white flex items-center justify-between">
           <div>
-            <span className="text-[10px] uppercase tracking-widest text-[#B8511B] font-sans font-semibold">
-              Test Payment Sheet
+            <span className="text-[10px] uppercase tracking-widest text-blue-100 font-semibold">
+              Test Checkout
             </span>
-            <p className="font-serif text-lg font-semibold">SHREENATH ART WORK</p>
+            <h1 className="text-lg font-semibold text-white">KC Art</h1>
           </div>
           <div className="text-right">
-            <span className="text-[11px] text-[#A8A29E] block">Amount to Pay</span>
-            <span className="font-serif text-xl font-bold">{formatPrice(amount)}</span>
+            <span className="text-[11px] text-blue-100 block">Amount</span>
+            <span className="text-xl font-bold text-white">{formatPrice(amount)}</span>
           </div>
         </div>
 
-        {/* Order Details bar */}
-        <div className="px-5 py-2.5 bg-[#FBF9F5] border-b border-[#E7E2D8] flex items-center justify-between text-xs text-[#57534E]">
-          <span>Order Reference: <strong className="text-[#1C1917]">{orderNumber}</strong></span>
-          <span className="text-[11px] text-[#78716C] font-mono">{providerOrderId}</span>
+        <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span>
+            Order: <strong className="text-slate-900">{orderNumber}</strong>
+          </span>
+          <span className="text-[11px] text-slate-500 font-mono">{providerOrderId}</span>
         </div>
 
-        {/* Payment Methods Tabs */}
         <div className="p-5 space-y-5">
-          <div className="flex border-b border-[#E2DACD] text-xs">
-            {[
-              { id: 'upi', label: 'UPI / QR' },
-              { id: 'card', label: 'Cards' },
-              { id: 'netbanking', label: 'Netbanking' },
-              { id: 'wallet', label: 'Wallets' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setMethod(t.id as typeof method)}
-                className={`py-2 px-3 border-b-2 font-medium transition-colors ${
-                  method === t.id
-                    ? 'border-[#262320] text-[#262320]'
-                    : 'border-transparent text-[#8A8175] hover:text-[#262320]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Tab Content */}
-          {method === 'upi' && (
-            <div className="space-y-3">
-              <label className="block text-xs text-[#5C554C]">Test UPI ID / VPA</label>
-              <input
-                type="text"
-                value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]"
-                placeholder="username@bank"
-              />
-              <p className="text-[11px] text-[#8A8175]">
-                Supports simulated instant UPI apps: Google Pay, PhonePe, Paytm, BHIM.
-              </p>
-            </div>
-          )}
-
-          {method === 'card' && (
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Test Card Number</label>
-                <input
-                  type="text"
-                  value={cardNumber}
-                  onChange={(e) => setCardNumber(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm font-mono text-[#262320]"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">Valid Thru</label>
-                  <input
-                    type="text"
-                    value={cardExpiry}
-                    onChange={(e) => setCardExpiry(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm font-mono text-[#262320]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs text-[#5C554C]">CVV</label>
-                  <input
-                    type="text"
-                    defaultValue="123"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm font-mono text-[#262320]"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {method === 'netbanking' && (
-            <div className="space-y-2">
-              <label className="block text-xs text-[#5C554C]">Select Test Bank</label>
-              <select className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]">
-                <option>State Bank of India (Test)</option>
-                <option>HDFC Bank (Test)</option>
-                <option>ICICI Bank (Test)</option>
-                <option>Axis Bank (Test)</option>
-                <option>Bank of Baroda (Test)</option>
-              </select>
-            </div>
-          )}
-
-          {method === 'wallet' && (
-            <div className="space-y-2">
-              <label className="block text-xs text-[#5C554C]">Select Test Wallet</label>
-              <select className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm text-[#262320]">
-                <option>Paytm Wallet (Test)</option>
-                <option>Amazon Pay (Test)</option>
-                <option>PhonePe Wallet (Test)</option>
-              </select>
-            </div>
-          )}
-
-          {/* Status and Error Messages */}
           {statusMessage && (
-            <div className="p-3 bg-[#EAE2D5] border border-[#D1C6B4] rounded-sm text-xs text-[#262320] flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#C47820] animate-spin" />
+            <div
+              role="status"
+              aria-live="polite"
+              className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-900 flex items-center gap-2"
+            >
+              <Clock className="w-4 h-4 text-blue-600 animate-spin shrink-0" aria-hidden="true" />
               <span>{statusMessage}</span>
             </div>
           )}
 
           {error && (
-            <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
-              <XCircle className="w-4 h-4 shrink-0" />
+            <div
+              role="alert"
+              className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+            >
+              <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Test Action Controls */}
-          <div className="pt-4 border-t border-[#ECE5DA] space-y-2.5">
-            <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#8A8175]">
-              Simulate Payment Outcome:
+          <div className="space-y-3">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Test Actions:
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -302,19 +201,19 @@ function PaymentSimulatorContent() {
                 type="button"
                 onClick={handleSimulatedSuccess}
                 disabled={processing}
-                className="btn-primary text-xs py-3 bg-[#15803D] hover:bg-[#166534] border-[#15803D] text-white flex items-center justify-center gap-2 shadow-sm font-semibold"
+                className="btn-primary min-h-[44px] px-4 py-3 text-xs flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Pay & Confirm Order</span>
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                <span>Pay &amp; Confirm</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSimulatedFailure}
                 disabled={processing}
-                className="btn-secondary text-xs py-3 text-[#B91C1C] border-[#FCA5A5] hover:bg-[#FEF2F2] flex items-center justify-center gap-1.5"
+                className="btn-secondary min-h-[44px] text-xs py-3 text-red-600 border-red-200 hover:bg-red-50 flex items-center justify-center gap-1.5"
               >
-                <XCircle className="w-4 h-4" />
+                <XCircle className="w-4 h-4" aria-hidden="true" />
                 <span>Simulate Failure</span>
               </button>
             </div>
@@ -323,9 +222,9 @@ function PaymentSimulatorContent() {
               type="button"
               onClick={handleUserCancelled}
               disabled={processing}
-              className="w-full text-xs text-[#8A8175] hover:text-[#262320] py-2 flex items-center justify-center gap-1 transition-colors"
+              className="w-full min-h-[44px] text-xs text-slate-500 hover:text-slate-900 py-2 flex items-center justify-center gap-1.5 transition-colors focus-ring rounded-md"
             >
-              <ArrowLeft className="w-3 h-3" />
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Cancel and return to cart</span>
             </button>
           </div>
@@ -339,7 +238,7 @@ export default function PaymentSimulatorPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-md mx-auto p-12 text-center text-xs text-[#8A8175]">
+        <div className="max-w-md mx-auto p-12 text-center text-xs text-slate-500">
           Loading payment simulator...
         </div>
       }
@@ -348,4 +247,3 @@ export default function PaymentSimulatorPage() {
     </Suspense>
   );
 }
-

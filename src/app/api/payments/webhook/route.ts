@@ -35,13 +35,17 @@ export async function POST(req: Request) {
             paymentRecord.order.paymentStatus === 'CANCELLED'
           ) {
             await prisma.$transaction(async (tx) => {
-              await tx.payment.update({
-                where: { id: paymentRecord.id },
+              const claimedPayment = await tx.payment.updateMany({
+                where: {
+                  id: paymentRecord.id,
+                  status: { not: 'PAID' },
+                },
                 data: {
                   status: 'PAID',
                   providerPaymentId: paymentId,
                 },
               });
+              if (claimedPayment.count === 0) return;
 
               await tx.orderStatusHistory.create({
                 data: {
@@ -56,16 +60,24 @@ export async function POST(req: Request) {
           }
 
           await prisma.$transaction(async (tx) => {
-            await tx.order.update({
-              where: { id: paymentRecord.orderId },
+            const claimedOrder = await tx.order.updateMany({
+              where: {
+                id: paymentRecord.orderId,
+                paymentStatus: { in: ['CREATED', 'PENDING'] },
+                status: { not: 'CANCELLED' },
+              },
               data: {
                 paymentStatus: 'PAID',
                 status: 'CONFIRMED',
               },
             });
+            if (claimedOrder.count === 0) return;
 
-            await tx.payment.update({
-              where: { id: paymentRecord.id },
+            await tx.payment.updateMany({
+              where: {
+                id: paymentRecord.id,
+                status: { not: 'PAID' },
+              },
               data: {
                 status: 'PAID',
                 providerPaymentId: paymentId,

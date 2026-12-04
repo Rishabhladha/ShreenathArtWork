@@ -1,15 +1,40 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getServerAuthSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
+import { releaseOrderReservation } from '@/lib/payments/reservation';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { logActivityEvent } from '@/lib/events';
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { orderId, providerOrderId, paymentId, signature } = body;
+    const session = await getServerAuthSession();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
-    if (!orderId || !providerOrderId || !paymentId || !signature) {
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    const { orderId, providerOrderId, paymentId, signature } = body as {
+      orderId?: unknown;
+      providerOrderId?: unknown;
+      paymentId?: unknown;
+      signature?: unknown;
+    };
+
+    if (
+      typeof orderId !== 'string' ||
+      !orderId.trim() ||
+      typeof providerOrderId !== 'string' ||
+      !providerOrderId.trim() ||
+      typeof paymentId !== 'string' ||
+      !paymentId.trim() ||
+      typeof signature !== 'string' ||
+      !signature.trim()
+    ) {
       return NextResponse.json(
         { error: 'Missing payment verification parameters' },
         { status: 400 }
@@ -29,6 +54,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    // Enforce ownership before leaking paymentMethod or order status
+    if (order.userId !== session.user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     // Only online payment orders can be verified through gateway
     if (order.paymentMethod !== 'ONLINE') {
       return NextResponse.json(
@@ -37,13 +67,12 @@ export async function POST(req: Request) {
       );
     }
 
-    // Idempotency: if already paid, return success immediately
-    if (order.paymentStatus === 'PAID') {
-      return NextResponse.json({
-        success: true,
-        message: 'Payment already verified',
-        orderNumber: order.orderNumber,
-      });
+    // Bind providerOrderId to a Payment record belonging to this order
+    if (!order.payments.some((p) => p.providerOrderId === providerOrderId)) {
+      return NextResponse.json(
+        { error: 'Payment order ID does not match this order' },
+        { status: 400 }
+      );
     }
 
     // Reject verification if order is already cancelled or payment previously failed
@@ -58,6 +87,15 @@ export async function POST(req: Request) {
       );
     }
 
+    // Idempotency: if already paid, return success immediately
+    if (order.paymentStatus === 'PAID') {
+      return NextResponse.json({
+        success: true,
+        message: 'Payment already verified',
+        orderNumber: order.orderNumber,
+      });
+    }
+
     const provider = getPaymentProvider();
     const verification = await provider.verifyPayment({
       orderId: providerOrderId,
@@ -66,56 +104,45 @@ export async function POST(req: Request) {
     });
 
     if (!verification.isValid) {
-      // Signature failed: rollback stock and coupon ONLY if order is in CREATED status
-      // This prevents repeated failed verification attempts from artificially inflating stock
-      if (order.paymentStatus === 'CREATED') {
-        await prisma.$transaction(async (tx) => {
-          // Restore stock
-          for (const item of order.items) {
-            await tx.productVariant.update({
-              where: { id: item.variantId },
-              data: { stock: { increment: item.quantity } },
-            });
-          }
+      // Atomically transition from CREATED -> FAILED/CANCELLED and release stock/coupon once
+      const didRollback = await prisma.$transaction(async (tx) => {
+        const claimed = await tx.order.updateMany({
+          where: {
+            id: order.id,
+            paymentStatus: 'CREATED',
+            status: { not: 'CANCELLED' },
+          },
+          data: {
+            paymentStatus: 'FAILED',
+            status: 'CANCELLED',
+          },
+        });
+        if (claimed.count === 0) return false;
 
-          // Restore coupon
-          for (const red of order.couponRedemptions) {
-            await tx.coupon.update({
-              where: { id: red.couponId },
-              data: { usageCount: { decrement: 1 } },
-            });
-          }
-          await tx.couponRedemption.deleteMany({
-            where: { orderId: order.id },
-          });
+        await releaseOrderReservation(tx, order);
 
-          await tx.order.update({
-            where: { id: order.id },
-            data: {
-              paymentStatus: 'FAILED',
-              status: 'CANCELLED',
-            },
-          });
-
-          await tx.payment.updateMany({
-            where: { orderId: order.id },
-            data: {
-              status: 'FAILED',
-              failureReason: 'HMAC signature verification failed',
-              providerPaymentId: paymentId,
-            },
-          });
-
-          await tx.orderStatusHistory.create({
-            data: {
-              orderId: order.id,
-              status: 'CANCELLED',
-              note: 'Payment signature verification failed',
-              changedBy: 'GATEWAY',
-            },
-          });
+        await tx.payment.updateMany({
+          where: { orderId: order.id, providerOrderId },
+          data: {
+            status: 'FAILED',
+            failureReason: 'HMAC signature verification failed',
+            providerPaymentId: paymentId,
+          },
         });
 
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            status: 'CANCELLED',
+            note: 'Payment signature verification failed',
+            changedBy: 'GATEWAY',
+          },
+        });
+
+        return true;
+      });
+
+      if (didRollback) {
         await logActivityEvent({
           eventType: 'PAYMENT_FAILED',
           userId: order.userId || undefined,
@@ -129,18 +156,23 @@ export async function POST(req: Request) {
       );
     }
 
-    // Signature verified: update order and payment in transaction
-    await prisma.$transaction(async (tx) => {
-      await tx.order.update({
-        where: { id: order.id },
+    // Signature verified: atomically claim CREATED -> PAID/CONFIRMED in transaction
+    const didConfirm = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          paymentStatus: 'CREATED',
+          status: { not: 'CANCELLED' },
+        },
         data: {
           paymentStatus: 'PAID',
           status: 'CONFIRMED',
         },
       });
+      if (claimed.count === 0) return false;
 
       await tx.payment.updateMany({
-        where: { orderId: order.id },
+        where: { orderId: order.id, providerOrderId },
         data: {
           status: 'PAID',
           providerPaymentId: paymentId,
@@ -157,7 +189,27 @@ export async function POST(req: Request) {
           changedBy: 'GATEWAY',
         },
       });
+
+      return true;
     });
+
+    if (!didConfirm) {
+      const latest = await prisma.order.findUnique({
+        where: { id: order.id },
+        select: { status: true, paymentStatus: true, orderNumber: true },
+      });
+      if (latest?.paymentStatus === 'PAID' && latest.status !== 'CANCELLED') {
+        return NextResponse.json({
+          success: true,
+          message: 'Payment already verified',
+          orderNumber: latest.orderNumber,
+        });
+      }
+      return NextResponse.json(
+        { error: 'Order state changed concurrently and cannot be confirmed.' },
+        { status: 409 }
+      );
+    }
 
     // Send confirmation email
     let addressSnapshot: {

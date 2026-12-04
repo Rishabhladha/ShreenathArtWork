@@ -35,28 +35,6 @@ export interface RefundResult {
   status: string;
 }
 
-export interface WebhookPayload {
-  event: string;
-  payload: {
-    payment?: {
-      entity?: {
-        id: string;
-        order_id: string;
-        status: string;
-        amount: number;
-        method: string;
-      };
-    };
-    order?: {
-      entity?: {
-        id: string;
-        amount: number;
-        status: string;
-      };
-    };
-  };
-}
-
 export interface PaymentProvider {
   createOrder(amount: number, currency: string, receipt: string): Promise<CreateOrderResult>;
   verifyPayment(payload: VerifyPaymentPayload): Promise<VerifyPaymentResult>;

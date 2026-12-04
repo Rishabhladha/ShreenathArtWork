@@ -43,9 +43,19 @@ export async function PUT(req: Request, { params }: RouteProps) {
       return NextResponse.json({ error: 'Staff members can only manage customer accounts.' }, { status: 403 });
     }
 
-    const user = await prisma.user.update({
-      where: { id },
-      data: { isActive },
+    const user = await prisma.$transaction(async (tx) => {
+      const updatedUser = await tx.user.update({
+        where: { id },
+        data: { isActive },
+      });
+
+      if (!isActive) {
+        await tx.session.deleteMany({
+          where: { userId: id },
+        });
+      }
+
+      return updatedUser;
     });
 
     await logAuditAction({

@@ -1,11 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/store/cart-store';
+import { useWishlistStore } from '@/store/wishlist-store';
+import { useMounted } from '@/hooks/use-mounted';
 import { formatPrice } from '@/lib/money';
+import { PATHS } from '@/lib/paths';
 import { trackActivity } from '@/lib/telemetry';
-import { ShoppingBag, Zap, Share2, Check, AlertCircle } from 'lucide-react';
+import { ShoppingBag, Zap, Check, AlertCircle, Heart, ArrowRight } from 'lucide-react';
 
 export interface VariantData {
   id: string;
@@ -23,7 +27,21 @@ interface VariantSelectorProps {
   title: string;
   slug: string;
   image: string;
+  medium?: string;
+  dimensions?: string;
   variants: VariantData[];
+}
+
+function formatVariantDimensions(size?: string, fallback?: string): string {
+  if (!size) return fallback || 'Custom Dimensions';
+  const match = size.trim().match(/^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(?:in|inches)?$/i);
+  if (!match) return size;
+  const widthIn = Number(match[1]);
+  const heightIn = Number(match[2]);
+  if (!Number.isFinite(widthIn) || !Number.isFinite(heightIn)) return size;
+  const widthCm = Math.round(widthIn * 2.54);
+  const heightCm = Math.round(heightIn * 2.54);
+  return `${widthIn} x ${heightIn} in (${widthCm} x ${heightCm} cm)`;
 }
 
 export function VariantSelector({
@@ -31,54 +49,107 @@ export function VariantSelector({
   title,
   slug,
   image,
+  medium,
+  dimensions,
   variants,
 }: VariantSelectorProps) {
   const router = useRouter();
+  const mounted = useMounted();
   const addItem = useCartStore((state) => state.addItem);
+  const setDrawerOpen = useCartStore((state) => state.setDrawerOpen);
+  const { isInWishlist, addItem: addWishlistItem, removeItem: removeWishlistItem } =
+    useWishlistStore();
+  const wishlisted = mounted && isInWishlist(productId);
 
-  // Unique sizes and frames
   const sizes = Array.from(new Set(variants.map((v) => v.size)));
   const frames = Array.from(new Set(variants.map((v) => v.frame)));
 
-  // Default selected variant
-  const defaultVar = variants.find((v) => v.isDefault) || variants[0];
+  const defaultVar =
+    variants.find((v) => v.isDefault && v.stock > 0) ||
+    variants.find((v) => v.stock > 0) ||
+    variants.find((v) => v.isDefault) ||
+    variants[0];
   const [selectedSize, setSelectedSize] = useState<string>(defaultVar?.size || sizes[0]);
   const [selectedFrame, setSelectedFrame] = useState<string>(defaultVar?.frame || frames[0]);
   const [quantity, setQuantity] = useState<number>(1);
-  const [copied, setCopied] = useState<boolean>(false);
   const [addedAnimation, setAddedAnimation] = useState<boolean>(false);
+  const [variantSwitchNote, setVariantSwitchNote] = useState<string | null>(null);
+  const [statusAnnouncement, setStatusAnnouncement] = useState<string>('');
 
   const handleSelectSize = (size: string) => {
     setSelectedSize(size);
-    const hasCurrentFrame = variants.some((v) => v.size === size && v.frame === selectedFrame);
-    if (!hasCurrentFrame) {
-      const compatible = variants.find((v) => v.size === size);
-      if (compatible) {
-        setSelectedFrame(compatible.frame);
+    setQuantity(1);
+    const inStockWithCurrentFrame = variants.find(
+      (v) => v.size === size && v.frame === selectedFrame && v.stock > 0
+    );
+    if (!inStockWithCurrentFrame) {
+      const compatibleInStock = variants.find((v) => v.size === size && v.stock > 0);
+      const fallbackVariant = compatibleInStock || variants.find((v) => v.size === size);
+      if (fallbackVariant && fallbackVariant.frame !== selectedFrame) {
+        setSelectedFrame(fallbackVariant.frame);
+        const msg = `Framing adjusted to ${fallbackVariant.frame} for ${size}.`;
+        setVariantSwitchNote(msg);
+        setStatusAnnouncement(msg);
+        return;
       }
     }
+    setVariantSwitchNote(null);
   };
 
   const handleSelectFrame = (frame: string) => {
     setSelectedFrame(frame);
-    const hasCurrentSize = variants.some((v) => v.size === selectedSize && v.frame === frame);
-    if (!hasCurrentSize) {
-      const compatible = variants.find((v) => v.frame === frame);
-      if (compatible) {
-        setSelectedSize(compatible.size);
+    setQuantity(1);
+    const inStockWithCurrentSize = variants.find(
+      (v) => v.size === selectedSize && v.frame === frame && v.stock > 0
+    );
+    if (!inStockWithCurrentSize) {
+      const compatibleInStock = variants.find((v) => v.frame === frame && v.stock > 0);
+      const fallbackVariant = compatibleInStock || variants.find((v) => v.frame === frame);
+      if (fallbackVariant && fallbackVariant.size !== selectedSize) {
+        setSelectedSize(fallbackVariant.size);
+        const msg = `Size adjusted to ${fallbackVariant.size} for ${frame}.`;
+        setVariantSwitchNote(msg);
+        setStatusAnnouncement(msg);
+        return;
       }
+    }
+    setVariantSwitchNote(null);
+  };
+
+  const toggleWishlist = () => {
+    if (wishlisted) {
+      removeWishlistItem(productId);
+      setStatusAnnouncement(`Removed ${title} from saved paintings.`);
+    } else {
+      addWishlistItem({
+        productId,
+        title,
+        slug,
+        price: currentVariant?.price ?? defaultVar?.price ?? 0,
+        image,
+      });
+      setStatusAnnouncement(`Saved ${title} to your wishlist.`);
     }
   };
 
-  // Find exact matching variant
   const currentVariant = variants.find(
     (v) => v.size === selectedSize && v.frame === selectedFrame
   );
 
   const isOutOfStock = !currentVariant || currentVariant.stock <= 0;
 
-  const handleAddToCart = () => {
-    if (!currentVariant || isOutOfStock) return;
+  const savingsPercent =
+    currentVariant?.mrp && currentVariant.mrp > currentVariant.price
+      ? Math.round(((currentVariant.mrp - currentVariant.price) / currentVariant.mrp) * 100)
+      : 0;
+
+  const updateQuantity = (nextQty: number) => {
+    setQuantity(nextQty);
+    setStatusAnnouncement(`Quantity updated to ${nextQty}.`);
+  };
+
+  const commitVariantToCart = () => {
+    if (!currentVariant || isOutOfStock) return false;
     addItem({
       productId,
       variantId: currentVariant.id,
@@ -99,84 +170,102 @@ export function VariantSelector({
       price: currentVariant.price,
       quantity,
     });
+    return true;
+  };
+
+  const handleAddToCart = () => {
+    if (!commitVariantToCart() || !currentVariant) return;
     setAddedAnimation(true);
+    setDrawerOpen(true);
+    setStatusAnnouncement(
+      `Added ${quantity} ${title} (${currentVariant.size}, ${currentVariant.frame}) to your cart.`
+    );
     setTimeout(() => setAddedAnimation(false), 2000);
   };
 
   const handleBuyNow = () => {
-    if (!currentVariant || isOutOfStock) return;
-    addItem({
-      productId,
-      variantId: currentVariant.id,
-      title,
-      slug,
-      image,
-      size: currentVariant.size,
-      frame: currentVariant.frame,
-      price: currentVariant.price,
-      mrp: currentVariant.mrp,
-      quantity,
-      maxStock: currentVariant.stock,
-    });
-    trackActivity('ADD_TO_CART', {
-      productId,
-      variantId: currentVariant.id,
-      title,
-      price: currentVariant.price,
-      quantity,
-    });
+    if (!commitVariantToCart()) return;
     router.push('/checkout');
   };
 
-  const handleShare = async () => {
-    const url = window.location.href;
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   return (
-    <div className="space-y-6 pt-2">
-      {/* Price & SKU */}
-      <div className="space-y-1.5 p-4 bg-white border border-[#DEC99C] rounded-xs shadow-xs">
-        <div className="flex items-baseline gap-3">
-          <span className="font-serif text-3xl sm:text-4xl font-bold text-[#231C10]">
-            {currentVariant ? formatPrice(currentVariant.price) : 'Unavailable'}
-          </span>
-          {currentVariant?.mrp && currentVariant.mrp > currentVariant.price && (
-            <span className="text-base text-[#7A694F] line-through">
-              {formatPrice(currentVariant.mrp)}
+    <div className="space-y-5 pt-1">
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {statusAnnouncement}
+      </div>
+
+      {/* Price Card */}
+      <div className="space-y-1.5 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-2xl sm:text-3xl font-bold text-slate-900 lining-nums tabular-nums">
+              {currentVariant ? formatPrice(currentVariant.price) : 'Unavailable'}
             </span>
-          )}
+            {currentVariant?.mrp && currentVariant.mrp > currentVariant.price && (
+              <span className="text-base text-slate-400 line-through lining-nums tabular-nums">
+                {formatPrice(currentVariant.mrp)}
+              </span>
+            )}
+            {savingsPercent > 0 && (
+              <span className="px-2 py-0.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold rounded-md lining-nums">
+                Save {savingsPercent}%
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleWishlist}
+            aria-pressed={wishlisted}
+            aria-label={wishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
+            className={`min-h-[40px] px-3 py-1.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors focus-ring shrink-0 ${
+              wishlisted
+                ? 'bg-blue-600 border-blue-600 text-white'
+                : 'bg-white border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-500'
+            }`}
+          >
+            <Heart className={`w-3.5 h-3.5 ${wishlisted ? 'fill-white text-white' : ''}`} aria-hidden="true" />
+            <span>{wishlisted ? 'Saved' : 'Save'}</span>
+          </button>
         </div>
-        <p className="text-xs text-[#7A694F]">
-          SKU: <span className="font-medium text-[#231C10]">{currentVariant?.sku || 'N/A'}</span> • Tax and wooden frame transit included
+        <p className="text-xs text-slate-500">
+          Taxes included
         </p>
       </div>
 
-      {/* Size Option Selector with min 44px touch targets */}
+      {/* Size Selector */}
       {sizes.length > 1 && (
-        <div className="space-y-2.5">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#231C10]">
-            Select Artwork Size
-          </label>
-          <div className="flex flex-wrap gap-2.5">
+        <div className="space-y-2">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Size
+          </span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Artwork size">
             {sizes.map((size) => {
               const isSelected = size === selectedSize;
+              const isAvailable = variants.some((v) => v.size === size && v.stock > 0);
               return (
                 <button
                   key={size}
                   type="button"
+                  disabled={!isAvailable}
+                  aria-disabled={!isAvailable}
+                  aria-pressed={isSelected}
                   onClick={() => handleSelectSize(size)}
-                  className={`min-h-[44px] min-w-[56px] px-4 py-2.5 text-xs rounded-xs border transition-all focus-ring ${
-                    isSelected
-                      ? 'border-[#231C10] bg-[#231C10] text-white font-semibold shadow-xs'
-                      : 'border-[#DEC99C] bg-white text-[#231C10] hover:border-[#B8860B] hover:bg-[#FAF7EE]'
+                  className={`min-h-[44px] min-w-[64px] px-4 py-2 text-xs rounded-md border transition-colors focus-ring inline-flex items-center gap-1.5 lining-nums ${
+                    !isAvailable
+                      ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                      : isSelected
+                      ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'
+                      : 'border-slate-200 bg-white text-slate-800 hover:border-blue-400'
                   }`}
                 >
-                  {size}
+                  {isSelected && isAvailable && (
+                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{size}</span>
+                  {!isAvailable && (
+                    <span className="text-[10px] text-slate-400">(Out)</span>
+                  )}
                 </button>
               );
             })}
@@ -184,30 +273,56 @@ export function VariantSelector({
         </div>
       )}
 
-      {/* Frame Option Selector with min 44px touch targets */}
+      {/* Frame Selector */}
       {frames.length > 1 && (
-        <div className="space-y-2.5">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#231C10]">
-            Framing Selection
-          </label>
-          <div className="flex flex-wrap gap-2.5">
+        <div className="space-y-2">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Frame
+          </span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Framing selection">
             {frames.map((frame) => {
               const isSelected = frame === selectedFrame;
-              const isAvailable = variants.some((v) => v.size === selectedSize && v.frame === frame);
+              const inStockForSize = variants.some(
+                (v) => v.size === selectedSize && v.frame === frame && v.stock > 0
+              );
+              const otherAvailableVariant = !inStockForSize
+                ? variants.find((v) => v.frame === frame && v.stock > 0)
+                : undefined;
+              const isAvailableAnywhere = inStockForSize || Boolean(otherAvailableVariant);
               return (
                 <button
                   key={frame}
                   type="button"
+                  disabled={!isAvailableAnywhere}
+                  aria-disabled={!isAvailableAnywhere}
+                  aria-pressed={isSelected}
+                  title={
+                    otherAvailableVariant
+                      ? `Available in ${otherAvailableVariant.size}`
+                      : undefined
+                  }
                   onClick={() => handleSelectFrame(frame)}
-                  className={`min-h-[44px] min-w-[64px] px-4 py-2.5 text-xs rounded-xs border transition-all focus-ring ${
-                    isSelected
-                      ? 'border-[#231C10] bg-[#231C10] text-white font-semibold shadow-xs'
-                      : isAvailable
-                      ? 'border-[#DEC99C] bg-white text-[#231C10] hover:border-[#B8860B] hover:bg-[#FAF7EE]'
-                      : 'border-[#DEC99C]/50 bg-[#F5EFE0] text-[#7A694F] line-through'
+                  className={`min-h-[44px] min-w-[64px] px-4 py-2 text-xs rounded-md border transition-colors focus-ring inline-flex items-center gap-1.5 lining-nums ${
+                    !isAvailableAnywhere
+                      ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                      : isSelected
+                      ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'
+                      : 'border-slate-200 bg-white text-slate-800 hover:border-blue-400'
                   }`}
                 >
-                  {frame}
+                  {isSelected && isAvailableAnywhere && (
+                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{frame}</span>
+                  {!isAvailableAnywhere ? (
+                    <span className="text-[10px] text-slate-400">(Out)</span>
+                  ) : (
+                    otherAvailableVariant && (
+                      <span className="text-[10px] text-slate-500">
+                        ({otherAvailableVariant.size})
+                      </span>
+                    )
+                  )}
                 </button>
               );
             })}
@@ -215,129 +330,140 @@ export function VariantSelector({
         </div>
       )}
 
-      {/* Stock Availability indicator */}
+      {/* Variant Auto-Adjustment Notice */}
+      {variantSwitchNote && (
+        <p
+          role="status"
+          className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-3 py-2"
+        >
+          {variantSwitchNote}
+        </p>
+      )}
+
+      {/* Availability */}
       <div className="text-xs">
         {!currentVariant ? (
-          <div className="flex items-center gap-2 text-[#B91C1C] p-3 bg-red-50 border border-red-200 rounded-xs">
+          <div className="flex items-center gap-2 text-red-700 p-3 bg-red-50 border border-red-200 rounded-md">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>This size and framing combination is not currently available. Please select another variant.</span>
+            <span>This size and frame combination is unavailable. Choose another option.</span>
           </div>
         ) : isOutOfStock ? (
-          <div className="flex items-center gap-2 text-[#A85A32] p-3 bg-[#FAF7EE] border border-[#DEC99C] rounded-xs">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#B8860B]" />
-            <span>Currently out of stock. Contact our Nathdwara workshop for a custom commissioned order.</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-amber-800 p-3 bg-amber-50 border border-amber-200 rounded-md">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>Currently out of stock.</span>
+            </div>
+            <Link
+              href={`${PATHS.customOrder}?artwork=${encodeURIComponent(title)}`}
+              className="inline-flex items-center gap-1 font-semibold text-amber-900 underline hover:text-blue-700 focus-ring rounded-sm"
+            >
+              <span>Request a custom commission</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-[#15803D] font-medium p-3 bg-emerald-50/60 border border-emerald-200 rounded-xs">
+          <div className="flex items-center gap-2 text-emerald-700 font-medium p-3 bg-emerald-50 border border-emerald-200 rounded-md">
             <Check className="w-4 h-4 shrink-0" />
-            <span>
-              In stock at Nathdwara gallery workshop ({currentVariant.stock} available for dispatch)
-            </span>
+            <span>In stock ({currentVariant.stock} ready to ship)</span>
           </div>
         )}
       </div>
 
-      {/* Quantity & CTA Buttons */}
-      <div className="space-y-3 pt-2">
-        <div className="flex flex-col sm:flex-row gap-3">
-          {/* Quantity Selector with 44px min touch buttons */}
-          {!isOutOfStock && (
-            <div className="flex items-center justify-between sm:justify-start border border-[#DEC99C] bg-white rounded-xs">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-                className="min-h-[48px] min-w-[48px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
-                aria-label="Decrease quantity"
-              >
-                -
-              </button>
-              <span className="px-4 text-sm font-semibold text-[#231C10]">{quantity}</span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(currentVariant.stock, q + 1))}
-                disabled={quantity >= currentVariant.stock}
-                className="min-h-[48px] min-w-[48px] flex items-center justify-center text-[#4A3E2D] hover:text-[#231C10] disabled:opacity-30 focus-ring"
-                aria-label="Increase quantity"
-              >
-                +
-              </button>
-            </div>
-          )}
+      {/* Quantity & Action Buttons */}
+      <div className="flex flex-col sm:flex-row gap-2.5">
+        {!isOutOfStock && (
+          <div className="flex items-center justify-between sm:justify-start border border-slate-200 bg-white rounded-md">
+            <button
+              type="button"
+              onClick={() => updateQuantity(Math.max(1, quantity - 1))}
+              disabled={quantity <= 1}
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-slate-700 hover:text-slate-900 disabled:opacity-30 focus-ring"
+              aria-label="Decrease quantity"
+            >
+              -
+            </button>
+            <span className="px-4 text-sm font-semibold text-slate-900 lining-nums tabular-nums">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateQuantity(Math.min(currentVariant.stock, quantity + 1))}
+              disabled={quantity >= currentVariant.stock}
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-slate-700 hover:text-slate-900 disabled:opacity-30 focus-ring"
+              aria-label="Increase quantity"
+            >
+              +
+            </button>
+          </div>
+        )}
 
-          {/* Add to Cart */}
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className="flex-1 btn-primary min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 shadow-sm"
-          >
-            <ShoppingBag className="w-4 h-4" />
-            <span>{addedAnimation ? 'Added to Cart!' : 'Add to Sanctum Cart'}</span>
-          </button>
-
-          {/* Buy Now */}
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            disabled={isOutOfStock}
-            className="flex-1 btn-accent min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 shadow-sm"
-          >
-            <Zap className="w-4 h-4" />
-            <span>Buy Now</span>
-          </button>
-        </div>
-
-        {/* Share Button */}
         <button
           type="button"
-          onClick={handleShare}
-          className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 text-xs text-[#4A3E2D] hover:text-[#231C10] border border-[#DEC99C] rounded-xs bg-white transition-colors"
+          onClick={handleAddToCart}
+          disabled={isOutOfStock}
+          className="flex-1 btn-secondary min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 border-blue-600 text-blue-700 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {copied ? (
-            <>
-              <Check className="w-4 h-4 text-[#15803D]" />
-              <span className="text-[#15803D] font-medium">Artwork link copied to clipboard</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="w-4 h-4" />
-              <span>Share this Nathdwara artwork</span>
-            </>
-          )}
+          {addedAnimation ? <Check className="w-4 h-4 text-blue-600" /> : <ShoppingBag className="w-4 h-4 text-blue-600" />}
+          <span>{addedAnimation ? 'Added to Cart' : 'Add to Cart'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleBuyNow}
+          disabled={isOutOfStock}
+          className="flex-1 btn-primary min-h-[48px] py-3 text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Zap className="w-4 h-4" />
+          <span>Buy Now</span>
         </button>
       </div>
 
-      {/* Sticky Mobile Floating Action Bar on Mobile Viewports (< lg) */}
-      <div
-        className="lg:hidden fixed bottom-16 inset-x-0 z-30 bg-[#FAF7EE]/95 backdrop-blur-md border-t border-[#DEC99C] p-3 shadow-[0_-4px_16px_rgba(35,28,16,0.08)] flex items-center justify-between gap-3"
-      >
-        <div className="min-w-0">
-          <p className="text-[10px] text-[#7A694F] truncate font-medium">{title}</p>
-          <p className="font-serif font-bold text-base text-[#231C10]">
-            {currentVariant ? formatPrice(currentVariant.price) : 'Unavailable'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className="btn-primary min-h-[44px] px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>{addedAnimation ? 'Added!' : 'Add to Cart'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            disabled={isOutOfStock}
-            className="btn-accent min-h-[44px] px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Buy Now</span>
-          </button>
-        </div>
+      {/* Specifications */}
+      <div className="border-t border-slate-200 pt-5 space-y-3">
+        <h2 className="text-sm font-semibold text-slate-900">
+          Specifications
+        </h2>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs p-4 bg-slate-50 border border-slate-200 rounded-lg">
+          {medium && (
+            <div>
+              <dt className="text-slate-500">Medium</dt>
+              <dd className="font-medium text-slate-900 mt-0.5">{medium}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-slate-500">Dimensions</dt>
+            <dd className="font-medium text-slate-900 mt-0.5 lining-nums tabular-nums">
+              {formatVariantDimensions(currentVariant?.size, dimensions)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Framing</dt>
+            <dd className="font-medium text-slate-900 mt-0.5">
+              {currentVariant?.frame || 'Standard Gallery Presentation'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">SKU</dt>
+            <dd className="font-medium text-slate-900 mt-0.5 lining-nums tabular-nums">
+              {currentVariant?.sku || 'N/A'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Packaging</dt>
+            <dd className="font-medium text-slate-900 mt-0.5">
+              {currentVariant?.frame.toLowerCase().includes('unframed') ||
+              currentVariant?.frame.toLowerCase().includes('rolled')
+                ? 'Protective tube • 5–7 business days'
+                : 'Wooden crate • 5–7 business days'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Origin</dt>
+            <dd className="font-medium text-slate-900 mt-0.5">
+              Nathdwara, Rajasthan
+            </dd>
+          </div>
+        </dl>
       </div>
     </div>
   );

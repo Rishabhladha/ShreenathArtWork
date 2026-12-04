@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://shreenathartwork.com';
+  const baseUrl = process.env.NEXTAUTH_URL || 'https://kcartworks.com';
 
   return {
     rules: [

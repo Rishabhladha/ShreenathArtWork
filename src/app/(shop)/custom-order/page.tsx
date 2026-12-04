@@ -1,15 +1,40 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { customOrderSchema } from '@/lib/validators';
-import { CheckCircle2, AlertCircle, Sparkles, Send } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Send } from 'lucide-react';
 import { z } from 'zod';
 
 type CustomOrderFormData = z.infer<typeof customOrderSchema>;
 
-export default function CustomOrderPage() {
+const COMMISSION_STEPS = [
+  {
+    step: '01',
+    title: 'Consultation',
+    description:
+      'We review your dimensions, reference imagery, and choice of medium with our artists.',
+  },
+  {
+    step: '02',
+    title: 'Sketch & Preparation',
+    description:
+      'The layout and proportions are drafted on primed cloth or wasli paper for your approval.',
+  },
+  {
+    step: '03',
+    title: 'Hand Painting & Framing',
+    description:
+      'Executed with mineral colors, gold leaf, and framed in seasoned teak or rosewood.',
+  },
+];
+
+function CustomOrderFormContent() {
+  const searchParams = useSearchParams();
+  const artworkParam = searchParams.get('artwork')?.trim() || '';
+
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -17,10 +42,23 @@ export default function CustomOrderPage() {
     register,
     handleSubmit,
     reset,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<CustomOrderFormData>({
     resolver: zodResolver(customOrderSchema),
+    defaultValues: artworkParam
+      ? {
+          description: `Interested in a custom commission similar to "${artworkParam}". `,
+        }
+      : undefined,
   });
+
+  useEffect(() => {
+    if (artworkParam && !getValues('description')) {
+      setValue('description', `Interested in a custom commission similar to "${artworkParam}". `);
+    }
+  }, [artworkParam, getValues, setValue]);
 
   const onSubmit = async (data: CustomOrderFormData) => {
     setServerError(null);
@@ -43,167 +81,229 @@ export default function CustomOrderPage() {
     }
   };
 
+  const inputClass =
+    'w-full h-11 px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 transition-colors leading-normal';
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-      <div className="border-b border-[#E2DACD] pb-6 space-y-2">
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans">
-          Bespoke Artworks
-        </span>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-[#262320]">
-          Custom Painting Commissions
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <div className="border-b border-slate-200 pb-5 space-y-2">
+        <h1 className="text-2xl sm:text-4xl font-bold text-slate-900">
+          Custom Painting Request
         </h1>
-        <p className="text-sm text-[#5C554C] leading-relaxed max-w-2xl">
-          Commission a made-to-order Pichwai or sanctum portrait painted to your custom specifications: exact altar dimensions, specific utsav themes, or gold foil detailing.
+        <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
+          Request a made-to-order Pichwai or sanctum portrait painted to your exact dimensions, festival theme, or framing preferences.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 bg-[#F4EFE6] border border-[#E2DACD] rounded-sm text-xs text-[#5C554C]">
-        <div className="space-y-1">
-          <p className="font-semibold text-[#262320]">1. Consultation</p>
-          <p>We review your dimensions, reference imagery, and choice of medium with our artists.</p>
-        </div>
-        <div className="space-y-1">
-          <p className="font-semibold text-[#262320]">2. Sketch & Preparation</p>
-          <p>The layout and proportions are drafted on primed cloth or wasli paper for your approval.</p>
-        </div>
-        <div className="space-y-1">
-          <p className="font-semibold text-[#262320]">3. Hand Painting & Framing</p>
-          <p>Executed with mineral colors, gold leaf, and framed in seasoned teak or rosewood.</p>
-        </div>
-      </div>
+      <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {COMMISSION_STEPS.map((item) => (
+          <li
+            key={item.step}
+            className="p-5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5"
+          >
+            <span className="font-mono text-xs font-bold text-blue-600 block">
+              STEP {item.step}
+            </span>
+            <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
+            <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+          </li>
+        ))}
+      </ol>
 
-      <div className="p-6 sm:p-8 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-6">
+      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-6">
         {submitted ? (
-          <div className="p-8 bg-[#EAE2D5] border border-[#D1C6B4] rounded-sm text-center space-y-3">
-            <CheckCircle2 className="w-12 h-12 text-[#2A5C38] mx-auto" />
-            <h2 className="font-serif text-2xl font-semibold text-[#262320]">
-              Commission Request Submitted
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-8 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-3"
+          >
+            <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" aria-hidden="true" />
+            <h2 className="text-xl font-semibold text-slate-900">
+              Request Submitted
             </h2>
-            <p className="text-xs text-[#5C554C] max-w-md mx-auto leading-relaxed">
-              Thank you for sharing your requirements. Our master artists will review your dimensions and medium preferences and contact you via phone or WhatsApp within 24 hours.
+            <p className="text-sm text-slate-600 max-w-md mx-auto">
+              Thank you for sharing your requirements. Our studio team will contact you within 24 hours.
             </p>
             <button
               type="button"
               onClick={() => setSubmitted(false)}
-              className="btn-secondary text-xs py-2 px-4 mt-2"
+              className="btn-secondary text-xs min-h-[44px] px-5 mt-2"
             >
               Submit Another Request
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <h2 className="font-serif text-xl font-semibold text-[#262320]">
-              Artwork Specifications
-            </h2>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+            <div className="border-b border-slate-200 pb-3">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Artwork Specifications
+              </h2>
+            </div>
 
             {serverError && (
-              <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div
+                role="alert"
+                className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{serverError}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Full Name *</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              <div className="space-y-1.5">
+                <label htmlFor="custom-name" className="block text-xs font-medium text-slate-700">
+                  Full Name <span aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="custom-name"
                   type="text"
+                  required
+                  aria-required="true"
+                  autoComplete="name"
                   {...register('name')}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'custom-name-error' : undefined}
+                  className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-slate-200'}`}
                 />
                 {errors.name && (
-                  <p className="text-[11px] text-[#8C2B2B]">{errors.name.message}</p>
+                  <p id="custom-name-error" className="text-xs text-red-600">
+                    {errors.name.message}
+                  </p>
                 )}
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Mobile Phone *</label>
+              <div className="space-y-1.5">
+                <label htmlFor="custom-phone" className="block text-xs font-medium text-slate-700">
+                  Mobile Phone <span aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="custom-phone"
                   type="tel"
+                  required
+                  aria-required="true"
+                  inputMode="tel"
+                  autoComplete="tel"
                   {...register('phone')}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  aria-invalid={Boolean(errors.phone)}
+                  aria-describedby={errors.phone ? 'custom-phone-error' : undefined}
+                  className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-slate-200'}`}
                   placeholder="10-digit number"
                 />
                 {errors.phone && (
-                  <p className="text-[11px] text-[#8C2B2B]">{errors.phone.message}</p>
+                  <p id="custom-phone-error" className="text-xs text-red-600">
+                    {errors.phone.message}
+                  </p>
                 )}
               </div>
 
-              <div className="sm:col-span-2 space-y-1">
-                <label className="block text-xs text-[#5C554C]">Email Address *</label>
+              <div className="sm:col-span-2 space-y-1.5">
+                <label htmlFor="custom-email" className="block text-xs font-medium text-slate-700">
+                  Email Address <span aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="custom-email"
                   type="email"
+                  required
+                  aria-required="true"
+                  autoComplete="email"
+                  spellCheck={false}
                   {...register('email')}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? 'custom-email-error' : undefined}
+                  className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-slate-200'}`}
                 />
                 {errors.email && (
-                  <p className="text-[11px] text-[#8C2B2B]">{errors.email.message}</p>
+                  <p id="custom-email-error" className="text-xs text-red-600">
+                    {errors.email.message}
+                  </p>
                 )}
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Preferred Medium</label>
+              <div className="space-y-1.5">
+                <label htmlFor="custom-medium" className="block text-xs font-medium text-slate-700">
+                  Preferred Medium
+                </label>
                 <select
+                  id="custom-medium"
                   {...register('medium')}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  className={`${inputClass} border-slate-200 truncate`}
                 >
                   <option value="Natural stone and vegetable pigments on cotton cloth">
-                    Natural stone pigments on cotton cloth (Traditional Pichwai)
+                    Stone pigments on cotton (Pichwai)
                   </option>
                   <option value="Stone pigment and pure gold foil on wasli paper">
-                    Stone pigment and gold foil on wasli paper (Miniature)
+                    Stone pigment &amp; gold foil on wasli (Miniature)
                   </option>
                   <option value="Acrylic and gold dust on canvas">
-                    Acrylic and gold dust on canvas (Contemporary Sanctum)
+                    Acrylic &amp; gold dust on canvas (Sanctum)
                   </option>
                   <option value="Silver foil on indigo dyed cloth">
-                    Silver foil on indigo dyed cloth (Sharad Purnima)
+                    Silver foil on indigo cloth (Sharad Purnima)
                   </option>
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Required Dimensions (inches or feet)</label>
+              <div className="space-y-1.5">
+                <label htmlFor="custom-dimensions" className="block text-xs font-medium text-slate-700">
+                  Dimensions (in / ft)
+                </label>
                 <input
+                  id="custom-dimensions"
                   type="text"
                   {...register('dimensions')}
-                  placeholder="e.g. 36 x 48 inches (Altar space)"
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  placeholder="e.g. 36 x 48 inches"
+                  className={`${inputClass} border-slate-200`}
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Estimated Budget (INR)</label>
+              <div className="space-y-1.5">
+                <label htmlFor="custom-budget" className="block text-xs font-medium text-slate-700">
+                  Estimated Budget (INR)
+                </label>
                 <input
+                  id="custom-budget"
                   type="text"
                   {...register('budget')}
-                  placeholder="e.g. Rs 25,000 to Rs 40,000"
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  placeholder="e.g. ₹25,000 to ₹40,000"
+                  className={`${inputClass} border-slate-200`}
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs text-[#5C554C]">Reference Image URL (Optional)</label>
+              <div className="space-y-1.5">
+                <label htmlFor="custom-reference" className="block text-xs font-medium text-slate-700">
+                  Reference Image URL (Optional)
+                </label>
                 <input
+                  id="custom-reference"
                   type="url"
                   {...register('referenceImageUrl')}
                   placeholder="https://..."
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  className={`${inputClass} border-slate-200`}
                 />
               </div>
 
-              <div className="sm:col-span-2 space-y-1">
-                <label className="block text-xs text-[#5C554C]">
-                  Description of Desired Artwork *
+              <div className="sm:col-span-2 space-y-1.5">
+                <label htmlFor="custom-description" className="block text-xs font-medium text-slate-700">
+                  Description <span aria-hidden="true">*</span>
                 </label>
                 <textarea
+                  id="custom-description"
                   rows={4}
+                  required
+                  aria-required="true"
                   {...register('description')}
-                  placeholder="Please describe the deity form, shringaar colors, background elements (lotus pond, cows, kadamba trees), and framing preference..."
-                  className="w-full px-3 py-2 text-xs bg-[#FAF6EF] border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                  aria-invalid={Boolean(errors.description)}
+                  aria-describedby={errors.description ? 'custom-description-error' : undefined}
+                  placeholder="Describe deity form, colors, background elements, and framing preference..."
+                  className={`w-full px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 ${
+                    errors.description ? 'border-red-600' : 'border-slate-200'
+                  }`}
                 />
                 {errors.description && (
-                  <p className="text-[11px] text-[#8C2B2B]">{errors.description.message}</p>
+                  <p id="custom-description-error" className="text-xs text-red-600">
+                    {errors.description.message}
+                  </p>
                 )}
               </div>
             </div>
@@ -211,10 +311,10 @@ export default function CustomOrderPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="btn-primary text-xs py-3 px-6 flex items-center gap-2 disabled:opacity-60"
+              className="btn-primary text-sm min-h-[44px] px-6 flex items-center gap-2 disabled:opacity-60"
             >
-              <Send className="w-3.5 h-3.5" />
-              <span>{isSubmitting ? 'Submitting...' : 'Send Commission Request'}</span>
+              <Send className="w-4 h-4" aria-hidden="true" />
+              <span>{isSubmitting ? 'Submitting...' : 'Send Request'}</span>
             </button>
           </form>
         )}
@@ -223,3 +323,16 @@ export default function CustomOrderPage() {
   );
 }
 
+export default function CustomOrderPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center text-xs text-slate-500">
+          Loading custom order form...
+        </div>
+      }
+    >
+      <CustomOrderFormContent />
+    </Suspense>
+  );
+}

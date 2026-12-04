@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { registerSchema } from '@/lib/validators';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -9,7 +11,7 @@ import { sendEmailVerificationOtpEmail } from '@/lib/email';
 export async function POST(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = checkRateLimit(`register:${ip}`, 5, 300);
+    const rateCheck = await checkRateLimit(`register:${ip}`, 5, 300);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many registration attempts. Please try again later.' },
@@ -17,7 +19,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
+    }
     const result = registerSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
@@ -42,42 +47,58 @@ export async function POST(req: Request) {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email: cleanEmail,
-        phone: phone || null,
-        passwordHash,
-        role: 'CUSTOMER',
-        emailVerified: null,
-      },
-    });
-
-    // Generate 6-digit email verification OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit email verification OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const otpHash = await bcrypt.hash(otp, 10);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    await prisma.emailVerificationOtp.deleteMany({
-      where: { email: cleanEmail },
+    const user = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          name,
+          email: cleanEmail,
+          phone: phone || null,
+          role: 'CUSTOMER',
+          emailVerified: false,
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          userId: createdUser.id,
+          accountId: createdUser.id,
+          providerId: 'credential',
+          password: passwordHash,
+        },
+      });
+
+      await tx.emailVerificationOtp.deleteMany({
+        where: { email: cleanEmail },
+      });
+
+      await tx.emailVerificationOtp.create({
+        data: {
+          email: cleanEmail,
+          otpHash,
+          expiresAt,
+          attempts: 0,
+          used: false,
+        },
+      });
+
+      return createdUser;
     });
 
-    await prisma.emailVerificationOtp.create({
-      data: {
+    // Dispatch verification email via Gmail SMTP (non-blocking for user creation)
+    try {
+      await sendEmailVerificationOtpEmail({
         email: cleanEmail,
-        otpHash,
-        expiresAt,
-        attempts: 0,
-        used: false,
-      },
-    });
-
-    // Dispatch verification email via Gmail SMTP
-    await sendEmailVerificationOtpEmail({
-      email: cleanEmail,
-      otp,
-      customerName: name,
-    });
+        otp,
+        customerName: name,
+      });
+    } catch (emailError) {
+      console.error('Failed to send initial verification OTP email during registration:', emailError);
+    }
 
     await logActivityEvent({
       eventType: 'SIGNUP',
@@ -92,6 +113,15 @@ export async function POST(req: Request) {
       message: 'Account created! A 6-digit verification code has been dispatched to your email.',
     });
   } catch (error) {
+    if (
+      (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
+      (typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002')
+    ) {
+      return NextResponse.json(
+        { error: 'An account with this email address already exists. Please sign in.' },
+        { status: 400 }
+      );
+    }
     console.error('Registration error:', error);
     return NextResponse.json(
       { error: 'Failed to create account. Please try again.' },

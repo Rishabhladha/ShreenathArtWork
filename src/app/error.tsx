@@ -2,6 +2,8 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { AlertCircle, RotateCcw } from 'lucide-react';
+import { PATHS } from '@/lib/paths';
 
 export default function ErrorBoundary({
   error,
@@ -15,26 +17,29 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 text-center">
-      <div className="max-w-md space-y-4">
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans">
-          Error Notice
-        </span>
-        <h1 className="font-serif text-3xl font-semibold text-[#262320]">
-          Something went wrong
-        </h1>
-        <p className="text-xs sm:text-sm text-[#5C554C] leading-relaxed">
-          An unexpected technical error occurred while loading this page. Our team has been notified.
-        </p>
-        <div className="pt-4 flex justify-center gap-3">
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 text-center bg-white">
+      <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg p-8 space-y-5">
+        <div className="w-11 h-11 mx-auto rounded-lg bg-red-50 border border-red-200 flex items-center justify-center text-red-600">
+          <AlertCircle className="w-5 h-5" />
+        </div>
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-semibold text-slate-900">
+            Something went wrong
+          </h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            An unexpected error occurred while loading this page. Try again or return home.
+          </p>
+        </div>
+        <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <button
             type="button"
             onClick={() => reset()}
-            className="btn-primary text-xs py-2.5 px-5"
+            className="btn-primary text-sm py-2.5 px-5 min-h-[44px]"
           >
-            Try Again
+            <RotateCcw className="w-4 h-4" />
+            <span>Try Again</span>
           </button>
-          <Link href="/" className="btn-secondary text-xs py-2.5 px-5">
+          <Link href={PATHS.home} className="btn-secondary text-sm py-2.5 px-5 min-h-[44px]">
             Return Home
           </Link>
         </div>
@@ -42,4 +47,3 @@ export default function ErrorBoundary({
     </div>
   );
 }
-

@@ -54,110 +54,147 @@ function RegisterContent() {
     }
   };
 
+  const inputClass =
+    'w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border rounded-md focus:border-blue-600 focus-ring text-slate-900 transition-colors';
+
   return (
-    <div className="max-w-md mx-auto px-4 py-16 space-y-6">
-      <div className="text-center space-y-2">
-        <span className="text-xs uppercase tracking-widest text-[#8A8175] font-sans">
-          Collector Portal
-        </span>
-        <h1 className="font-serif text-3xl font-semibold text-[#262320]">
-          Create an Account
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
+      <div className="text-center">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          Create Account
         </h1>
-        <p className="text-xs text-[#5C554C]">
-          Save delivery addresses, track devotional painting orders, and manage wishlist items.
-        </p>
       </div>
 
-      <div className="p-6 sm:p-8 bg-[#FAF7F2] border border-[#E2DACD] rounded-sm space-y-4">
+      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-4">
         {serverError && (
-          <div className="p-3 bg-[#FAF0F0] border border-[#D9B5B5] rounded-sm text-xs text-[#8C2B2B] flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{serverError}</span>
           </div>
         )}
 
         {success ? (
-          <div className="p-6 bg-[#EAE2D5] border border-[#D1C6B4] rounded-sm text-center space-y-2">
-            <CheckCircle2 className="w-8 h-8 text-[#2A5C38] mx-auto" />
-            <p className="font-serif text-base font-semibold text-[#262320]">
-              Account Created Successfully
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-6 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-2"
+          >
+            <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto" aria-hidden="true" />
+            <p className="text-base font-semibold text-slate-900">
+              Account Created
             </p>
-            <p className="text-xs text-[#5C554C]">
-              We have dispatched a 6-digit verification code to <strong>{registeredEmail}</strong>. Redirecting to verification...
+            <p className="text-xs text-slate-600">
+              We sent a 6-digit verification code to <strong>{registeredEmail}</strong>. Redirecting...
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#5C554C]">Full Name</label>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <div className="space-y-1.5">
+              <label htmlFor="register-name" className="block text-xs font-medium text-slate-700">
+                Full Name <span aria-hidden="true">*</span>
+              </label>
               <input
+                id="register-name"
                 type="text"
+                autoComplete="name"
                 {...register('name')}
-                className="w-full px-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
-                placeholder="Rishabh Ladha"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'register-name-error' : undefined}
+                className={`${inputClass} ${errors.name ? 'border-red-600' : 'border-slate-200'}`}
+                placeholder="Full name"
               />
               {errors.name && (
-                <p className="text-[11px] text-[#8C2B2B]">{errors.name.message}</p>
+                <p id="register-name-error" className="text-xs text-red-600">
+                  {errors.name.message}
+                </p>
               )}
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#5C554C]">Email Address</label>
+            <div className="space-y-1.5">
+              <label htmlFor="register-email" className="block text-xs font-medium text-slate-700">
+                Email Address <span aria-hidden="true">*</span>
+              </label>
               <input
+                id="register-email"
                 type="email"
+                autoComplete="email"
+                spellCheck={false}
                 {...register('email')}
-                className="w-full px-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'register-email-error' : undefined}
+                className={`${inputClass} ${errors.email ? 'border-red-600' : 'border-slate-200'}`}
                 placeholder="name@example.com"
               />
               {errors.email && (
-                <p className="text-[11px] text-[#8C2B2B]">{errors.email.message}</p>
+                <p id="register-email-error" className="text-xs text-red-600">
+                  {errors.email.message}
+                </p>
               )}
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#5C554C]">
+            <div className="space-y-1.5">
+              <label htmlFor="register-phone" className="block text-xs font-medium text-slate-700">
                 Mobile Phone (Optional)
               </label>
               <input
+                id="register-phone"
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 {...register('phone')}
-                className="w-full px-3 py-2 text-xs bg-white border border-[#E2DACD] rounded-sm focus-ring text-[#262320]"
+                aria-invalid={Boolean(errors.phone)}
+                aria-describedby={errors.phone ? 'register-phone-error' : undefined}
+                className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-slate-200'}`}
                 placeholder="9079901405"
               />
               {errors.phone && (
-                <p className="text-[11px] text-[#8C2B2B]">{errors.phone.message}</p>
+                <p id="register-phone-error" className="text-xs text-red-600">
+                  {errors.phone.message}
+                </p>
               )}
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[#5C554C]">Password</label>
+            <div className="space-y-1.5">
+              <label htmlFor="register-password" className="block text-xs font-medium text-slate-700">
+                Password <span aria-hidden="true">*</span>
+              </label>
               <PasswordInput
+                id="register-password"
+                autoComplete="new-password"
                 {...register('password')}
-                placeholder="Choose a strong password (minimum 8 characters)"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? 'register-password-error' : undefined}
+                className="min-h-[44px] py-2 text-sm bg-white border-slate-200 text-slate-900"
+                placeholder="Minimum 8 characters"
               />
               {errors.password && (
-                <p className="text-[11px] text-[#8C2B2B]">{errors.password.message}</p>
+                <p id="register-password-error" className="text-xs text-red-600">
+                  {errors.password.message}
+                </p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full btn-primary text-xs py-2.5 flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>{isSubmitting ? 'Creating Account & Sending OTP...' : 'Register Account'}</span>
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
+              <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
             </button>
           </form>
         )}
 
-        <div className="pt-3 border-t border-[#ECE5DA] text-center text-xs text-[#5C554C]">
+        <div className="pt-3 border-t border-slate-200 text-center text-xs text-slate-600">
           <span>Already have an account? </span>
           <Link
             href={callbackUrl ? PATHS.account.login(callbackUrl) : PATHS.account.login()}
-            className="text-[#262320] font-semibold underline hover:text-[#A85A32]"
+            className="inline-flex items-center min-h-[36px] px-1 text-blue-600 font-semibold hover:underline focus-ring rounded-sm"
           >
-            Sign In Here
+            Sign In
           </Link>
         </div>
       </div>
@@ -169,8 +206,8 @@ export default function RegisterPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="max-w-md mx-auto p-12 text-center text-xs text-[#8A8175]">
-          Loading registration...
+        <div className="max-w-md mx-auto p-12 text-center text-xs text-slate-500">
+          Loading...
         </div>
       }
     >
