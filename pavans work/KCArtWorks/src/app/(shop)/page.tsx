@@ -51,12 +51,12 @@ export default async function HomePage() {
   ]);
 
   return (
-    <div className="space-y-12 sm:space-y-16 pb-14">
+    <div className="space-y-8 sm:space-y-10 pb-14">
       {/* Clean Minimal Hero */}
       <section className="border-b border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-7 space-y-5 lg:pt-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div className="lg:col-span-7 space-y-5 lg:pt-1">
               <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
                 Nathdwara, Rajasthan
               </span>
@@ -101,17 +101,17 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 max-w-md mx-auto w-full lg:max-w-none">
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                <div className="relative w-full aspect-[3/4] rounded-md overflow-hidden bg-white border border-slate-200">
+            <div className="lg:col-span-5 w-full max-w-[300px] sm:max-w-[320px] mx-auto lg:ml-auto lg:mr-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <div className="relative w-full aspect-[900/1341] rounded-md overflow-hidden bg-white border border-slate-200">
                   <Image
                     src="/artworks/shreenathji-shrine.jpg"
                     alt="Sacred Shreenathji shrine sanctum portrait hand painted with natural mineral pigments and real gold foil"
                     fill
                     priority={true}
                     fetchPriority="high"
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-contain"
+                    sizes="(max-width: 1024px) 320px, 320px"
+                    className="object-cover"
                   />
                 </div>
                 <div className="pt-3 px-1">
