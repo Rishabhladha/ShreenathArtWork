@@ -53,6 +53,15 @@ export function CartDrawer({
     }
   }, [isDrawerOpen]);
 
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) setDrawerOpen(false);
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, [setDrawerOpen]);
+
   const displayItems = mounted ? items : [];
   const totalItemCount = displayItems.reduce((acc, i) => acc + i.quantity, 0);
   const activeCoupon = mounted ? coupon : null;

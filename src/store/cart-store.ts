@@ -113,7 +113,6 @@ export const useCartStore = create<CartState>()(
           items: nextItems,
           coupon: nextCoupon,
           couponNotice: null,
-          isDrawerOpen: true,
         });
       },
 

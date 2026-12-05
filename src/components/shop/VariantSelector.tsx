@@ -56,7 +56,6 @@ export function VariantSelector({
   const router = useRouter();
   const mounted = useMounted();
   const addItem = useCartStore((state) => state.addItem);
-  const setDrawerOpen = useCartStore((state) => state.setDrawerOpen);
   const { isInWishlist, addItem: addWishlistItem, removeItem: removeWishlistItem } =
     useWishlistStore();
   const wishlisted = mounted && isInWishlist(productId);
@@ -176,7 +175,6 @@ export function VariantSelector({
   const handleAddToCart = () => {
     if (!commitVariantToCart() || !currentVariant) return;
     setAddedAnimation(true);
-    setDrawerOpen(true);
     setStatusAnnouncement(
       `Added ${quantity} ${title} (${currentVariant.size}, ${currentVariant.frame}) to your cart.`
     );

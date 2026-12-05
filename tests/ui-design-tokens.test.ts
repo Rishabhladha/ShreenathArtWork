@@ -37,6 +37,7 @@ describe('UI Redesign & Modern Web Guidance Conformance', () => {
     expect(PATHS.home).toBe('/');
     expect(PATHS.catalog()).toBe('/catalog');
     expect(PATHS.account.wishlist).toBe('/account/wishlist');
+    expect(PATHS.cart).toBe('/cart');
     expect(PATHS.account.orders).toBe('/account/orders');
   });
 });

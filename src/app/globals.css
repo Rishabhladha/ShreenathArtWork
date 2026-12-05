@@ -31,6 +31,12 @@
     font-feature-settings: "lnum" 1, "tnum" 1;
   }
 
+  @media (max-width: 1023px) {
+    html {
+      scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
   body {
     background-color: var(--bg-white);
     color: var(--text-primary);

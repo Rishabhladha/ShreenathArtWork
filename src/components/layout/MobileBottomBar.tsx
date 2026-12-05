@@ -14,8 +14,6 @@ export function MobileBottomBar() {
   const pathname = usePathname();
 
   const cartItemCount = useCartStore((state) => state.getItemCount());
-  const isCartDrawerOpen = useCartStore((state) => state.isDrawerOpen);
-  const setCartDrawerOpen = useCartStore((state) => state.setDrawerOpen);
   const wishlistCount = useWishlistStore((state) => state.items.length);
 
   if (
@@ -29,6 +27,7 @@ export function MobileBottomBar() {
   const isCatalogActive =
     isPathActive(pathname, '/catalog') || isPathActive(pathname, '/category');
   const isWishlistActive = isPathActive(pathname, PATHS.account.wishlist);
+  const isCartActive = isPathActive(pathname, PATHS.cart);
   const isOrdersActive = isPathActive(pathname, PATHS.account.orders);
 
   return (
@@ -93,19 +92,22 @@ export function MobileBottomBar() {
           </span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() => setCartDrawerOpen(true)}
-          aria-expanded={isCartDrawerOpen}
-          aria-controls="cart-drawer"
+        <Link
+          href={PATHS.cart}
+          prefetch={true}
+          aria-current={isCartActive ? 'page' : undefined}
           className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[44px] transition-colors focus-ring rounded-md ${
-            isCartDrawerOpen ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
+            isCartActive ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
           }`}
-          aria-label={mounted ? `Open shopping cart with ${cartItemCount} items` : 'Shopping Cart'}
+          aria-label={
+            mounted
+              ? `Shopping cart with ${cartItemCount} ${cartItemCount === 1 ? 'item' : 'items'}`
+              : 'Shopping Cart'
+          }
         >
           <div className="relative">
             <ShoppingBag
-              className={`w-5 h-5 ${isCartDrawerOpen ? 'stroke-[2.2]' : 'stroke-[1.7]'}`}
+              className={`w-5 h-5 ${isCartActive ? 'stroke-[2.2]' : 'stroke-[1.7]'}`}
               aria-hidden="true"
             />
             {mounted && cartItemCount > 0 && (
@@ -114,10 +116,10 @@ export function MobileBottomBar() {
               </span>
             )}
           </div>
-          <span className={`text-[10px] mt-1 font-medium ${isCartDrawerOpen ? 'font-semibold text-blue-600' : ''}`}>
+          <span className={`text-[10px] mt-1 font-medium ${isCartActive ? 'font-semibold text-blue-600' : ''}`}>
             Cart
           </span>
-        </button>
+        </Link>
 
         <Link
           href={PATHS.account.orders}
