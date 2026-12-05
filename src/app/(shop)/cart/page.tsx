@@ -151,27 +151,27 @@ export default function CartPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-4">
           {items.map((item) => (
-            <div
+            <article
               key={item.id}
-              className="p-4 bg-white border border-slate-200 rounded-lg flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-center"
+              className="p-3.5 sm:p-4 bg-white border border-slate-200 rounded-lg grid grid-cols-[5rem_minmax(0,1fr)] sm:flex sm:flex-row gap-x-3.5 gap-y-3 sm:gap-5 items-start sm:items-center"
             >
               <Link
                 href={PATHS.product(item.slug)}
-                className="relative w-24 h-28 shrink-0 bg-slate-50 border border-slate-200 overflow-hidden rounded-md focus-ring"
+                className="relative block w-20 h-24 sm:w-24 sm:h-28 shrink-0 bg-slate-50 border border-slate-200 overflow-hidden rounded-md focus-ring"
               >
                 <Image
-                  src={item.image || '/placeholder-artwork.svg'}
+                  src={item.image?.trim() ? item.image : '/placeholder-artwork.svg'}
                   alt={item.title}
                   fill
-                  sizes="96px"
+                  sizes="(max-width: 639px) 80px, 96px"
                   className="object-cover"
                 />
               </Link>
 
-              <div className="flex-1 space-y-1 min-w-0">
+              <div className="min-w-0 space-y-1 sm:flex-1">
                 <Link
                   href={PATHS.product(item.slug)}
-                  className="text-base font-semibold text-slate-900 hover:text-blue-600 line-clamp-1 focus-ring rounded-sm"
+                  className="text-sm sm:text-base font-semibold text-slate-900 hover:text-blue-600 line-clamp-2 sm:line-clamp-1 focus-ring rounded-sm"
                 >
                   {item.title}
                 </Link>
@@ -184,7 +184,7 @@ export default function CartPage() {
                 </p>
               </div>
 
-              <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <div className="col-span-2 sm:col-span-1 flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                 <div className="flex items-center border border-slate-200 bg-white rounded-md">
                   <button
                     type="button"
@@ -237,7 +237,7 @@ export default function CartPage() {
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
