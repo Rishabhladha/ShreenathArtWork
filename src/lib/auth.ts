@@ -13,9 +13,92 @@ const authSecret =
   process.env.NEXTAUTH_SECRET ||
   (process.env.NODE_ENV === 'production' ? undefined : 'dev_secret_key_change_in_production');
 
+export function normalizeAuthOrigin(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  let value = raw.trim();
+  if (!value) return undefined;
+  if (
+    value.length >= 2 &&
+    ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'")))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  if (!value) return undefined;
+  if (!/^https?:\/\//i.test(value)) {
+    const isLocal = value.startsWith('localhost') || value.startsWith('127.0.0.1');
+    value = `${isLocal ? 'http' : 'https'}://${value}`;
+  }
+  try {
+    return new URL(value).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+export function resolveTrustedOrigins(request?: Request): string[] {
+  const origins = new Set<string>();
+
+  const addOriginWithWwwVariants = (origin?: string) => {
+    if (!origin) return;
+    origins.add(origin);
+    try {
+      const parsed = new URL(origin);
+      if (parsed.hostname.startsWith('www.')) {
+        origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}${parsed.port ? `:${parsed.port}` : ''}`);
+      } else if (
+        parsed.hostname !== 'localhost' &&
+        parsed.hostname !== '127.0.0.1' &&
+        parsed.hostname.includes('.')
+      ) {
+        origins.add(`${parsed.protocol}//www.${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}`);
+      }
+    } catch {
+      // Ignore malformed origin
+    }
+  };
+
+  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.BETTER_AUTH_URL));
+  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.NEXTAUTH_URL));
+  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_URL));
+  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_BRANCH_URL));
+  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL));
+
+  if (request) {
+    const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim();
+    const hostHeader = request.headers.get('host')?.split(',')[0].trim();
+    const requestHost = forwardedHost || hostHeader;
+    if (requestHost) {
+      const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+      const isLocal = requestHost.startsWith('localhost') || requestHost.startsWith('127.0.0.1');
+      const proto = forwardedProto || (isLocal ? 'http' : 'https');
+      addOriginWithWwwVariants(normalizeAuthOrigin(`${proto}://${requestHost}`));
+    }
+  }
+
+  return Array.from(origins);
+}
+
+const resolvedBaseURL =
+  normalizeAuthOrigin(process.env.BETTER_AUTH_URL) ||
+  normalizeAuthOrigin(process.env.NEXTAUTH_URL) ||
+  normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+  normalizeAuthOrigin(process.env.VERCEL_URL);
+
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXTAUTH_URL,
+  baseURL: resolvedBaseURL,
+  trustedOrigins: (request) => resolveTrustedOrigins(request),
   secret: authSecret,
+  rateLimit: {
+    enabled: process.env.NODE_ENV !== 'test',
+    window: 60,
+    max: 30,
+    customRules: {
+      '/sign-in/*': { window: 60, max: 15 },
+      '/sign-up/*': { window: 60, max: 15 },
+      '/change-password': { window: 60, max: 15 },
+    },
+  },
   database: prismaAdapter(prisma, {
     provider: 'mongodb',
   }),
@@ -23,6 +106,9 @@ export const auth = betterAuth({
     database: {
       // Let MongoDB generate ObjectId values for _id fields
       generateId: false,
+    },
+    ipAddress: {
+      ipAddressHeaders: ['x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for'],
     },
   },
   emailAndPassword: {

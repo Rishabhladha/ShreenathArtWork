@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = await checkRateLimit(`email-otp:${ip}`, 5, 300);
+    const rateCheck = await checkRateLimit(`email-otp:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many verification code requests. Please wait a few minutes before trying again.' },

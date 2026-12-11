@@ -15,7 +15,7 @@ const GENERIC_SUCCESS_MESSAGE =
 export async function POST(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = await checkRateLimit(`reset-otp:${ip}`, 5, 300);
+    const rateCheck = await checkRateLimit(`reset-otp:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many password reset requests. Please try again later.' },
