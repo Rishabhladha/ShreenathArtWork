@@ -7,6 +7,8 @@ import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
 import { Package, ChevronRight, ArrowLeft } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export default async function CustomerOrdersPage() {
   const session = await getServerAuthSession();
 

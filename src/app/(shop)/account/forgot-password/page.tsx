@@ -147,15 +147,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  const steps: { id: ResetStep; label: string }[] = [
-    { id: 'EMAIL', label: '1. Email' },
-    { id: 'OTP', label: '2. Code' },
-    { id: 'NEW_PASSWORD', label: '3. Reset' },
-  ];
-
-  const activeIdx =
-    step === 'EMAIL' ? 0 : step === 'OTP' ? 1 : step === 'NEW_PASSWORD' ? 2 : 3;
-
   return (
     <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
       <div className="text-center space-y-1.5">
@@ -169,28 +160,6 @@ export default function ForgotPasswordPage() {
           {step === 'SUCCESS' && 'Your password has been updated.'}
         </p>
       </div>
-
-      {step !== 'SUCCESS' && (
-        <nav aria-label="Password Reset Progress">
-          <ol className="grid grid-cols-3 gap-2 text-xs font-medium">
-            {steps.map((s, idx) => (
-              <li
-                key={s.id}
-                aria-current={idx === activeIdx ? 'step' : undefined}
-                className={`py-2 px-3 text-center rounded-md border ${
-                  idx === activeIdx
-                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                    : idx < activeIdx
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-slate-50 text-slate-500 border-slate-200'
-                }`}
-              >
-                {s.label}
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )}
 
       <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
         {error && (

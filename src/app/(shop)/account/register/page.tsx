@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema } from '@/lib/validators';
-import { AlertCircle, UserPlus, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, UserPlus } from 'lucide-react';
 import { PasswordInput } from '@/components/common/PasswordInput';
 import { PATHS } from '@/lib/paths';
 import { z } from 'zod';
@@ -19,8 +19,6 @@ function RegisterContent() {
   const callbackUrl = searchParams.get('callbackUrl') || undefined;
 
   const [serverError, setServerError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [registeredEmail, setRegisteredEmail] = useState('');
 
   const {
     register,
@@ -44,11 +42,7 @@ function RegisterContent() {
         throw new Error(resData.error || 'Failed to register account');
       }
 
-      setRegisteredEmail(data.email);
-      setSuccess(true);
-      setTimeout(() => {
-        router.push(PATHS.account.verifyEmail(data.email, callbackUrl));
-      }, 1500);
+      router.push(PATHS.account.verifyEmail(resData.email || data.email, callbackUrl));
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : 'Registration failed');
     }
@@ -76,22 +70,7 @@ function RegisterContent() {
           </div>
         )}
 
-        {success ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="p-6 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-2"
-          >
-            <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto" aria-hidden="true" />
-            <p className="text-base font-semibold text-slate-900">
-              Account Created
-            </p>
-            <p className="text-xs text-slate-600">
-              We sent a 6-digit verification code to <strong>{registeredEmail}</strong>. Redirecting...
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <label htmlFor="register-name" className="block text-xs font-medium text-slate-700">
                 Full Name <span aria-hidden="true">*</span>
@@ -100,6 +79,7 @@ function RegisterContent() {
                 id="register-name"
                 type="text"
                 autoComplete="name"
+                enterKeyHint="next"
                 {...register('name')}
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? 'register-name-error' : undefined}
@@ -122,6 +102,7 @@ function RegisterContent() {
                 type="email"
                 autoComplete="email"
                 spellCheck={false}
+                enterKeyHint="next"
                 {...register('email')}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? 'register-email-error' : undefined}
@@ -144,6 +125,7 @@ function RegisterContent() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
+                enterKeyHint="next"
                 {...register('phone')}
                 aria-invalid={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? 'register-phone-error' : undefined}
@@ -164,6 +146,7 @@ function RegisterContent() {
               <PasswordInput
                 id="register-password"
                 autoComplete="new-password"
+                enterKeyHint="done"
                 {...register('password')}
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={errors.password ? 'register-password-error' : undefined}
@@ -183,10 +166,9 @@ function RegisterContent() {
               className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <UserPlus className="w-4 h-4" aria-hidden="true" />
-              <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
+              <span>{isSubmitting ? 'Sending Verification Code...' : 'Continue & Verify Email'}</span>
             </button>
           </form>
-        )}
 
         <div className="pt-3 border-t border-slate-200 text-center text-xs text-slate-600">
           <span>Already have an account? </span>

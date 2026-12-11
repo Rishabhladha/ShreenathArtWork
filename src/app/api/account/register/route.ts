@@ -89,7 +89,7 @@ export async function POST(req: Request) {
       return createdUser;
     });
 
-    // Dispatch verification email via Gmail SMTP (non-blocking for user creation)
+    // Dispatch verification email via SMTP; roll back unverified user if email cannot be sent
     try {
       await sendEmailVerificationOtpEmail({
         email: cleanEmail,
@@ -98,6 +98,17 @@ export async function POST(req: Request) {
       });
     } catch (emailError) {
       console.error('Failed to send initial verification OTP email during registration:', emailError);
+      await prisma.emailVerificationOtp.deleteMany({ where: { email: cleanEmail } }).catch(() => {});
+      await prisma.user.delete({ where: { id: user.id } }).catch(() => {});
+      return NextResponse.json(
+        {
+          error:
+            emailError instanceof Error && emailError.name === 'EmailConfigurationError'
+              ? 'Email verification service is currently unavailable. Please contact support.'
+              : 'Unable to send verification code to your email. Please try again.',
+        },
+        { status: 500 }
+      );
     }
 
     await logActivityEvent({
@@ -110,7 +121,7 @@ export async function POST(req: Request) {
       success: true,
       requiresVerification: true,
       email: cleanEmail,
-      message: 'Account created! A 6-digit verification code has been dispatched to your email.',
+      message: 'A 6-digit verification code has been sent to your email.',
     });
   } catch (error) {
     if (

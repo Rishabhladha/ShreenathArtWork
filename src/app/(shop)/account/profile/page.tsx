@@ -8,7 +8,10 @@ import { PATHS } from '@/lib/paths';
 import { ChevronRight, Shield } from 'lucide-react';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ProfileQuickLinks } from '@/components/shop/ProfileQuickLinks';
+import { PersonalDetailsForm } from '@/components/shop/PersonalDetailsForm';
 import { SavedAddressForm } from '@/components/shop/SavedAddressForm';
+
+export const dynamic = 'force-dynamic';
 
 export default async function CustomerProfilePage() {
   const session = await getServerAuthSession();
@@ -20,7 +23,7 @@ export default async function CustomerProfilePage() {
   const [user, ordersCount, recentOrders, defaultAddress] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { name: true },
+      select: { name: true, email: true, phone: true, emailVerified: true },
     }),
     prisma.order.count({
       where: { userId: session.user.id },
@@ -90,6 +93,16 @@ export default async function CustomerProfilePage() {
 
       {/* Account Hub Quick Links */}
       <ProfileQuickLinks ordersCount={ordersCount} />
+
+      {/* Personal Details */}
+      <PersonalDetailsForm
+        initialUser={{
+          name: user?.name || session.user.name || '',
+          email: user?.email || session.user.email,
+          phone: user?.phone || null,
+          emailVerified: Boolean(user?.emailVerified ?? session.user.emailVerified),
+        }}
+      />
 
       {/* Saved Delivery Address */}
       <SavedAddressForm initialAddress={defaultAddress} defaultName={user?.name || ''} />

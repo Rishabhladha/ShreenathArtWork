@@ -342,6 +342,8 @@ export async function POST(req: Request) {
 
     // Handle COD order
     if (shippingInfo.paymentMethod === 'COD') {
+      await prisma.cartItem?.deleteMany?.({ where: { userId } }).catch(() => {});
+
       // Dispatches confirmation email
       await sendOrderConfirmationEmail({
         orderNumber: result.orderNumber,

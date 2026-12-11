@@ -3,15 +3,17 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Mail, CheckCircle2, AlertCircle, ArrowRight, RotateCw, ShieldCheck } from 'lucide-react';
+import { Mail, CheckCircle2, AlertCircle, ArrowRight, RotateCw, ShieldCheck, Lock } from 'lucide-react';
 import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
 
 function VerifyEmailForm() {
   const searchParams = useSearchParams();
-  const initialEmail = searchParams.get('email') || '';
+  const initialEmail = (searchParams.get('email') || '').trim().toLowerCase();
+  const isEmailLocked = Boolean(initialEmail);
   const callbackUrl = getSafeRedirectUrl(searchParams.get('callbackUrl'), PATHS.account.profile);
 
   const [email, setEmail] = useState(initialEmail);
+  const targetEmail = isEmailLocked ? initialEmail : email.trim().toLowerCase();
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -23,6 +25,14 @@ function VerifyEmailForm() {
   );
   const [cooldown, setCooldown] = useState(60);
   const [verifiedSuccess, setVerifiedSuccess] = useState(false);
+
+  const loginSuccessUrl = (() => {
+    const params = new URLSearchParams();
+    params.set('callbackUrl', callbackUrl);
+    params.set('verified', '1');
+    if (targetEmail) params.set('email', targetEmail);
+    return `/account/login?${params.toString()}`;
+  })();
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -37,6 +47,11 @@ function VerifyEmailForm() {
     setError(null);
     setMessage(null);
 
+    if (!targetEmail) {
+      setError('Please enter your email address.');
+      return;
+    }
+
     const cleanOtp = otp.trim();
     if (!/^\d{6}$/.test(cleanOtp)) {
       setError('Please enter the 6-digit numeric verification code.');
@@ -49,7 +64,7 @@ function VerifyEmailForm() {
       const res = await fetch(PATHS.api.auth.verifyEmail.verifyOtp, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), otp: cleanOtp }),
+        body: JSON.stringify({ email: targetEmail, otp: cleanOtp }),
       });
 
       const data = await res.json();
@@ -58,12 +73,10 @@ function VerifyEmailForm() {
       }
 
       setVerifiedSuccess(true);
-      setMessage('Email verified successfully! Preparing your account...');
+      setMessage('Account confirmed and email verified! Redirecting to sign in...');
 
       setTimeout(() => {
-        window.location.href = callbackUrl.startsWith('/checkout')
-          ? PATHS.account.login(callbackUrl)
-          : callbackUrl;
+        window.location.href = loginSuccessUrl;
       }, 1500);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to verify code');
@@ -72,7 +85,7 @@ function VerifyEmailForm() {
   };
 
   const handleResendOtp = async () => {
-    if (cooldown > 0 || resending) return;
+    if (cooldown > 0 || resending || !targetEmail) return;
     setError(null);
     setResending(true);
 
@@ -80,7 +93,7 @@ function VerifyEmailForm() {
       const res = await fetch(PATHS.api.auth.verifyEmail.sendOtp, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        body: JSON.stringify({ email: targetEmail }),
       });
 
       const data = await res.json();
@@ -88,7 +101,7 @@ function VerifyEmailForm() {
         throw new Error(data.error || 'Failed to dispatch new code');
       }
 
-      setMessage(`A fresh 6-digit code has been dispatched to ${email}.`);
+      setMessage(`A fresh 6-digit code has been dispatched to ${targetEmail}.`);
       setCooldown(60);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Could not resend code');
@@ -116,15 +129,24 @@ function VerifyEmailForm() {
           <div
             role="status"
             aria-live="polite"
-            className="p-6 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-2"
+            className="p-6 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-3"
           >
             <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto" aria-hidden="true" />
-            <p className="text-base font-semibold text-emerald-700">
-              Email Verified
+            <p className="text-base font-semibold text-emerald-800">
+              Account Created &amp; Email Verified
             </p>
             <p className="text-xs text-slate-600">
-              Your account is active. Redirecting...
+              Your account is confirmed for <strong>{targetEmail}</strong>. Redirecting to sign in...
             </p>
+            <div className="pt-1">
+              <Link
+                href={loginSuccessUrl}
+                className="btn-primary inline-flex items-center justify-center gap-1.5 text-xs min-h-[40px] px-5"
+              >
+                <span>Continue to Sign In</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         ) : (
           <>
@@ -152,9 +174,17 @@ function VerifyEmailForm() {
 
             <form onSubmit={handleVerify} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="verify-email" className="block text-xs font-medium text-slate-700">
-                  Email Address <span aria-hidden="true">*</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="verify-email" className="block text-xs font-medium text-slate-700">
+                    Email Address <span aria-hidden="true">*</span>
+                  </label>
+                  {isEmailLocked && (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                      <Lock className="w-3 h-3" aria-hidden="true" />
+                      <span>Fixed</span>
+                    </span>
+                  )}
+                </div>
                 <input
                   id="verify-email"
                   name="email"
@@ -162,9 +192,18 @@ function VerifyEmailForm() {
                   autoComplete="email"
                   spellCheck={false}
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
+                  readOnly={isEmailLocked}
+                  aria-readonly={isEmailLocked || undefined}
+                  tabIndex={isEmailLocked ? -1 : undefined}
+                  value={isEmailLocked ? initialEmail : email}
+                  onChange={(e) => {
+                    if (!isEmailLocked) setEmail(e.target.value);
+                  }}
+                  className={`w-full min-h-[44px] px-3.5 py-2 text-sm border border-slate-200 rounded-md focus-ring ${
+                    isEmailLocked
+                      ? 'bg-slate-50 text-slate-600 cursor-not-allowed'
+                      : 'bg-white text-slate-900 focus:border-blue-600'
+                  }`}
                   placeholder="name@example.com"
                 />
               </div>

@@ -101,8 +101,12 @@ export async function POST(req: Request) {
     });
   } catch (err: unknown) {
     console.error('Failed to dispatch password reset OTP:', err);
+    const isConfigErr = err instanceof Error && err.name === 'EmailConfigurationError';
+    const message = isConfigErr
+      ? 'Email service is currently unavailable. Please contact support or try again later.'
+      : 'Unable to send verification code email right now. Please try again.';
     return NextResponse.json(
-      { error: 'Internal technical error while processing password reset. Please try again.' },
+      { error: message },
       { status: 500 }
     );
   }

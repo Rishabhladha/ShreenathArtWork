@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { authClient, signIn, useSession } from '@/lib/auth-client';
-import { AlertCircle, Lock } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Lock } from 'lucide-react';
 import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
 import { PasswordInput } from '@/components/common/PasswordInput';
 
@@ -12,10 +12,12 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const rawCallbackUrl = searchParams.get('callbackUrl');
   const callbackUrl = getSafeRedirectUrl(rawCallbackUrl, PATHS.account.profile);
+  const justVerified = searchParams.get('verified') === '1';
+  const prefilledEmail = searchParams.get('email') || '';
 
   const { data: session, isPending } = useSession();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(prefilledEmail);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -74,6 +76,17 @@ function LoginForm() {
       </div>
 
       <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
+        {justVerified && !error && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-3 bg-emerald-50 border border-emerald-200 rounded-md text-xs text-emerald-800 flex items-center gap-2"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span>Your email is verified and your account is confirmed. Please sign in to continue.</span>
+          </div>
+        )}
+
         {error && (
           <div
             id="login-error"

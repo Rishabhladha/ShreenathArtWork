@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { WISHLIST_STORAGE_KEY, syncAccountWishlist } from '@/lib/account-session';
 
 export interface WishlistProduct {
   productId: string;
@@ -15,6 +16,8 @@ interface WishlistState {
   removeItem: (productId: string) => void;
   isInWishlist: (productId: string) => boolean;
   clearWishlist: () => void;
+  hydrateItems: (items: WishlistProduct[]) => void;
+  resetLocalWishlist: () => void;
 }
 
 export const useWishlistStore = create<WishlistState>()(
@@ -24,20 +27,29 @@ export const useWishlistStore = create<WishlistState>()(
       addItem: (item) => {
         if (!get().items.some((i) => i.productId === item.productId)) {
           set({ items: [...get().items, item] });
+          syncAccountWishlist('POST', { productId: item.productId });
         }
       },
       removeItem: (productId) => {
         set({ items: get().items.filter((i) => i.productId !== productId) });
+        syncAccountWishlist('DELETE', undefined, `?productId=${encodeURIComponent(productId)}`);
       },
       isInWishlist: (productId) => {
         return get().items.some((i) => i.productId === productId);
       },
       clearWishlist: () => {
         set({ items: [] });
+        syncAccountWishlist('DELETE', undefined, '?all=true');
+      },
+      hydrateItems: (items) => {
+        set({ items });
+      },
+      resetLocalWishlist: () => {
+        set({ items: [] });
       },
     }),
     {
-      name: 'kcartworks_wishlist_v1',
+      name: WISHLIST_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
     }
   )

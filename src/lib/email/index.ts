@@ -1,6 +1,13 @@
 import nodemailer from 'nodemailer';
 import { formatPrice } from '@/lib/money';
 
+export class EmailConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EmailConfigurationError';
+  }
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -10,13 +17,47 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function cleanEnvValue(value?: string): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function isRetryableConnectionError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = String((error as { code?: unknown }).code || '').toUpperCase();
+  return (
+    code === 'ETIMEDOUT' ||
+    code === 'ECONNREFUSED' ||
+    code === 'ENETUNREACH' ||
+    code === 'ESOCKET' ||
+    code === 'ECONNRESET' ||
+    code === 'EAI_AGAIN'
+  );
+}
+
 let cachedTransporter: { authKey: string; client: nodemailer.Transporter } | null = null;
 
-function getTransporter(user: string, pass: string): nodemailer.Transporter {
-  const host = process.env.SMTP_HOST?.trim();
-  const port = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : undefined;
-  const secure = process.env.SMTP_SECURE === 'true';
-  const authKey = `${host || 'gmail'}:${port || ''}:${user}:${pass}`;
+function getTransporter(
+  user: string,
+  pass: string,
+  override?: { host: string; port: number; secure: boolean }
+): nodemailer.Transporter {
+  const host = override?.host ?? cleanEnvValue(process.env.SMTP_HOST);
+  const rawPort = override?.port ?? (process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : undefined);
+  const port = rawPort && Number.isFinite(rawPort) ? rawPort : undefined;
+  const rawSecure = cleanEnvValue(process.env.SMTP_SECURE);
+  const secure =
+    override?.secure ?? (rawSecure !== undefined ? rawSecure === 'true' : port === 465);
+
+  const authKey = `${host || 'gmail'}:${port || ''}:${secure}:${user}:${pass}`;
   if (!cachedTransporter || cachedTransporter.authKey !== authKey) {
     cachedTransporter = {
       authKey,
@@ -26,6 +67,7 @@ function getTransporter(user: string, pass: string): nodemailer.Transporter {
               host,
               port: port || 587,
               secure,
+              ...(port === 587 && !secure ? { requireTLS: true } : {}),
               auth: { user, pass },
               connectionTimeout: 10_000,
               greetingTimeout: 10_000,
@@ -44,6 +86,37 @@ function getTransporter(user: string, pass: string): nodemailer.Transporter {
   return cachedTransporter.client;
 }
 
+async function sendViaResendApi(params: {
+  apiKey: string;
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  label: string;
+}): Promise<void> {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${params.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: params.from,
+      to: [params.to],
+      subject: params.subject,
+      text: params.text,
+      html: params.html,
+    }),
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.text().catch(() => '');
+    throw new Error(`Resend API error (${res.status}) for ${params.label}: ${errorBody}`);
+  }
+  console.log(`${params.label} email dispatched via Resend API to ${params.to}`);
+}
+
 async function sendSmtpMail(params: {
   to: string;
   subject: string;
@@ -52,17 +125,57 @@ async function sendSmtpMail(params: {
   label: string;
   throwOnError?: boolean;
 }): Promise<void> {
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS?.replace(/\s+/g, '');
+  const user =
+    cleanEnvValue(process.env.SMTP_USER) ||
+    cleanEnvValue(process.env.EMAIL_USER) ||
+    cleanEnvValue(process.env.GMAIL_USER);
+  const pass = (
+    cleanEnvValue(process.env.SMTP_PASS) ||
+    cleanEnvValue(process.env.EMAIL_PASS) ||
+    cleanEnvValue(process.env.GMAIL_PASS) ||
+    cleanEnvValue(process.env.GMAIL_APP_PASSWORD)
+  )?.replace(/\s+/g, '');
+  const resendApiKey = cleanEnvValue(process.env.RESEND_API_KEY);
+
   if (!user || !pass) {
+    if (resendApiKey) {
+      const resendFrom =
+        cleanEnvValue(process.env.SMTP_FROM) ||
+        cleanEnvValue(process.env.EMAIL_FROM) ||
+        'KC Art <onboarding@resend.dev>';
+      try {
+        await sendViaResendApi({
+          apiKey: resendApiKey,
+          from: resendFrom,
+          to: params.to,
+          subject: params.subject,
+          text: params.text,
+          html: params.html,
+          label: params.label,
+        });
+        return;
+      } catch (resendErr) {
+        console.error(`Failed to send ${params.label} email via Resend:`, resendErr);
+        if (params.throwOnError) throw resendErr;
+        return;
+      }
+    }
+
     console.warn(`[email] SMTP_USER or SMTP_PASS is unset; skipping ${params.label} email.`);
     if (params.throwOnError && process.env.NODE_ENV !== 'test') {
-      throw new Error(`SMTP credentials are not configured for ${params.label}.`);
+      throw new EmailConfigurationError(
+        `Email credentials (SMTP_USER/SMTP_PASS or RESEND_API_KEY) are not configured for ${params.label}.`
+      );
     }
     return;
   }
 
-  const from = process.env.SMTP_FROM?.trim() || `"KC Art" <${user}>`;
+  const from =
+    cleanEnvValue(process.env.SMTP_FROM) ||
+    cleanEnvValue(process.env.EMAIL_FROM) ||
+    `"KC Art" <${user}>`;
+  const hasExplicitHost = Boolean(cleanEnvValue(process.env.SMTP_HOST));
+
   try {
     const mailer = getTransporter(user, pass);
     await mailer.sendMail({
@@ -75,6 +188,48 @@ async function sendSmtpMail(params: {
     console.log(`${params.label} email dispatched via SMTP to ${params.to}`);
   } catch (error) {
     cachedTransporter = null;
+
+    // On serverless/cloud platforms where Gmail port 465 can time out or be blocked, retry once on port 587 STARTTLS
+    if (!hasExplicitHost && isRetryableConnectionError(error)) {
+      try {
+        const starttlsMailer = getTransporter(user, pass, {
+          host: 'smtp.gmail.com',
+          port: 587,
+          secure: false,
+        });
+        await starttlsMailer.sendMail({
+          from,
+          to: params.to,
+          subject: params.subject,
+          text: params.text,
+          html: params.html,
+        });
+        console.log(`${params.label} email dispatched via Gmail STARTTLS (587) to ${params.to}`);
+        return;
+      } catch (retryError) {
+        cachedTransporter = null;
+        console.error(`Failed to send ${params.label} email via Gmail STARTTLS fallback:`, retryError);
+      }
+    }
+
+    // Fall back to Resend HTTP API if configured
+    if (resendApiKey) {
+      try {
+        await sendViaResendApi({
+          apiKey: resendApiKey,
+          from: cleanEnvValue(process.env.EMAIL_FROM) || cleanEnvValue(process.env.SMTP_FROM) || 'KC Art <onboarding@resend.dev>',
+          to: params.to,
+          subject: params.subject,
+          text: params.text,
+          html: params.html,
+          label: params.label,
+        });
+        return;
+      } catch (resendError) {
+        console.error(`Resend fallback also failed for ${params.label}:`, resendError);
+      }
+    }
+
     console.error(`Failed to send ${params.label} email via SMTP:`, error);
     if (params.throwOnError) {
       throw error;

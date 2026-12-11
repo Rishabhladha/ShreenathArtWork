@@ -211,6 +211,8 @@ export async function POST(req: Request) {
       );
     }
 
+    await prisma.cartItem?.deleteMany?.({ where: { userId: session.user.id } }).catch(() => {});
+
     // Send confirmation email
     let addressSnapshot: {
       addressLine1: string;

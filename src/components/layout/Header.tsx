@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCartStore } from '@/store/cart-store';
 import { useWishlistStore } from '@/store/wishlist-store';
-import { useSession, signOut } from '@/lib/auth-client';
+import { useSession } from '@/lib/auth-client';
+import { performClientSignOut } from '@/lib/client-logout';
 import { useMounted } from '@/hooks/use-mounted';
 import {
   ShoppingBag,
@@ -191,15 +192,13 @@ export function Header({ siteSettings }: { siteSettings?: HeaderSiteSettings | n
   const handleMobileSignOut = () => {
     if (signingOut) return;
     setSigningOut(true);
-    signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          setMobileMenuOpen(false);
-          window.location.href = PATHS.home;
-        },
-        onError: () => {
-          setSigningOut(false);
-        },
+    performClientSignOut({
+      redirectTo: PATHS.home,
+      onSuccessBeforeRedirect: () => {
+        setMobileMenuOpen(false);
+      },
+      onError: () => {
+        setSigningOut(false);
       },
     });
   };

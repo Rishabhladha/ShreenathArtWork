@@ -62,6 +62,20 @@ export const registerSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120),
+  phone: z
+    .string()
+    .trim()
+    .transform((val) => val.replace(/\D/g, '').slice(-10))
+    .refine(
+      (val) => val === '' || /^[6-9]\d{9}$/.test(val),
+      'Please enter a valid 10-digit Indian mobile number'
+    )
+    .optional()
+    .default(''),
+});
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email('Valid email is required')),
 });

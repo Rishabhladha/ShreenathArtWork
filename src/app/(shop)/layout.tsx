@@ -4,6 +4,7 @@ import { Footer } from '@/components/layout/Footer';
 import { CartDrawer } from '@/components/layout/CartDrawer';
 import { MobileBottomBar } from '@/components/layout/MobileBottomBar';
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
+import { AccountSync } from '@/components/layout/AccountSync';
 import { getSiteSettings } from '@/lib/settings';
 
 export default async function ShopLayout({
@@ -15,6 +16,7 @@ export default async function ShopLayout({
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
+      <AccountSync />
       <AnnouncementBar
         text={settings?.announcementBarText ?? null}
         active={settings?.announcementBarActive ?? false}

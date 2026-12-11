@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { calculateCouponDiscount, formatPrice } from '@/lib/money';
+import { CART_STORAGE_KEY, syncAccountCart } from '@/lib/account-session';
 
 export interface CartItem {
   id: string; // unique key: `${productId}-${variantId}`
@@ -71,6 +72,8 @@ interface CartState {
   updateQuantity: (id: string, quantity: number) => void;
   removeItem: (id: string) => void;
   clearCart: () => void;
+  hydrateItems: (items: CartItem[]) => void;
+  resetLocalCart: () => void;
   setDrawerOpen: (open: boolean) => void;
   applyCoupon: (coupon: AppliedCoupon) => void;
   removeCoupon: () => void;
@@ -114,6 +117,13 @@ export const useCartStore = create<CartState>()(
           coupon: nextCoupon,
           couponNotice: null,
         });
+
+        syncAccountCart('POST', {
+          productId: itemData.productId,
+          variantId: itemData.variantId,
+          quantity: Math.min(itemData.quantity, itemData.maxStock),
+          mode: 'add',
+        });
       },
 
       updateQuantity: (id, quantity) => {
@@ -122,6 +132,7 @@ export const useCartStore = create<CartState>()(
           return;
         }
 
+        const targetItem = get().items.find((item) => item.id === id);
         const nextItems = get().items.map((item) => {
           if (item.id === id) {
             const clamped = Math.min(quantity, item.maxStock);
@@ -136,9 +147,17 @@ export const useCartStore = create<CartState>()(
           coupon: nextCoupon,
           couponNotice: notice,
         });
+
+        if (targetItem) {
+          syncAccountCart('PATCH', {
+            variantId: targetItem.variantId,
+            quantity: Math.min(quantity, targetItem.maxStock),
+          });
+        }
       },
 
       removeItem: (id) => {
+        const targetItem = get().items.find((item) => item.id === id);
         const nextItems = get().items.filter((item) => item.id !== id);
         const { coupon: nextCoupon, notice } = recalculateCoupon(get().coupon, nextItems);
         set({
@@ -146,10 +165,28 @@ export const useCartStore = create<CartState>()(
           coupon: nextCoupon,
           couponNotice: notice,
         });
+
+        if (targetItem) {
+          syncAccountCart('DELETE', undefined, `?variantId=${encodeURIComponent(targetItem.variantId)}`);
+        }
       },
 
       clearCart: () => {
         set({ items: [], coupon: null, couponNotice: null });
+        syncAccountCart('DELETE', undefined, '?all=true');
+      },
+
+      hydrateItems: (items) => {
+        const { coupon: nextCoupon, notice } = recalculateCoupon(get().coupon, items);
+        set({
+          items,
+          coupon: nextCoupon,
+          couponNotice: notice,
+        });
+      },
+
+      resetLocalCart: () => {
+        set({ items: [], isDrawerOpen: false, coupon: null, couponNotice: null });
       },
 
       setDrawerOpen: (open) => {
@@ -178,7 +215,7 @@ export const useCartStore = create<CartState>()(
       },
     }),
     {
-      name: 'kcartworks_cart_v1',
+      name: CART_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ items: state.items, coupon: state.coupon }),
     }

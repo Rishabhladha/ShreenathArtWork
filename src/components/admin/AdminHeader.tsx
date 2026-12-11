@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { signOut } from '@/lib/auth-client';
+import { performClientSignOut } from '@/lib/client-logout';
 import { LogOut, ExternalLink, Menu, X, Shield } from 'lucide-react';
 import { Role } from '@prisma/client';
 import { PATHS, isPathActive } from '@/lib/paths';
@@ -111,12 +111,8 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               <button
                 type="button"
                 onClick={() =>
-                  signOut({
-                    fetchOptions: {
-                      onSuccess: () => {
-                        window.location.href = PATHS.admin.login();
-                      },
-                    },
+                  performClientSignOut({
+                    redirectTo: PATHS.admin.login(),
                   })
                 }
                 className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors focus-ring cursor-pointer"
@@ -241,12 +237,8 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               <button
                 type="button"
                 onClick={() =>
-                  signOut({
-                    fetchOptions: {
-                      onSuccess: () => {
-                        window.location.href = PATHS.admin.login();
-                      },
-                    },
+                  performClientSignOut({
+                    redirectTo: PATHS.admin.login(),
                   })
                 }
                 className="w-full min-h-[44px] py-2 px-3 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md font-medium flex items-center justify-center gap-1.5 transition-colors focus-ring"

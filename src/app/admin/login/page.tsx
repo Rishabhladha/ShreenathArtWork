@@ -3,7 +3,8 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { signIn, signOut, useSession } from '@/lib/auth-client';
+import { signIn, useSession } from '@/lib/auth-client';
+import { performClientSignOut } from '@/lib/client-logout';
 import { Shield, Lock, AlertCircle, LogOut, Info } from 'lucide-react';
 import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
 import { PasswordInput } from '@/components/common/PasswordInput';
@@ -105,7 +106,7 @@ function AdminLoginForm() {
                 </Link>
                 <button
                   type="button"
-                  onClick={() => signOut()}
+                  onClick={() => performClientSignOut({ redirectTo: PATHS.admin.login() })}
                   className="text-red-600 dark:text-red-400 hover:underline font-medium flex items-center gap-1 min-h-[36px] px-2"
                 >
                   <LogOut className="w-3 h-3" />

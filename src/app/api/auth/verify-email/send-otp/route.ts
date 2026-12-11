@@ -92,8 +92,12 @@ export async function POST(req: Request) {
     });
   } catch (err: unknown) {
     console.error('Failed to send verification OTP:', err);
+    const isConfigErr = err instanceof Error && err.name === 'EmailConfigurationError';
+    const message = isConfigErr
+      ? 'Email service is currently unavailable. Please contact support or try again later.'
+      : 'Unable to send verification code email right now. Please try again.';
     return NextResponse.json(
-      { error: 'Technical error dispatching verification code. Please try again.' },
+      { error: message },
       { status: 500 }
     );
   }

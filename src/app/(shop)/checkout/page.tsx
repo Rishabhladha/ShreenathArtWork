@@ -156,27 +156,34 @@ export default function CheckoutPage() {
   const sessionUserId = session?.user?.id || '';
   const sessionUserName = session?.user?.name || '';
   const sessionUserEmail = session?.user?.email || '';
+  const sessionUserPhone = session?.user?.phone || '';
   useEffect(() => {
     if (!draftHydrated) return;
-    if (sessionUserName || sessionUserEmail) {
+    if (sessionUserName || sessionUserEmail || sessionUserPhone) {
       queueMicrotask(() => {
         setFormData((prev) => {
           const newName = prev.customerName || sessionUserName;
           const newEmail = prev.customerEmail || sessionUserEmail;
-          if (prev.customerName === newName && prev.customerEmail === newEmail) {
+          const newPhone = prev.customerPhone || sessionUserPhone;
+          if (
+            prev.customerName === newName &&
+            prev.customerEmail === newEmail &&
+            prev.customerPhone === newPhone
+          ) {
             return prev;
           }
           const updated = {
             ...prev,
             customerName: newName,
             customerEmail: newEmail,
+            customerPhone: newPhone,
           };
           saveCheckoutDraft(updated);
           return updated;
         });
       });
     }
-  }, [draftHydrated, sessionUserName, sessionUserEmail]);
+  }, [draftHydrated, sessionUserName, sessionUserEmail, sessionUserPhone]);
 
   // Pre-fill empty checkout address fields from the user's saved default Address
   useEffect(() => {

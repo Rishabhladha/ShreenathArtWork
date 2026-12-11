@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { signOut } from '@/lib/auth-client';
+import { performClientSignOut } from '@/lib/client-logout';
 import { LogOut } from 'lucide-react';
 import { PATHS } from '@/lib/paths';
 
@@ -11,14 +11,10 @@ export function SignOutButton() {
   const handleSignOut = () => {
     if (signingOut) return;
     setSigningOut(true);
-    signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          window.location.href = PATHS.home;
-        },
-        onError: () => {
-          setSigningOut(false);
-        },
+    performClientSignOut({
+      redirectTo: PATHS.home,
+      onError: () => {
+        setSigningOut(false);
       },
     });
   };
