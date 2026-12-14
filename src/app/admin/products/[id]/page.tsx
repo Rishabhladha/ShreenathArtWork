@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { ProductForm } from '@/components/admin/ProductForm';
 import { PATHS } from '@/lib/paths';
+import { isValidObjectId } from '@/lib/account-sync-server';
 
 interface EditProductPageProps {
   params: Promise<{ id: string }>;
@@ -17,6 +18,9 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   }
 
   const { id } = await params;
+  if (!isValidObjectId(id)) {
+    notFound();
+  }
 
   let product;
   let categories;

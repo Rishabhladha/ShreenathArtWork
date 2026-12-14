@@ -16,8 +16,13 @@ export class RealRazorpayProvider implements PaymentProvider {
   private keySecret: string;
 
   constructor() {
-    this.keyId = process.env.RAZORPAY_KEY_ID || '';
-    this.keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+    const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+    if (!keyId || !keySecret) {
+      throw new Error('Razorpay API keys not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.');
+    }
+    this.keyId = keyId;
+    this.keySecret = keySecret;
   }
 
   async createOrder(
@@ -37,6 +42,7 @@ export class RealRazorpayProvider implements PaymentProvider {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ amount, currency, receipt }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
@@ -77,12 +83,39 @@ export class RealRazorpayProvider implements PaymentProvider {
     }
 
     const isValid = crypto.timingSafeEqual(expectedBuf, actualBuf);
+    if (!isValid) {
+      return {
+        isValid: false,
+        paymentId,
+        orderId,
+      };
+    }
 
-    return {
-      isValid,
-      paymentId,
-      orderId,
-    };
+    try {
+      const fetched = await this.fetchPayment(paymentId);
+      if (fetched.status === 'failed') {
+        return {
+          isValid: false,
+          paymentId,
+          orderId,
+        };
+      }
+      return {
+        isValid: true,
+        paymentId,
+        orderId,
+        method: fetched.method ? fetched.method.toUpperCase() : 'ONLINE',
+        fee: typeof fetched.fee === 'number' ? fetched.fee : 0,
+      };
+    } catch {
+      return {
+        isValid: true,
+        paymentId,
+        orderId,
+        method: 'ONLINE',
+        fee: 0,
+      };
+    }
   }
 
   async fetchPayment(id: string): Promise<FetchPaymentResult> {
@@ -90,8 +123,9 @@ export class RealRazorpayProvider implements PaymentProvider {
       throw new Error('Razorpay credentials missing.');
     }
     const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64');
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${id}`, {
+    const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(id)}`, {
       headers: { Authorization: `Basic ${auth}` },
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
@@ -105,6 +139,7 @@ export class RealRazorpayProvider implements PaymentProvider {
       status: data.status,
       amount: data.amount,
       method: data.method,
+      fee: typeof data.fee === 'number' ? data.fee : undefined,
       createdAt: data.created_at,
     };
   }
@@ -114,10 +149,11 @@ export class RealRazorpayProvider implements PaymentProvider {
       throw new Error('Razorpay credentials missing.');
     }
     const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64');
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}/refund`, {
+    const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
       method: 'POST',
       headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ amount }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
@@ -135,8 +171,11 @@ export class RealRazorpayProvider implements PaymentProvider {
   }
 
   verifyWebhook(rawBody: string, signature: string): boolean {
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || this.keySecret;
-    if (!signature || typeof signature !== 'string' || !secret) return false;
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
+    if (!secret) {
+      throw new Error('RAZORPAY_WEBHOOK_SECRET is not configured.');
+    }
+    if (!signature || typeof signature !== 'string') return false;
     const expectedSignature = crypto
       .createHmac('sha256', secret)
       .update(rawBody)

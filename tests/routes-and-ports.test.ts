@@ -101,16 +101,19 @@ describe('Routes & Port Configuration Audit', () => {
       expect(resolveSiteUrl()).toBe('http://localhost:4100');
     });
 
-    it('trusts matching localhost and 127.0.0.1 origins for custom ports in auth', () => {
+    it('trusts matching localhost and 127.0.0.1 origins for custom ports in auth without trusting arbitrary Host headers', () => {
       const req = new Request('http://localhost:3001/api/auth/sign-in/email', {
         headers: {
-          host: 'localhost:3001',
+          host: 'evil.example:3001',
+          'x-forwarded-host': 'evil2.example',
         },
       });
       const origins = resolveTrustedOrigins(req);
       expect(origins).toContain('http://localhost:3001');
       expect(origins).toContain('http://127.0.0.1:3001');
       expect(origins).not.toContain('http://www.localhost:3001');
+      expect(origins).not.toContain('http://evil.example:3001');
+      expect(origins).not.toContain('https://evil2.example');
       expect(normalizeAuthOrigin(' "http://localhost:3001/" ')).toBe('http://localhost:3001');
     });
   });
@@ -247,6 +250,7 @@ describe('Routes & Port Configuration Audit', () => {
     it('redirects unauthenticated admin requests preserving query string and port', async () => {
       const getSessionSpy = vi.spyOn(auth.api, 'getSession').mockResolvedValueOnce(null as never);
       const req = {
+        method: 'GET',
         nextUrl: new URL('http://localhost:3001/admin/orders?status=PLACED'),
         url: 'http://localhost:3001/admin/orders?status=PLACED',
         headers: new Headers(),
@@ -264,6 +268,7 @@ describe('Routes & Port Configuration Audit', () => {
       const getSessionSpy = vi.spyOn(auth.api, 'getSession').mockResolvedValue(null as never);
 
       const nonAdminReq = {
+        method: 'GET',
         nextUrl: new URL('http://localhost:3001/admin-info'),
         url: 'http://localhost:3001/admin-info',
         headers: new Headers(),
@@ -273,6 +278,7 @@ describe('Routes & Port Configuration Audit', () => {
       expect(getSessionSpy).not.toHaveBeenCalled();
 
       const apiAdminReq = {
+        method: 'GET',
         nextUrl: new URL('http://localhost:3001/api/admin/orders/ord_1'),
         url: 'http://localhost:3001/api/admin/orders/ord_1',
         headers: new Headers(),
@@ -316,7 +322,7 @@ describe('Routes & Port Configuration Audit', () => {
   });
 
   describe('Malformed ObjectId P2023 handling in Admin routes', () => {
-    it('returns 404 instead of 500 when Prisma throws P2023 on admin customer or order route', async () => {
+    it('returns 400 instead of 500 when Prisma throws P2023 on admin customer or order route', async () => {
       const p2023 = new Prisma.PrismaClientKnownRequestError('Malformed ObjectID', {
         code: 'P2023',
         clientVersion: '6.19.3',
@@ -342,7 +348,7 @@ describe('Routes & Port Configuration Audit', () => {
         }),
         { params: Promise.resolve({ id: 'bad-id' }) }
       );
-      expect(custRes.status).toBe(404);
+      expect(custRes.status).toBe(400);
 
       const { PUT: putOrder } = await import('@/app/api/admin/orders/[id]/route');
       const ordRes = await putOrder(
@@ -353,7 +359,7 @@ describe('Routes & Port Configuration Audit', () => {
         }),
         { params: Promise.resolve({ id: 'bad-id' }) }
       );
-      expect(ordRes.status).toBe(404);
+      expect(ordRes.status).toBe(400);
 
       vi.doUnmock('@/lib/auth');
     });

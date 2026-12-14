@@ -150,7 +150,9 @@ export default function CartPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-4">
-          {items.map((item) => (
+          {items.map((item) => {
+            const imageSrc = item.image?.trim() ? item.image : '/placeholder-artwork.svg';
+            return (
             <article
               key={item.id}
               className="p-3.5 sm:p-4 bg-white border border-slate-200 rounded-lg grid grid-cols-[5rem_minmax(0,1fr)] sm:flex sm:flex-row gap-x-3.5 gap-y-3 sm:gap-5 items-start sm:items-center"
@@ -160,9 +162,10 @@ export default function CartPage() {
                 className="relative block w-20 h-24 sm:w-24 sm:h-28 shrink-0 bg-slate-50 border border-slate-200 overflow-hidden rounded-md focus-ring"
               >
                 <Image
-                  src={item.image?.trim() ? item.image : '/placeholder-artwork.svg'}
+                  src={imageSrc}
                   alt={item.title}
                   fill
+                  unoptimized={imageSrc.toLowerCase().endsWith('.svg')}
                   sizes="(max-width: 639px) 80px, 96px"
                   className="object-cover"
                 />
@@ -238,7 +241,8 @@ export default function CartPage() {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
 
         {/* Order Summary */}

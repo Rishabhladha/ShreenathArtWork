@@ -1,3 +1,4 @@
+const DEFAULT_SITE_URL = 'https://kcartworks.com';
 const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i;
 const IPV4_HOST_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 
@@ -53,7 +54,7 @@ export function resolvePort(rawPort?: string | null, fallback = '3000'): string 
 /**
  * Resolves the canonical site origin for metadata, sitemaps, robots.txt, and auth.
  */
-export function resolveSiteUrl(fallback = 'https://kcartworks.com'): string {
+export function resolveSiteUrl(fallback = DEFAULT_SITE_URL): string {
   const configured =
     normalizeOrigin(process.env.NEXT_PUBLIC_SITE_URL) ||
     normalizeOrigin(process.env.BETTER_AUTH_URL) ||
@@ -65,10 +66,26 @@ export function resolveSiteUrl(fallback = 'https://kcartworks.com'): string {
     return configured;
   }
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (
+    process.env.NODE_ENV === 'development' ||
+    (process.env.NODE_ENV !== 'production' && Boolean(process.env.PORT?.trim()))
+  ) {
     const port = resolvePort(process.env.PORT, '3000');
     return `http://localhost:${port}`;
   }
 
   return fallback;
+}
+
+export function getSiteUrl(): string {
+  return resolveSiteUrl(DEFAULT_SITE_URL);
+}
+
+export function toAbsoluteSiteUrl(pathOrUrl: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) {
+    return pathOrUrl;
+  }
+  const base = getSiteUrl();
+  const normalizedPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return `${base}${normalizedPath}`;
 }

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { logAuditAction } from '@/lib/audit';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -17,14 +18,20 @@ export async function PUT(req: Request, { params }: RouteProps) {
   const { id } = await params;
 
   try {
-    const body = await req.json();
-    const { isActive } = body;
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+    const { isActive } = body as { isActive?: unknown };
 
     if (typeof isActive !== 'boolean') {
       return NextResponse.json({ error: 'isActive boolean flag required' }, { status: 400 });
     }
 
-    const targetUser = await prisma.user.findUnique({ where: { id } });
+    const targetUser = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, role: true, email: true, isActive: true },
+    });
     if (!targetUser) {
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
     }
@@ -48,6 +55,17 @@ export async function PUT(req: Request, { params }: RouteProps) {
       const updatedUser = await tx.user.update({
         where: { id },
         data: { isActive },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          isActive: true,
+          emailVerified: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       });
 
       if (!isActive) {
@@ -70,10 +88,10 @@ export async function PUT(req: Request, { params }: RouteProps) {
 
     return NextResponse.json({ success: true, user });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      (error.code === 'P2023' || error.code === 'P2025')
-    ) {
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid customer ID format' }, { status: 400 });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
     }
     console.error('Customer update error:', error);

@@ -7,7 +7,10 @@ export function trackActivity(eventType: string, metadata?: Record<string, unkno
     try {
       sessionId = sessionStorage.getItem('art_session_id') || undefined;
       if (!sessionId) {
-        sessionId = 'sess_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        sessionId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? `sess_${crypto.randomUUID()}`
+            : `sess_${Date.now().toString(36)}`;
         sessionStorage.setItem('art_session_id', sessionId);
       }
     } catch {

@@ -406,8 +406,8 @@ export default function CheckoutPage() {
         throw new Error(data.error || 'Failed to process order. Please try again.');
       }
 
-      // If COD, clear cart & draft and redirect to order confirmed
-      if (data.paymentMethod === 'COD') {
+      // If COD or 100%-discounted zero-total order, clear cart & draft and redirect to order confirmed
+      if (data.paymentMethod === 'COD' || data.zeroTotalConfirmed) {
         clearCheckoutDraft();
         clearCart();
         router.push(PATHS.orderConfirmed(data.orderNumber));
@@ -416,7 +416,6 @@ export default function CheckoutPage() {
 
       // If Online Payment (Simulated Razorpay Simulator)
       if (data.isSimulated) {
-        clearCheckoutDraft();
         router.push(
           PATHS.checkoutSimulator({
             orderId: data.orderId,
@@ -429,26 +428,33 @@ export default function CheckoutPage() {
         // Real Razorpay SDK integration
         const loadScript = () => {
           return new Promise<boolean>((resolve) => {
-            if ((window as unknown as { Razorpay: unknown }).Razorpay) {
+            if (typeof (window as unknown as { Razorpay?: unknown }).Razorpay === 'function') {
               return resolve(true);
             }
             const script = document.createElement('script');
             script.src = 'https://checkout.razorpay.com/v1/checkout.js';
             script.onload = () => resolve(true);
-            script.onerror = () => resolve(false);
+            script.onerror = () => {
+              script.remove();
+              resolve(false);
+            };
             document.body.appendChild(script);
           });
         };
 
         const loaded = await loadScript();
-        if (!loaded) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const RazorpayConstructor = (window as unknown as { Razorpay?: any }).Razorpay;
+        if (!loaded || typeof RazorpayConstructor !== 'function') {
           await fetch(PATHS.api.payments.fail, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ orderId: data.orderId, reason: 'Failed to load Razorpay SDK' }),
-          });
+          }).catch(() => {});
           throw new Error('Unable to load payment gateway. Please check your internet connection.');
         }
+
+        let settled = false;
 
         const options = {
           key: data.keyId,
@@ -470,6 +476,7 @@ export default function CheckoutPage() {
             razorpay_order_id: string;
             razorpay_signature: string;
           }) => {
+            settled = true;
             try {
               const verifyRes = await fetch(PATHS.api.payments.verify, {
                 method: 'POST',
@@ -499,6 +506,8 @@ export default function CheckoutPage() {
           },
           modal: {
             ondismiss: async () => {
+              if (settled) return;
+              settled = true;
               await fetch(PATHS.api.payments.fail, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -506,7 +515,7 @@ export default function CheckoutPage() {
                   orderId: data.orderId,
                   reason: 'cancelled',
                 }),
-              });
+              }).catch(() => {});
               setServerError('Payment was cancelled. Your reserved items have been restored.');
               setSubmitting(false);
               focusErrorBanner();
@@ -514,9 +523,25 @@ export default function CheckoutPage() {
           },
         };
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const RazorpayConstructor = (window as unknown as { Razorpay: any }).Razorpay;
         const rzp = new RazorpayConstructor(options);
+        if (typeof rzp.on === 'function') {
+          rzp.on('payment.failed', async (failResponse: { error?: { description?: string } }) => {
+            if (settled) return;
+            settled = true;
+            const reason = failResponse?.error?.description || 'Payment failed';
+            await fetch('/api/payments/fail', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderId: data.orderId,
+                reason,
+              }),
+            }).catch(() => {});
+            setServerError(`${reason}. Your reserved items have been restored.`);
+            setSubmitting(false);
+            focusErrorBanner();
+          });
+        }
         rzp.open();
       }
     } catch (err: unknown) {

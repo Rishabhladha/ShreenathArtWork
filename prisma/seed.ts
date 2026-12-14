@@ -13,23 +13,25 @@ if (typeof process.loadEnvFile === "function") {
 const prisma = new PrismaClient();
 
 async function main() {
+  const isProd = process.env.NODE_ENV === "production";
+  if (isProd && process.env.ALLOW_PROD_SEED !== "true") {
+    throw new Error('Refusing to run seed script in production without ALLOW_PROD_SEED="true".');
+  }
+
   console.log("Seeding database...");
 
   // 1. Seed Admin from Environment
-  const adminEmail = process.env.ADMIN_EMAIL || "owner@kcartworks.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "AdminPassword2026!";
-  const adminName = process.env.ADMIN_NAME || "Gallery Curator";
-
-  const passwordHash = await bcrypt.hash(adminPassword, 10);
+  const adminEmail = process.env.ADMIN_EMAIL?.trim() || "owner@kcartworks.com";
+  const envAdminPassword = process.env.ADMIN_PASSWORD?.trim();
+  if (isProd && !envAdminPassword) {
+    throw new Error("ADMIN_PASSWORD must be explicitly set when seeding in production.");
+  }
+  const adminPassword = envAdminPassword || "AdminPassword2026!";
+  const adminName = process.env.ADMIN_NAME?.trim() || "Gallery Curator";
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: {
-      name: adminName,
-      role: Role.OWNER,
-      emailVerified: true,
-      isActive: true,
-    },
+    update: {},
     create: {
       email: adminEmail,
       name: adminName,
@@ -43,12 +45,8 @@ async function main() {
   const existingAdminAccount = await prisma.account.findFirst({
     where: { userId: admin.id, providerId: "credential" },
   });
-  if (existingAdminAccount) {
-    await prisma.account.update({
-      where: { id: existingAdminAccount.id },
-      data: { password: passwordHash },
-    });
-  } else {
+  if (!existingAdminAccount) {
+    const passwordHash = await bcrypt.hash(adminPassword, 10);
     await prisma.account.create({
       data: {
         userId: admin.id,
@@ -60,49 +58,34 @@ async function main() {
   }
   console.log(`Admin user ensured: ${admin.email}`);
 
-  // 2. Seed Default Site Settings
+  // 2. Seed Default Site Settings (only overwrite on re-run when SEED_RESET_SETTINGS="true")
+  const defaultSiteSettings = {
+    businessName: "KC Art",
+    address: "Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301",
+    phone: "9079901405",
+    email: "kcartworks@gmail.com",
+    openingHours: "Monday to Sunday: 9:00 AM to 8:30 PM",
+    instagramUrl: "https://instagram.com/kcartworks",
+    facebookUrl: "",
+    freeShippingThreshold: 0,
+    standardShippingCharge: 19900, // Rs 199 in paise
+    gstEnabled: true,
+    gstRatePercent: 12,
+    codEnabled: true,
+    paymentModeDisplay: "Razorpay Secure (UPI, Cards, Netbanking)",
+    announcementBarText: "",
+    announcementBarActive: false,
+    policyTerms: "Standard gallery terms apply. All artworks are handcrafted in Nathdwara.",
+    policyPrivacy: "We respect your privacy under the Digital Personal Data Protection Act 2023.",
+    policyShipping: "Standard delivery time is 5 to 7 business days for framed works.",
+  };
+
   await prisma.siteSettings.upsert({
     where: { key: "default" },
-    update: {
-      businessName: "KC Art",
-      address: "Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301",
-      phone: "9079901405",
-      email: "kcartworks@gmail.com",
-      openingHours: "Monday to Sunday: 9:00 AM to 8:30 PM",
-      instagramUrl: "https://instagram.com/kcartworks",
-      facebookUrl: "",
-      freeShippingThreshold: 0,
-      standardShippingCharge: 19900, // Rs 199 in paise
-      gstEnabled: true,
-      gstRatePercent: 12,
-      codEnabled: true,
-      paymentModeDisplay: "Razorpay Secure (UPI, Cards, Netbanking)",
-      announcementBarText: "",
-      announcementBarActive: false,
-      policyTerms: "Standard gallery terms apply. All artworks are handcrafted in Nathdwara.",
-      policyPrivacy: "We respect your privacy under the Digital Personal Data Protection Act 2023.",
-      policyShipping: "Standard delivery time is 5 to 7 business days for framed works.",
-    },
+    update: process.env.SEED_RESET_SETTINGS === "true" ? defaultSiteSettings : {},
     create: {
       key: "default",
-      businessName: "KC Art",
-      address: "Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301",
-      phone: "9079901405",
-      email: "kcartworks@gmail.com",
-      openingHours: "Monday to Sunday: 9:00 AM to 8:30 PM",
-      instagramUrl: "https://instagram.com/kcartworks",
-      facebookUrl: "",
-      freeShippingThreshold: 0,
-      standardShippingCharge: 19900,
-      gstEnabled: true,
-      gstRatePercent: 12,
-      codEnabled: true,
-      paymentModeDisplay: "Razorpay Secure (UPI, Cards, Netbanking)",
-      announcementBarText: "",
-      announcementBarActive: false,
-      policyTerms: "Standard gallery terms apply. All artworks are handcrafted in Nathdwara.",
-      policyPrivacy: "We respect your privacy under the Digital Personal Data Protection Act 2023.",
-      policyShipping: "Standard delivery time is 5 to 7 business days for framed works.",
+      ...defaultSiteSettings,
     },
   });
   console.log("Site settings seeded.");
@@ -157,7 +140,12 @@ async function main() {
   }
   console.log("Categories seeded.");
 
-  // 4. Seed 14 Curated Products with authentic museum & Nathdwara artwork photography
+  // 4. Seed 14 Curated Demo Products (only in non-prod or when SEED_DEMO_DATA="true")
+  const seedDemoData =
+    process.env.SEED_DEMO_DATA === "true" ||
+    (process.env.SEED_DEMO_DATA !== "false" && !isProd);
+
+  if (seedDemoData) {
   const productsData = [
     {
       title: "Shreenathji Kamal Talai Pichwai",
@@ -509,6 +497,9 @@ async function main() {
       });
       console.log(`Synced existing product images & SKUs: ${existing.title}`);
     }
+  }
+  } else {
+    console.log("Skipping demo products seed (SEED_DEMO_DATA not enabled).");
   }
 
   // 5. Seed Coupons

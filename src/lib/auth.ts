@@ -6,18 +6,32 @@ import { APIError } from 'better-auth/api';
 import { headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { Role } from '@prisma/client';
 import {
   isIpOrLocalHostname,
-  isLocalHost,
   normalizeOrigin,
   resolvePort,
 } from '@/lib/site-url';
 
-const authSecret =
-  process.env.BETTER_AUTH_SECRET ||
-  process.env.NEXTAUTH_SECRET ||
-  (process.env.NODE_ENV === 'production' ? undefined : 'dev_secret_key_change_in_production');
+const DEV_FALLBACK_SECRET = 'dev_secret_key_change_in_production';
+
+export function resolveAuthSecret(): string {
+  const configured =
+    process.env.BETTER_AUTH_SECRET?.trim() ||
+    process.env.NEXTAUTH_SECRET?.trim();
+
+  if (process.env.NODE_ENV === 'production') {
+    if (!configured || configured === DEV_FALLBACK_SECRET) {
+      throw new Error(
+        'BETTER_AUTH_SECRET (or NEXTAUTH_SECRET) must be configured in production and cannot use the development fallback secret.'
+      );
+    }
+    return configured;
+  }
+
+  return configured || DEV_FALLBACK_SECRET;
+}
 
 export function normalizeAuthOrigin(raw?: string | null): string | undefined {
   return normalizeOrigin(raw);
@@ -54,15 +68,30 @@ export function resolveTrustedOrigins(request?: Request): string[] {
   addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_BRANCH_URL));
   addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL));
 
-  if (request) {
-    const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim();
-    const hostHeader = request.headers.get('host')?.split(',')[0].trim();
-    const requestHost = forwardedHost || hostHeader;
-    if (requestHost) {
-      const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
-      const proto = forwardedProto || (isLocalHost(requestHost) ? 'http' : 'https');
-      addOriginWithVariants(normalizeAuthOrigin(`${proto}://${requestHost}`));
+  if (process.env.NODE_ENV !== 'production') {
+    addOriginWithVariants('http://localhost:3000');
+    const devPort = resolvePort(process.env.PORT, '');
+    if (devPort) {
+      addOriginWithVariants(`http://localhost:${devPort}`);
     }
+    const maybeAddLocalhostOrigin = (candidate?: string | null) => {
+      if (!candidate) return;
+      try {
+        const parsed = new URL(candidate);
+        if (
+          (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+          (parsed.hostname === 'localhost' ||
+            parsed.hostname === '127.0.0.1' ||
+            parsed.hostname === '[::1]')
+        ) {
+          addOriginWithVariants(parsed.origin);
+        }
+      } catch {
+        // Ignore malformed URL
+      }
+    };
+    maybeAddLocalhostOrigin(request?.url);
+    maybeAddLocalhostOrigin(request?.headers?.get('origin'));
   }
 
   return Array.from(origins);
@@ -81,9 +110,23 @@ const resolvedBaseURL =
 export const auth = betterAuth({
   baseURL: resolvedBaseURL,
   trustedOrigins: (request) => resolveTrustedOrigins(request),
-  secret: authSecret,
+  secret: resolveAuthSecret(),
   rateLimit: {
     enabled: process.env.NODE_ENV !== 'test',
+    // Use customStorage (backed by MongoDB checkRateLimit) without `storage: 'database'`
+    // so Better Auth's prismaAdapter does not enforce `lastRequest`/`resetAt` schema mismatch on `RateLimit`.
+    storage: 'secondary-storage',
+    customStorage: {
+      consume: async (key, rule) => {
+        const result = await checkRateLimit(`auth:${key}`, rule.max, rule.window);
+        return {
+          allowed: result.success,
+          retryAfter: result.success
+            ? null
+            : Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000)),
+        };
+      },
+    },
     window: 60,
     max: 30,
     customRules: {
@@ -96,6 +139,7 @@ export const auth = betterAuth({
     provider: 'mongodb',
   }),
   advanced: {
+    useSecureCookies: process.env.NODE_ENV === 'production',
     database: {
       // Let MongoDB generate ObjectId values for _id fields
       generateId: false,
@@ -106,6 +150,7 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     requireEmailVerification: false,
     password: {
       hash: async (password) => bcrypt.hash(password, 10),
@@ -160,14 +205,25 @@ export const auth = betterAuth({
   plugins: [nextCookies()],
 });
 
-export const getServerAuthSession = cache(async () => {
-  return await auth.api.getSession({
+const fetchServerAuthSession = cache(async (disableCookieCache: boolean) => {
+  const session = await auth.api.getSession({
     headers: await headers(),
+    ...(disableCookieCache ? { query: { disableCookieCache: true } } : {}),
   });
+  if (!session || !session.user || session.user.isActive === false) {
+    return null;
+  }
+  return session;
 });
 
+export const getServerAuthSession = cache(
+  async (options?: { disableCookieCache?: boolean }) => {
+    return fetchServerAuthSession(options?.disableCookieCache ?? true);
+  }
+);
+
 export async function requireAdminSession() {
-  const session = await getServerAuthSession();
+  const session = await getServerAuthSession({ disableCookieCache: true });
   if (!session || !session.user) {
     return null;
   }
@@ -182,7 +238,7 @@ export async function requireAdminSession() {
 }
 
 export async function requireOwnerSession() {
-  const session = await getServerAuthSession();
+  const session = await getServerAuthSession({ disableCookieCache: true });
   if (!session || !session.user || session.user.role !== Role.OWNER) {
     return null;
   }

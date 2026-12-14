@@ -281,11 +281,21 @@ export function buildProductBreadcrumbs(params: {
   return items;
 }
 
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Validates that a redirect target is a relative same-origin path (blocks open redirects).
  */
 export function getSafeRedirectUrl(url: string | null | undefined, fallback: string): string {
-  if (!url) return fallback;
+  if (!url || hasControlChar(url)) return fallback;
   const trimmed = url.trim();
   if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
     return trimmed;

@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { ProductCard } from '@/components/shop/ProductCard';
@@ -15,6 +16,12 @@ import {
 } from 'lucide-react';
 import { Prisma } from '@prisma/client';
 import { PATHS } from '@/lib/paths';
+
+export const metadata: Metadata = {
+  title: 'Artworks Catalog',
+  description:
+    'Browse authentic hand-painted Pichwai paintings, Shreenathji sanctum portraits, festival compositions, and miniature art from Nathdwara.',
+};
 
 interface CatalogPageProps {
   searchParams: Promise<{

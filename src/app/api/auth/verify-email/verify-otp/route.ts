@@ -3,8 +3,18 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { logActivityEvent } from '@/lib/events';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
+
+function getClientIp(req: Request): string {
+  return (
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    'local'
+  );
+}
 
 class OtpAlreadyUsedError extends Error {}
 
@@ -15,6 +25,15 @@ const verifyEmailOtpSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipRateCheck = await checkRateLimit(`email-verify-otp:ip:${ip}`, 20, 60);
+    if (!ipRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json(
@@ -32,6 +51,14 @@ export async function POST(req: Request) {
     }
 
     const { email: cleanEmail, otp: cleanOtp } = parsed.data;
+
+    const emailRateCheck = await checkRateLimit(`email-verify-otp:email:${cleanEmail}`, 10, 60);
+    if (!emailRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
 
     // Retrieve active OTP record
     const record = await prisma.emailVerificationOtp.findFirst({
@@ -94,6 +121,25 @@ export async function POST(req: Request) {
           }`,
         },
         { status: 400 }
+      );
+    }
+
+    const userRecord = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true, isActive: true },
+    });
+
+    if (userRecord === null) {
+      return NextResponse.json(
+        { error: 'No account found for this email address.' },
+        { status: 404 }
+      );
+    }
+
+    if (userRecord && userRecord.isActive === false) {
+      return NextResponse.json(
+        { error: 'This account has been disabled. Please contact the gallery.' },
+        { status: 403 }
       );
     }
 

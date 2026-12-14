@@ -12,10 +12,19 @@ export const dynamic = 'force-dynamic';
 const GENERIC_SUCCESS_MESSAGE =
   'If an account with that email exists, a 6-digit verification code has been sent.';
 
+function getClientIp(req: Request): string {
+  return (
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    'local'
+  );
+}
+
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = await checkRateLimit(`reset-otp:${ip}`, 10, 60);
+    const ip = getClientIp(req);
+    const rateCheck = await checkRateLimit(`reset-otp:ip:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many password reset requests. Please try again later.' },
@@ -41,13 +50,21 @@ export async function POST(req: Request) {
 
     const cleanEmail = parsed.data.email;
 
+    const emailRateCheck = await checkRateLimit(`reset-otp:email:${cleanEmail}`, 5, 60);
+    if (!emailRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many password reset requests. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     // Check if account exists (always return generic 200 to prevent email enumeration)
     const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
       select: { id: true, name: true, email: true, isActive: true },
     });
 
-    if (!user || !user.isActive) {
+    if (!user || user.isActive === false) {
       return NextResponse.json({
         success: true,
         message: GENERIC_SUCCESS_MESSAGE,

@@ -3,8 +3,9 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Mail, CheckCircle2, AlertCircle, ArrowRight, RotateCw, ShieldCheck, Lock } from 'lucide-react';
+import { Mail, CheckCircle2, AlertCircle, ArrowRight, RotateCw, ShieldCheck, Lock, Clock } from 'lucide-react';
 import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
+import { OtpDigitInput } from '@/components/common/OtpDigitInput';
 
 function VerifyEmailForm() {
   const searchParams = useSearchParams();
@@ -24,6 +25,7 @@ function VerifyEmailForm() {
       : null
   );
   const [cooldown, setCooldown] = useState(60);
+  const [expirySeconds, setExpirySeconds] = useState(600);
   const [verifiedSuccess, setVerifiedSuccess] = useState(false);
 
   const loginSuccessUrl = (() => {
@@ -41,6 +43,20 @@ function VerifyEmailForm() {
     }, 1000);
     return () => clearInterval(timer);
   }, [cooldown]);
+
+  useEffect(() => {
+    if (expirySeconds <= 0 || verifiedSuccess) return;
+    const timer = setInterval(() => {
+      setExpirySeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [expirySeconds, verifiedSuccess]);
+
+  const formatTimer = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  };
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,6 +119,8 @@ function VerifyEmailForm() {
 
       setMessage(`A fresh 6-digit code has been dispatched to ${targetEmail}.`);
       setCooldown(60);
+      setExpirySeconds(600);
+      setOtp('');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Could not resend code');
     } finally {
@@ -124,12 +142,13 @@ function VerifyEmailForm() {
         </p>
       </div>
 
-      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-[0_8px_30px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="p-6 sm:p-8 space-y-5">
         {verifiedSuccess ? (
           <div
             role="status"
             aria-live="polite"
-            className="p-6 bg-emerald-50 border border-emerald-200 rounded-md text-center space-y-3"
+            className="p-6 bg-emerald-50 border border-emerald-200 rounded-lg text-center space-y-3"
           >
             <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto" aria-hidden="true" />
             <p className="text-base font-semibold text-emerald-800">
@@ -154,7 +173,7 @@ function VerifyEmailForm() {
               <div
                 id="verify-error"
                 role="alert"
-                className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+                className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
               >
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
@@ -165,21 +184,21 @@ function VerifyEmailForm() {
               <div
                 role="status"
                 aria-live="polite"
-                className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-slate-700 flex items-start gap-2"
+                className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-slate-700 flex items-start gap-2.5"
               >
                 <Mail className="w-4 h-4 shrink-0 mt-0.5 text-blue-600" aria-hidden="true" />
                 <span>{message}</span>
               </div>
             )}
 
-            <form onSubmit={handleVerify} className="space-y-4">
+            <form onSubmit={handleVerify} className="space-y-5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="verify-email" className="block text-xs font-medium text-slate-700">
                     Email Address <span aria-hidden="true">*</span>
                   </label>
                   {isEmailLocked && (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
                       <Lock className="w-3 h-3" aria-hidden="true" />
                       <span>Fixed</span>
                     </span>
@@ -199,55 +218,61 @@ function VerifyEmailForm() {
                   onChange={(e) => {
                     if (!isEmailLocked) setEmail(e.target.value);
                   }}
-                  className={`w-full min-h-[44px] px-3.5 py-2 text-sm border border-slate-200 rounded-md focus-ring ${
+                  className={`w-full min-h-[44px] px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus-ring ${
                     isEmailLocked
-                      ? 'bg-slate-50 text-slate-600 cursor-not-allowed'
+                      ? 'bg-slate-50 text-slate-700 font-medium cursor-not-allowed'
                       : 'bg-white text-slate-900 focus:border-blue-600'
                   }`}
                   placeholder="name@example.com"
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label htmlFor="verify-otp" className="block text-xs font-medium text-slate-700">
-                    6-Digit Code <span aria-hidden="true">*</span>
+                    6-Digit Verification Code <span aria-hidden="true">*</span>
                   </label>
-                  <span className="text-[11px] text-slate-500">Valid for 10 min</span>
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-medium tabular-nums ${
+                      expirySeconds > 0 ? 'text-slate-500' : 'text-red-600'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3" aria-hidden="true" />
+                    <span>
+                      {expirySeconds > 0 ? `Expires in ${formatTimer(expirySeconds)}` : 'Code expired'}
+                    </span>
+                  </span>
                 </div>
-                <input
+                <OtpDigitInput
                   id="verify-otp"
-                  name="otp"
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  maxLength={6}
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? 'verify-error' : undefined}
-                  className="w-full min-h-[48px] px-3 py-2.5 text-center font-mono text-xl tracking-[0.4em] bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900 font-bold"
-                  placeholder="------"
-                  autoComplete="one-time-code"
+                  onChange={setOtp}
+                  disabled={loading}
+                  hasError={Boolean(error)}
+                  describedBy={error ? 'verify-error' : undefined}
+                  autoFocus
                 />
+                <p className="text-[11px] text-slate-500">
+                  Tip: You can paste all 6 digits directly into the first box.
+                </p>
               </div>
 
               <button
                 type="submit"
                 disabled={loading || otp.length !== 6}
-                className="w-full btn-primary min-h-[48px] text-sm py-3 flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full btn-primary min-h-[48px] text-sm font-semibold py-3 rounded-lg flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <span>{loading ? 'Verifying...' : 'Verify Email'}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
 
-            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <button
                 type="button"
                 onClick={handleResendOtp}
                 disabled={cooldown > 0 || resending}
-                className="min-h-[40px] px-2 text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline flex items-center gap-1.5 font-medium focus-ring rounded-md"
+                className="min-h-[40px] px-2.5 text-blue-600 hover:bg-blue-50 disabled:text-slate-400 disabled:hover:bg-transparent flex items-center gap-1.5 font-medium focus-ring rounded-md transition-colors"
               >
                 <RotateCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>
@@ -257,13 +282,14 @@ function VerifyEmailForm() {
 
               <Link
                 href={PATHS.account.login(callbackUrl)}
-                className="min-h-[40px] px-2 inline-flex items-center text-slate-700 hover:text-blue-600 hover:underline focus-ring rounded-md"
+                className="min-h-[40px] px-2.5 inline-flex items-center text-slate-600 hover:text-blue-600 hover:underline focus-ring rounded-md"
               >
                 Back to Sign In
               </Link>
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );

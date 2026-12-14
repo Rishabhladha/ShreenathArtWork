@@ -25,6 +25,7 @@ export interface FetchPaymentResult {
   status: 'captured' | 'failed' | 'refunded' | 'pending';
   amount: number;
   method: string;
+  fee?: number;
   createdAt: number;
 }
 

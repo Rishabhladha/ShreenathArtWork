@@ -1,15 +1,15 @@
 import type { MetadataRoute } from 'next';
-import { resolveSiteUrl } from '@/lib/site-url';
+import { getSiteUrl } from '@/lib/site-url';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = resolveSiteUrl();
+  const baseUrl = getSiteUrl();
 
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/'],
+        disallow: ['/admin/', '/api/', '/account/', '/cart', '/checkout/'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

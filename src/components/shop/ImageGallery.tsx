@@ -19,7 +19,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
   const imageList =
     images.length > 0
       ? images
-      : [{ url: '/placeholder-artwork.svg', altText: `${title} - Photo to be added` }];
+      : [{ url: '/placeholder-artwork.svg', altText: `${title} - Artwork preview unavailable` }];
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
@@ -137,6 +137,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
           src={activeUrl}
           alt={activeImage.altText || title}
           fill
+          unoptimized={activeUrl.toLowerCase().endsWith('.svg')}
           priority={true}
           fetchPriority="high"
           quality={85}
@@ -205,6 +206,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
                   src={thumbUrl}
                   alt={img.altText || `${title} thumbnail ${idx + 1}`}
                   fill
+                  unoptimized={thumbUrl.toLowerCase().endsWith('.svg')}
                   quality={75}
                   sizes="80px"
                   className="object-cover object-top"
@@ -282,6 +284,7 @@ export function ImageGallery({ title, images }: ImageGalleryProps) {
               src={activeUrl}
               alt={activeImage.altText || title}
               fill
+              unoptimized={activeUrl.toLowerCase().endsWith('.svg')}
               quality={90}
               sizes={
                 isZoomed

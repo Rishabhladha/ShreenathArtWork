@@ -151,7 +151,8 @@ describe('Email Verification, SMTP Dispatch & Mandatory Checkout Authentication 
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mailPayload = mockSendMail.mock.calls[0][0];
     expect(mailPayload.to).toBe('patron@example.com');
-    const otpMatch = String(mailPayload.subject).match(/(\d{6})/);
+    expect(String(mailPayload.subject)).not.toMatch(/\d{6}/);
+    const otpMatch = String(mailPayload.text).match(/(\d{6})/);
     expect(otpMatch).not.toBeNull();
     const sentOtp = otpMatch![1];
     expect(sentOtp).toMatch(/^\d{6}$/);
@@ -389,7 +390,8 @@ describe('Email Verification, SMTP Dispatch & Mandatory Checkout Authentication 
     );
     expect(resSend.status).toBe(200);
     const createdHash = mockPrisma.emailVerificationOtp.create.mock.calls[0][0].data.otpHash;
-    const dispatchedOtp = String(mockSendMail.mock.calls[0][0].subject).match(/(\d{6})/)![1];
+    expect(String(mockSendMail.mock.calls[0][0].subject)).not.toMatch(/\d{6}/);
+    const dispatchedOtp = String(mockSendMail.mock.calls[0][0].text).match(/(\d{6})/)![1];
 
     // 4) verify-otp invalid format -> 400
     expect(

@@ -592,7 +592,7 @@ describe('M3 Production Hardening', () => {
       expect(mockPrisma.order.findUnique).not.toHaveBeenCalled();
     });
 
-    it('hides GST row when gstEnabled is false and renders dynamic gstRatePercent when enabled', async () => {
+    it('renders GST Included from order.tax snapshot regardless of live SiteSettings gstEnabled', async () => {
       const baseOrder = {
         id: VALID_OBJECT_ID,
         orderNumber: 'KCA-3001',
@@ -635,7 +635,7 @@ describe('M3 Production Hardening', () => {
       const hiddenHtml = renderToStaticMarkup(
         await CustomerOrderDetailPage({ params: Promise.resolve({ id: VALID_OBJECT_ID }) })
       );
-      expect(hiddenHtml).not.toContain('GST Included');
+      expect(hiddenHtml).toContain('GST Included');
       expect(hiddenHtml).toContain('Custom Gallery Name');
       expect(hiddenHtml).toContain('gallery@example.com');
 
@@ -653,7 +653,7 @@ describe('M3 Production Hardening', () => {
       const shownHtml = renderToStaticMarkup(
         await CustomerOrderDetailPage({ params: Promise.resolve({ id: VALID_OBJECT_ID }) })
       );
-      expect(shownHtml).toContain('GST Included (18%)');
+      expect(shownHtml).toContain('GST Included');
     });
 
     it('redirects unauthenticated visitors, rejects non-owners with notFound(), and hides GST when gstRatePercent is 0', async () => {

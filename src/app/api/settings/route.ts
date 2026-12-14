@@ -23,15 +23,14 @@ export async function GET() {
     );
   } catch (error) {
     console.error('Failed to load settings:', error);
-    return NextResponse.json({
-      freeShippingThreshold: 0,
-      standardShippingCharge: 19900,
-      gstEnabled: true,
-      gstRatePercent: 12,
-      codEnabled: true,
-      paymentModeDisplay: 'Razorpay Secure (UPI, Cards, Netbanking)',
-      announcementBarText: null,
-      announcementBarActive: false,
-    });
+    return NextResponse.json(
+      { error: 'Settings temporarily unavailable' },
+      {
+        status: 503,
+        headers: {
+          'Cache-Control': 'no-store',
+        },
+      }
+    );
   }
 }

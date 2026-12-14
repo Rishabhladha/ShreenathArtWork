@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { AdminOrderDetailManager } from '@/components/admin/AdminOrderDetailManager';
 import { PATHS } from '@/lib/paths';
+import { isValidObjectId } from '@/lib/account-sync-server';
 
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>;
@@ -17,6 +18,9 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
   }
 
   const { id } = await params;
+  if (!isValidObjectId(id)) {
+    notFound();
+  }
 
   let order;
   try {
