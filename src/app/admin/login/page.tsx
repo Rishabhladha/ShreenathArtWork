@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { signIn, useSession } from '@/lib/auth-client';
+import { authClient, signIn, useSession } from '@/lib/auth-client';
 import { performClientSignOut } from '@/lib/client-logout';
 import { Shield, Lock, AlertCircle, LogOut, Info } from 'lucide-react';
 import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
@@ -29,7 +29,10 @@ function AdminLoginForm() {
   // If already authenticated as an administrator, navigate to dashboard
   useEffect(() => {
     if (!isPending && session?.user) {
-      if (session.user.role === 'OWNER' || session.user.role === 'STAFF') {
+      if (
+        (session.user.role === 'OWNER' || session.user.role === 'STAFF') &&
+        session.user.isActive !== false
+      ) {
         window.location.href = callbackUrl;
       }
     }
@@ -54,6 +57,17 @@ function AdminLoginForm() {
 
       if (authError) {
         setError(authError.message || 'Invalid email address or password. Please verify your administrator credentials.');
+        setSubmitting(false);
+        return;
+      }
+
+      const { data: sessionData } = await authClient.getSession();
+      const role = sessionData?.user?.role;
+      if (
+        (role !== 'OWNER' && role !== 'STAFF') ||
+        sessionData?.user?.isActive === false
+      ) {
+        setError('This account does not have administrator access.');
         setSubmitting(false);
         return;
       }

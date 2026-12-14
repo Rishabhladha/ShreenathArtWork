@@ -15,8 +15,9 @@ function PaymentSimulatorContent() {
   const orderId = searchParams.get('orderId') || '';
   const orderNumber = searchParams.get('orderNumber') || '';
   const providerOrderId = searchParams.get('providerOrderId') || '';
-  const amountStr = searchParams.get('amount') || '0';
-  const amount = parseInt(amountStr, 10);
+  const rawAmount = searchParams.get('amount');
+  const parsedAmount = rawAmount !== null && rawAmount.trim() !== '' ? Number(rawAmount) : NaN;
+  const amount = Number.isFinite(parsedAmount) && parsedAmount >= 0 ? Math.round(parsedAmount) : 0;
 
   const [processing, setProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -63,6 +64,11 @@ function PaymentSimulatorContent() {
         throw new Error(verifyData.error || 'Signature verification failed');
       }
 
+      try {
+        sessionStorage.removeItem('kc_checkout_draft');
+      } catch {
+        // Ignore storage errors
+      }
       clearCart();
       router.push(PATHS.orderConfirmed(orderNumber));
     } catch (err: unknown) {

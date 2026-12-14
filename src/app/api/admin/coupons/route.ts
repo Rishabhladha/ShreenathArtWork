@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { couponSchema } from '@/lib/validators';
 import { logAuditAction } from '@/lib/audit';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 
 export async function GET() {
   const session = await requireAdminSession();
@@ -26,7 +27,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
     const result = couponSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
@@ -103,6 +107,9 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ success: true, coupon: updated });
   } catch (error) {
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid coupon ID format' }, { status: 400 });
+    }
     console.error('Update coupon error:', error);
     return NextResponse.json({ error: 'Failed to update coupon' }, { status: 500 });
   }
@@ -156,6 +163,9 @@ export async function DELETE(req: Request) {
 
     return NextResponse.json({ success: true, coupon: deleted });
   } catch (error) {
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid coupon ID format' }, { status: 400 });
+    }
     console.error('Delete coupon error:', error);
     return NextResponse.json({ error: 'Failed to delete coupon' }, { status: 500 });
   }

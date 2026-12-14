@@ -11,7 +11,7 @@ import { PATHS, isPathActive } from '@/lib/paths';
 
 export function MobileBottomBar() {
   const mounted = useMounted();
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
 
   const cartItemCount = useCartStore((state) => state.getItemCount());
   const wishlistCount = useWishlistStore((state) => state.items.length);

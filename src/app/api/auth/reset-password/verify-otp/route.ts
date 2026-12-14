@@ -2,8 +2,18 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
+
+function getClientIp(req: Request): string {
+  return (
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    'local'
+  );
+}
 
 const verifyOtpSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email('Please provide a valid email address.')),
@@ -12,6 +22,15 @@ const verifyOtpSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipRateCheck = await checkRateLimit(`reset-verify-otp:ip:${ip}`, 20, 60);
+    if (!ipRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json(
@@ -29,6 +48,14 @@ export async function POST(req: Request) {
     }
 
     const { email: cleanEmail, otp: cleanOtp } = parsed.data;
+
+    const emailRateCheck = await checkRateLimit(`reset-verify-otp:email:${cleanEmail}`, 10, 60);
+    if (!emailRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
 
     const record = await prisma.passwordResetOtp.findFirst({
       where: {
@@ -87,6 +114,18 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: `Invalid verification code. ${remaining > 0 ? `${remaining} attempts remaining.` : 'Please request a new code.'}` },
         { status: 400 }
+      );
+    }
+
+    const userRecord = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true, isActive: true },
+    });
+
+    if (userRecord && userRecord.isActive === false) {
+      return NextResponse.json(
+        { error: 'This account has been disabled. Please contact the gallery.' },
+        { status: 403 }
       );
     }
 

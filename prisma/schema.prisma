@@ -91,6 +91,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model Account {
@@ -110,6 +111,7 @@ model Account {
   updatedAt             DateTime  @updatedAt
 
   @@index([userId])
+  @@index([userId, providerId])
 }
 
 model Verification {
@@ -121,6 +123,7 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+  @@index([expiresAt])
 }
 
 model Address {
@@ -273,6 +276,7 @@ model OrderItem {
 
   @@index([orderId])
   @@index([productId])
+  @@index([variantId])
 }
 
 model Payment {
@@ -453,6 +457,7 @@ model PasswordResetOtp {
   createdAt DateTime @default(now())
 
   @@index([email])
+  @@index([expiresAt])
 }
 
 
@@ -467,6 +472,7 @@ model EmailVerificationOtp {
 
   @@index([email])
   @@index([createdAt])
+  @@index([expiresAt])
 }
 
 model RateLimit {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { logActivityEvent, ActivityEventType } from '@/lib/events';
 import { getServerAuthSession } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { resolveClientIp } from '@/lib/request-ip';
 
 const ALLOWED_CLIENT_EVENTS: ActivityEventType[] = [
   'PRODUCT_VIEW',
@@ -13,7 +14,7 @@ const MAX_METADATA_BYTES = 2048;
 
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const ip = resolveClientIp(req);
     const rateCheck = await checkRateLimit(`activity:${ip}`, 60, 60);
     if (!rateCheck.success) {
       return NextResponse.json(

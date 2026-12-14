@@ -2,14 +2,33 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { logActivityEvent } from '@/lib/events';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { resetPasswordSchema } from '@/lib/validators';
 
 export const dynamic = 'force-dynamic';
+
+function getClientIp(req: Request): string {
+  return (
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    'local'
+  );
+}
 
 class OtpAlreadyUsedError extends Error {}
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipRateCheck = await checkRateLimit(`reset-password:ip:${ip}`, 10, 60);
+    if (!ipRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many password reset attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json(
@@ -27,6 +46,14 @@ export async function POST(req: Request) {
     }
 
     const { email: cleanEmail, otp: cleanOtp, newPassword: password } = parsed.data;
+
+    const emailRateCheck = await checkRateLimit(`reset-password:email:${cleanEmail}`, 5, 60);
+    if (!emailRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many password reset attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
 
     // Verify OTP record
     const record = await prisma.passwordResetOtp.findFirst({
@@ -89,13 +116,20 @@ export async function POST(req: Request) {
 
     const userRecord = await prisma.user.findUnique({
       where: { email: cleanEmail },
-      select: { id: true },
+      select: { id: true, isActive: true },
     });
 
     if (!userRecord) {
       return NextResponse.json(
         { error: 'No account found for this email address.' },
         { status: 404 }
+      );
+    }
+
+    if (userRecord.isActive === false) {
+      return NextResponse.json(
+        { error: 'This account has been disabled. Please contact the gallery.' },
+        { status: 403 }
       );
     }
 

@@ -161,6 +161,12 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
               {formatPrice(order.shippingFee)}
             </span>
           </div>
+          {order.tax > 0 && (
+            <div className="flex justify-between text-slate-500 text-xs">
+              <span>GST Included</span>
+              <span>{formatPrice(order.tax)}</span>
+            </div>
+          )}
           <div className="border-t border-slate-200 pt-3 flex justify-between text-base font-bold text-slate-900">
             <span>Total</span>
             <span>{formatPrice(order.total)}</span>

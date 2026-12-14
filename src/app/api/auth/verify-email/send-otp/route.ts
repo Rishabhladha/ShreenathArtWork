@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
@@ -7,10 +8,23 @@ import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
+const sendEmailOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Please enter a valid email address.')),
+});
+
+function getClientIp(req: Request): string {
+  return (
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    'local'
+  );
+}
+
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
-    const rateCheck = await checkRateLimit(`email-otp:${ip}`, 10, 60);
+    const ip = getClientIp(req);
+    const rateCheck = await checkRateLimit(`email-otp:ip:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
         { error: 'Too many verification code requests. Please wait a few minutes before trying again.' },
@@ -25,16 +39,24 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const { email } = body as { email?: unknown };
 
-    if (!email || typeof email !== 'string') {
+    const parsed = sendEmailOtpSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Please enter a valid email address.' },
+        { error: parsed.error.issues[0]?.message || 'Please enter a valid email address.' },
         { status: 400 }
       );
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = parsed.data.email;
+
+    const emailRateCheck = await checkRateLimit(`email-otp:email:${cleanEmail}`, 5, 60);
+    if (!emailRateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification code requests. Please wait a few minutes before trying again.' },
+        { status: 429 }
+      );
+    }
     const genericMessage =
       'If an active account exists with this email address, a 6-digit verification code has been dispatched.';
 
@@ -44,7 +66,7 @@ export async function POST(req: Request) {
       select: { id: true, name: true, email: true, emailVerified: true, isActive: true },
     });
 
-    if (!user || !user.isActive) {
+    if (!user || user.isActive === false) {
       return NextResponse.json({
         success: true,
         message: genericMessage,

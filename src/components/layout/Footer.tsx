@@ -48,6 +48,7 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
   const galleryEmail = siteSettings?.email?.trim() || 'kcartworks@gmail.com';
   const openingHours =
     siteSettings?.openingHours?.trim() || 'Monday to Sunday: 9:00 AM to 8:30 PM';
+  const instagramHref = getSafeHttpUrl(siteSettings?.instagramUrl);
   const facebookHref = getSafeHttpUrl(siteSettings?.facebookUrl);
 
   const [email, setEmail] = useState('');
@@ -137,6 +138,17 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
                   <span>WhatsApp</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </a>
+                {instagramHref && (
+                  <a
+                    href={instagramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-blue-600 transition-colors py-1 focus-ring rounded-sm"
+                  >
+                    <span>Instagram</span>
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                )}
                 {facebookHref && (
                   <a
                     href={facebookHref}
@@ -240,6 +252,7 @@ export function Footer({ siteSettings }: { siteSettings?: FooterSiteSettings | n
                   <input
                     type="email"
                     required
+                    aria-label="Email address for newsletter"
                     placeholder="Enter your email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}

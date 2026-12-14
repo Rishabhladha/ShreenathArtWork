@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useCartStore } from '@/store/cart-store';
 import { useSiteSettings } from '@/hooks/use-site-settings';
 import { useMounted } from '@/hooks/use-mounted';
-import { formatPrice } from '@/lib/money';
+import { calculateOrderTotals, formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
 import { CouponControl } from '@/components/shop/CouponControl';
 import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag } from 'lucide-react';
@@ -27,7 +27,7 @@ export function CartDrawer({
     getSubtotal,
   } = useCartStore();
 
-  const { standardShippingCharge, fetchSettings } = useSiteSettings();
+  const { standardShippingCharge, gstEnabled, gstRatePercent, fetchSettings } = useSiteSettings();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const pressedOutsideRef = useRef(false);
@@ -67,9 +67,16 @@ export function CartDrawer({
   const activeCoupon = mounted ? coupon : null;
   const subtotal = mounted ? getSubtotal() : 0;
   const discountAmount = activeCoupon ? activeCoupon.discountAmount : 0;
-  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const shippingCharge = displayItems.length > 0 ? (standardShippingCharge ?? 19900) : 0;
-  const estimatedTotal = discountedSubtotal + shippingCharge;
+  const totals = calculateOrderTotals({
+    subtotal,
+    discount: discountAmount,
+    standardShippingCharge: standardShippingCharge ?? 19900,
+    gstEnabled,
+    gstRatePercent,
+  });
+  const shippingCharge = displayItems.length > 0 ? totals.shippingFee : 0;
+  const estimatedTax = displayItems.length > 0 ? totals.tax : 0;
+  const estimatedTotal = displayItems.length > 0 ? totals.total : 0;
 
   const handleDialogPointerDown = (e: React.PointerEvent<HTMLDialogElement>) => {
     const sheet = sheetRef.current;
@@ -153,16 +160,19 @@ export function CartDrawer({
               </div>
             </div>
           ) : (
-            displayItems.map((item) => (
+            displayItems.map((item) => {
+              const imageSrc = item.image?.trim() ? item.image : '/placeholder-artwork.svg';
+              return (
               <div
                 key={item.id}
                 className="flex gap-3 p-3 bg-white border border-slate-200 rounded-lg"
               >
                 <div className="relative w-20 h-24 shrink-0 bg-slate-50 border border-slate-200 overflow-hidden rounded-md">
                   <Image
-                    src={item.image?.trim() ? item.image : '/placeholder-artwork.svg'}
+                    src={imageSrc}
                     alt={item.title}
                     fill
+                    unoptimized={imageSrc.toLowerCase().endsWith('.svg')}
                     sizes="80px"
                     className="object-cover"
                   />
@@ -225,7 +235,8 @@ export function CartDrawer({
                   </div>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
 
@@ -254,6 +265,12 @@ export function CartDrawer({
                   {formatPrice(shippingCharge)}
                 </span>
               </div>
+              {gstEnabled && (
+                <div className="flex items-center justify-between text-[11px] text-slate-500 lining-nums tabular-nums">
+                  <span>GST ({gstRatePercent}% included)</span>
+                  <span>{formatPrice(estimatedTax)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-sm pt-1 border-t border-slate-100">
                 <span className="font-medium text-slate-900">Estimated Total</span>
                 <span className="font-bold text-base text-slate-900 lining-nums tabular-nums">

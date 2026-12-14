@@ -178,6 +178,9 @@ describe('Centralized Path System (PATHS)', () => {
       expect(getSafeRedirectUrl('https://evil.example', '/account/profile')).toBe('/account/profile');
       expect(getSafeRedirectUrl('//evil.example', '/account/profile')).toBe('/account/profile');
       expect(getSafeRedirectUrl('/\\evil.example', '/account/profile')).toBe('/account/profile');
+      expect(getSafeRedirectUrl('/checkout\r\nSet-Cookie: a=1', '/account/profile')).toBe('/account/profile');
+      expect(getSafeRedirectUrl('\t/checkout', '/account/profile')).toBe('/account/profile');
+      expect(getSafeRedirectUrl('/checkout\x00', '/account/profile')).toBe('/account/profile');
       expect(getSafeRedirectUrl(null, '/account/profile')).toBe('/account/profile');
     });
   });

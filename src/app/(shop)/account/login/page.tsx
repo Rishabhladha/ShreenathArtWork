@@ -24,14 +24,17 @@ function LoginForm() {
 
   // If already authenticated, redirect smoothly
   useEffect(() => {
-    if (!isPending && session?.user) {
-      if (session.user.role === 'OWNER' || session.user.role === 'STAFF') {
+    if (!isPending && session?.user && session.user.isActive !== false) {
+      if (
+        (session.user.role === 'OWNER' || session.user.role === 'STAFF') &&
+        (!rawCallbackUrl || callbackUrl === PATHS.account.profile)
+      ) {
         window.location.href = PATHS.admin.dashboard;
       } else {
         window.location.href = callbackUrl;
       }
     }
-  }, [isPending, session, callbackUrl]);
+  }, [isPending, session, rawCallbackUrl, callbackUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -5,12 +5,13 @@ import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { registerSchema } from '@/lib/validators';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { resolveClientIp } from '@/lib/request-ip';
 import { logActivityEvent } from '@/lib/events';
 import { sendEmailVerificationOtpEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const ip = resolveClientIp(req);
     const rateCheck = await checkRateLimit(`register:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
@@ -36,12 +37,19 @@ export async function POST(req: Request) {
 
     const existing = await prisma.user.findUnique({
       where: { email: cleanEmail },
+      select: { id: true, emailVerified: true, isActive: true },
     });
 
     if (existing) {
+      if (existing.isActive === false) {
+        return NextResponse.json(
+          { error: 'This account has been disabled. Please contact the gallery.' },
+          { status: 403 }
+        );
+      }
       return NextResponse.json(
         { error: 'An account with this email address already exists. Please sign in.' },
-        { status: 400 }
+        { status: 409 }
       );
     }
 
@@ -53,7 +61,7 @@ export async function POST(req: Request) {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     const user = await prisma.$transaction(async (tx) => {
-      const createdUser = await tx.user.create({
+      const targetUser = await tx.user.create({
         data: {
           name,
           email: cleanEmail,
@@ -65,8 +73,8 @@ export async function POST(req: Request) {
 
       await tx.account.create({
         data: {
-          userId: createdUser.id,
-          accountId: createdUser.id,
+          userId: targetUser.id,
+          accountId: targetUser.id,
           providerId: 'credential',
           password: passwordHash,
         },
@@ -86,10 +94,10 @@ export async function POST(req: Request) {
         },
       });
 
-      return createdUser;
+      return targetUser;
     });
 
-    // Dispatch verification email via SMTP; roll back unverified user if email cannot be sent
+    // Dispatch verification email via SMTP; roll back newly created unverified user if email cannot be sent
     try {
       await sendEmailVerificationOtpEmail({
         email: cleanEmail,
@@ -130,7 +138,7 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json(
         { error: 'An account with this email address already exists. Please sign in.' },
-        { status: 400 }
+        { status: 409 }
       );
     }
     console.error('Registration error:', error);

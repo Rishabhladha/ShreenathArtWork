@@ -12,10 +12,11 @@ export class SimulatedRazorpayProvider implements PaymentProvider {
   private secret: string;
 
   constructor() {
-    if (process.env.NODE_ENV === 'production' && !process.env.SIMULATED_RAZORPAY_SECRET) {
+    const envSecret = process.env.SIMULATED_RAZORPAY_SECRET?.trim();
+    if (process.env.NODE_ENV === 'production' && !envSecret) {
       throw new Error('SIMULATED_RAZORPAY_SECRET must be explicitly defined in production environment.');
     }
-    this.secret = process.env.SIMULATED_RAZORPAY_SECRET || 'simulated_secret_key_nathdwara_art';
+    this.secret = envSecret || 'simulated_secret_key_nathdwara_art';
   }
 
   async createOrder(

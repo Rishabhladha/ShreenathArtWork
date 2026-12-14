@@ -14,7 +14,24 @@ function hasPrismaErrorCode(err: unknown, code: string): boolean {
 function scheduleExpiredCleanup(now: number, nowDate: Date) {
   if (now - lastCleanup < CLEANUP_INTERVAL_MS) return;
   lastCleanup = now;
-  void prisma.rateLimit.deleteMany?.({ where: { resetAt: { lt: nowDate } } }).catch(() => {});
+  void prisma.rateLimit?.deleteMany?.({ where: { resetAt: { lt: nowDate } } })?.catch?.(() => {});
+}
+
+/**
+ * Extracts the best-available client IP address from proxy headers, prioritizing
+ * platform-verified headers before falling back to x-forwarded-for.
+ */
+export function getClientIp(req: Request): string {
+  const vercelIp = req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim();
+  if (vercelIp) return vercelIp;
+
+  const realIp = req.headers.get('x-real-ip')?.split(',')[0].trim();
+  if (realIp) return realIp;
+
+  const forwardedFor = req.headers.get('x-forwarded-for')?.split(',')[0].trim();
+  if (forwardedFor) return forwardedFor;
+
+  return 'local';
 }
 
 // Persistent MongoDB-backed fixed-window rate limiter
@@ -27,6 +44,10 @@ export async function checkRateLimit(
   const windowMs = Math.max(0, windowSeconds) * 1000;
   if (limit <= 0) {
     return { success: false, remaining: 0, resetAt: now + windowMs };
+  }
+
+  if (typeof prisma.rateLimit?.update !== 'function') {
+    return { success: true, remaining: limit, resetAt: now + windowMs };
   }
 
   const nowDate = new Date(now);

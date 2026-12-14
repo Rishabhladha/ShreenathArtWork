@@ -361,6 +361,7 @@ export function Header({ siteSettings }: { siteSettings?: HeaderSiteSettings | n
                 <input
                   ref={mobileSearchInputRef}
                   type="search"
+                  aria-label="Search artworks"
                   placeholder="Search paintings, themes, sizes..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}

@@ -1,9 +1,11 @@
 import type { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
+import { getSiteUrl } from '@/lib/site-url';
+
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl =
-    process.env.BETTER_AUTH_URL || process.env.NEXTAUTH_URL || 'https://kcartworks.com';
+  const baseUrl = getSiteUrl();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     '',
@@ -29,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
     const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
-      url: `${baseUrl}/product/${product.slug}`,
+      url: `${baseUrl}/product/${encodeURIComponent(product.slug)}`,
       lastModified: product.updatedAt,
       changeFrequency: 'weekly',
       priority: 0.9,
@@ -41,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
     const categoryRoutes: MetadataRoute.Sitemap = categories.map((cat) => ({
-      url: `${baseUrl}/catalog?category=${cat.slug}`,
+      url: `${baseUrl}/catalog?category=${encodeURIComponent(cat.slug)}`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,

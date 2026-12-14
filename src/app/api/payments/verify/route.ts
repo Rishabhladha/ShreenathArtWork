@@ -3,14 +3,24 @@ import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
 import { releaseOrderReservation } from '@/lib/payments/reservation';
-import { sendOrderConfirmationEmail } from '@/lib/email';
+import { finalizeOnlineOrderConfirmation } from '@/lib/payments/order-confirmation';
 import { logActivityEvent } from '@/lib/events';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 
 export async function POST(req: Request) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`payment-verify:${session.user.id}`, 20, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification attempts. Please try again in a minute.' },
+        { status: 429 }
+      );
     }
 
     const body = await req.json().catch(() => null);
@@ -211,37 +221,7 @@ export async function POST(req: Request) {
       );
     }
 
-    await prisma.cartItem?.deleteMany?.({ where: { userId: session.user.id } }).catch(() => {});
-
-    // Send confirmation email
-    let addressSnapshot: {
-      addressLine1: string;
-      city: string;
-      state: string;
-      postalCode: string;
-    } = { addressLine1: '', city: '', state: '', postalCode: '' };
-
-    try {
-      addressSnapshot = JSON.parse(order.shippingAddress);
-    } catch {
-      // Use fallback empty
-    }
-
-    await sendOrderConfirmationEmail({
-      orderNumber: order.orderNumber,
-      customerName: order.customerName,
-      customerEmail: order.customerEmail,
-      items: order.items.map((i) => ({
-        title: i.titleSnapshot,
-        size: i.sizeSnapshot,
-        frame: i.frameSnapshot,
-        quantity: i.quantity,
-        price: i.priceSnapshot,
-      })),
-      total: order.total,
-      paymentMethod: 'Online Payment (Razorpay)',
-      shippingAddress: addressSnapshot,
-    });
+    await finalizeOnlineOrderConfirmation(order);
 
     return NextResponse.json({
       success: true,
@@ -249,6 +229,9 @@ export async function POST(req: Request) {
       orderId: order.id,
     });
   } catch (error) {
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid order ID format' }, { status: 400 });
+    }
     console.error('Payment verification error:', error);
     return NextResponse.json(
       { error: 'An error occurred while verifying your payment' },

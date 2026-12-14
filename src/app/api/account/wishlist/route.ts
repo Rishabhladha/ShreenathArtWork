@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { isValidObjectId } from '@/lib/account-sync-server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,11 @@ export async function POST(req: Request) {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`account-wishlist:${session.user.id}`, 60, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json({ error: 'Too many wishlist requests' }, { status: 429 });
     }
 
     const body = await req.json().catch(() => null);
@@ -49,6 +55,11 @@ export async function DELETE(req: Request) {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`account-wishlist:${session.user.id}`, 60, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json({ error: 'Too many wishlist requests' }, { status: 429 });
     }
 
     const { searchParams } = new URL(req.url);

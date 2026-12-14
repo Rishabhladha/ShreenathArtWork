@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema } from '@/lib/validators';
 import { AlertCircle, UserPlus } from 'lucide-react';
 import { PasswordInput } from '@/components/common/PasswordInput';
-import { PATHS } from '@/lib/paths';
+import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
 import { z } from 'zod';
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -16,9 +16,12 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || undefined;
+  const rawCallbackUrl = searchParams.get('callbackUrl');
+  const safeCallbackUrl = rawCallbackUrl ? getSafeRedirectUrl(rawCallbackUrl, '') : '';
+  const callbackUrl = safeCallbackUrl || undefined;
 
   const [serverError, setServerError] = useState<string | null>(null);
+  const [accountAlreadyExists, setAccountAlreadyExists] = useState(false);
 
   const {
     register,
@@ -30,6 +33,7 @@ function RegisterContent() {
 
   const onSubmit = async (data: RegisterFormData) => {
     setServerError(null);
+    setAccountAlreadyExists(false);
     try {
       const res = await fetch('/api/account/register', {
         method: 'POST',
@@ -39,6 +43,9 @@ function RegisterContent() {
 
       const resData = await res.json();
       if (!res.ok) {
+        if (res.status === 409) {
+          setAccountAlreadyExists(true);
+        }
         throw new Error(resData.error || 'Failed to register account');
       }
 
@@ -63,10 +70,20 @@ function RegisterContent() {
         {serverError && (
           <div
             role="alert"
-            className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+            className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center justify-between gap-2"
           >
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{serverError}</span>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{serverError}</span>
+            </div>
+            {accountAlreadyExists && (
+              <Link
+                href={callbackUrl ? PATHS.account.login(callbackUrl) : PATHS.account.login()}
+                className="shrink-0 font-semibold text-blue-700 underline hover:text-blue-800"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
         )}
 
@@ -130,7 +147,7 @@ function RegisterContent() {
                 aria-invalid={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? 'register-phone-error' : undefined}
                 className={`${inputClass} ${errors.phone ? 'border-red-600' : 'border-slate-200'}`}
-                placeholder="9079901405"
+                placeholder="9876543210"
               />
               {errors.phone && (
                 <p id="register-phone-error" className="text-xs text-red-600">

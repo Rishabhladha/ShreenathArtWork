@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { isValidObjectId } from '@/lib/account-sync-server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,11 @@ export async function POST(req: Request) {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`account-cart:${session.user.id}`, 60, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json({ error: 'Too many cart requests' }, { status: 429 });
     }
 
     const body = await req.json().catch(() => null);
@@ -84,6 +90,11 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const rateCheck = await checkRateLimit(`account-cart:${session.user.id}`, 60, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json({ error: 'Too many cart requests' }, { status: 429 });
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
@@ -104,8 +115,19 @@ export async function PATCH(req: Request) {
 
     const variant = await prisma.productVariant.findUnique({
       where: { id: variantId },
-      select: { id: true, productId: true, stock: true },
+      select: {
+        id: true,
+        productId: true,
+        stock: true,
+        product: { select: { status: true } },
+      },
     });
+    if (variant && variant.product && variant.product.status !== 'ACTIVE') {
+      await prisma.cartItem.deleteMany({
+        where: { userId: session.user.id, variantId },
+      });
+      return NextResponse.json({ error: 'Product variant not available' }, { status: 400 });
+    }
     if (!variant || variant.stock <= 0) {
       await prisma.cartItem.deleteMany({
         where: { userId: session.user.id, variantId },
@@ -137,6 +159,11 @@ export async function DELETE(req: Request) {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`account-cart:${session.user.id}`, 60, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json({ error: 'Too many cart requests' }, { status: 429 });
     }
 
     const { searchParams } = new URL(req.url);

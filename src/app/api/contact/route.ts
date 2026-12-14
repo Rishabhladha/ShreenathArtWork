@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { contactSchema } from '@/lib/validators';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { resolveClientIp } from '@/lib/request-ip';
 
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const ip = resolveClientIp(req);
     const rateCheck = await checkRateLimit(`contact:${ip}`, 5, 300);
     if (!rateCheck.success) {
       return NextResponse.json(
@@ -14,7 +15,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
     const result = contactSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(

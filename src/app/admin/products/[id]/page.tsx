@@ -4,6 +4,7 @@ import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { ProductForm } from '@/components/admin/ProductForm';
 import { PATHS } from '@/lib/paths';
+import { isValidObjectId } from '@/lib/account-sync-server';
 
 interface EditProductPageProps {
   params: Promise<{ id: string }>;
@@ -16,6 +17,9 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   }
 
   const { id } = await params;
+  if (!isValidObjectId(id)) {
+    notFound();
+  }
 
   const [product, categories] = await Promise.all([
     prisma.product.findUnique({
