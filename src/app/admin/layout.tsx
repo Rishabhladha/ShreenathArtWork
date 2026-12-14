@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getServerAuthSession } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/auth';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { AdminThemeProvider } from '@/components/admin/AdminThemeProvider';
@@ -22,9 +22,9 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getServerAuthSession();
+  const session = await requireAdminSession();
 
-  if (!session || !session.user || (session.user.role !== 'OWNER' && session.user.role !== 'STAFF')) {
+  if (!session) {
     return (
       <>
         <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_INIT_SCRIPT }} />

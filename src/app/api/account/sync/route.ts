@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { isValidObjectId, loadHydratedAccountData } from '@/lib/account-sync-server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,11 @@ export async function GET() {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`account-sync:${session.user.id}`, 30, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json({ error: 'Too many sync requests' }, { status: 429 });
     }
 
     const data = await loadHydratedAccountData(session.user.id);
@@ -25,6 +31,11 @@ export async function POST(req: Request) {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`account-sync:${session.user.id}`, 30, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json({ error: 'Too many sync requests' }, { status: 429 });
     }
 
     const userId = session.user.id;

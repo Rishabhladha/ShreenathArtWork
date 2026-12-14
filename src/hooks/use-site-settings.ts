@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import { PATHS } from '@/lib/paths';
 
 export type PublicPaymentGatewayMode = 'simulated' | 'razorpay_test' | 'razorpay_live';
 
@@ -37,7 +38,7 @@ export const useSiteSettings = create<
   fetchSettings: async (force?: boolean) => {
     if (get().loaded && !force) return;
     try {
-      const res = await fetch('/api/settings', { cache: 'no-store' });
+      const res = await fetch(PATHS.api.settings, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         set({ ...data, loaded: true });

@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import prisma from '@/lib/prisma';
 import { formatPrice } from '@/lib/money';
 
 export class EmailConfigurationError extends Error {
@@ -86,6 +87,63 @@ function getTransporter(
   return cachedTransporter.client;
 }
 
+function resolveResendFromAddress(): string {
+  const configured =
+    cleanEnvValue(process.env.SMTP_FROM) || cleanEnvValue(process.env.EMAIL_FROM);
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new EmailConfigurationError(
+      'SMTP_FROM or EMAIL_FROM must be configured when sending via Resend in production.'
+    );
+  }
+  return 'KC Art <onboarding@resend.dev>';
+}
+
+async function getGalleryContactInfo(): Promise<{
+  businessName: string;
+  address: string;
+  phone: string;
+}> {
+  const fallback = {
+    businessName: 'KC Art',
+    address: 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301',
+    phone: '+91 9079901405',
+  };
+  try {
+    const siteSettingsModel = (
+      prisma as unknown as {
+        siteSettings?: {
+          findFirst?: (args: {
+            select: { businessName: true; address: true; phone: true };
+          }) => Promise<{ businessName?: string | null; address?: string | null; phone?: string | null } | null>;
+        };
+      }
+    )?.siteSettings;
+    if (typeof siteSettingsModel?.findFirst !== 'function') {
+      return fallback;
+    }
+    const settings = await siteSettingsModel.findFirst({
+      select: { businessName: true, address: true, phone: true },
+    });
+    if (!settings) return fallback;
+    const rawPhone = settings.phone?.trim();
+    const formattedPhone = rawPhone
+      ? rawPhone.startsWith('+')
+        ? rawPhone
+        : `+91 ${rawPhone}`
+      : fallback.phone;
+    return {
+      businessName: settings.businessName?.trim() || fallback.businessName,
+      address: settings.address?.trim() || fallback.address,
+      phone: formattedPhone,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 async function sendViaResendApi(params: {
   apiKey: string;
   from: string;
@@ -108,6 +166,7 @@ async function sendViaResendApi(params: {
       text: params.text,
       html: params.html,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!res.ok) {
@@ -139,11 +198,8 @@ async function sendSmtpMail(params: {
 
   if (!user || !pass) {
     if (resendApiKey) {
-      const resendFrom =
-        cleanEnvValue(process.env.SMTP_FROM) ||
-        cleanEnvValue(process.env.EMAIL_FROM) ||
-        'KC Art <onboarding@resend.dev>';
       try {
+        const resendFrom = resolveResendFromAddress();
         await sendViaResendApi({
           apiKey: resendApiKey,
           from: resendFrom,
@@ -155,7 +211,7 @@ async function sendSmtpMail(params: {
         });
         return;
       } catch (resendErr) {
-        console.error(`Failed to send ${params.label} email via Resend:`, resendErr);
+        console.error(`[email] Failed to send ${params.label} email via Resend:`, resendErr);
         if (params.throwOnError) throw resendErr;
         return;
       }
@@ -217,7 +273,7 @@ async function sendSmtpMail(params: {
       try {
         await sendViaResendApi({
           apiKey: resendApiKey,
-          from: cleanEnvValue(process.env.EMAIL_FROM) || cleanEnvValue(process.env.SMTP_FROM) || 'KC Art <onboarding@resend.dev>',
+          from: resolveResendFromAddress(),
           to: params.to,
           subject: params.subject,
           text: params.text,
@@ -226,11 +282,15 @@ async function sendSmtpMail(params: {
         });
         return;
       } catch (resendError) {
-        console.error(`Resend fallback also failed for ${params.label}:`, resendError);
+        console.error(`[email] Resend fallback also failed for ${params.label}:`, resendError);
       }
     }
 
-    console.error(`Failed to send ${params.label} email via SMTP:`, error);
+    console.error(`[email] Failed to send ${params.label} email via SMTP:`, {
+      to: params.to,
+      label: params.label,
+      error: error instanceof Error ? error.message : String(error),
+    });
     if (params.throwOnError) {
       throw error;
     }
@@ -260,7 +320,8 @@ export async function sendOrderConfirmationEmail(params: {
     postalCode: string;
   };
 }) {
-  const subject = `Order Confirmed: ${params.orderNumber} - KC Art`;
+  const contact = await getGalleryContactInfo();
+  const subject = `Order Confirmed: ${params.orderNumber} - ${contact.businessName}`;
 
   const itemsList = params.items
     .map(
@@ -274,7 +335,7 @@ export async function sendOrderConfirmationEmail(params: {
   const textBody = `
 Namaste ${params.customerName},
 
-Thank you for your order with KC Art.
+Thank you for your order with ${contact.businessName}.
 We have safely received your order ${params.orderNumber}.
 
 Order Summary:
@@ -291,17 +352,17 @@ Each artwork is inspected and carefully packed in our Nathdwara workshop in mult
 You will receive courier waybill tracking details once your order is dispatched.
 
 For any inquiries, reach us at:
-Phone / WhatsApp: +91 9079901405
-Address: Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301
+Phone / WhatsApp: ${contact.phone}
+Address: ${contact.address}
 
 Warm regards,
-KC Art, Nathdwara
+${contact.businessName}, Nathdwara
 `.trim();
 
   const htmlBody = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4DEC9; border-radius: 4px; overflow: hidden; color: #231C10;">
       <div style="background: #231C10; padding: 24px; text-align: center; border-bottom: 2px solid #E4DEC9;">
-        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 22px; letter-spacing: 2px;">KC Art</h1>
+        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 22px; letter-spacing: 2px;">${escapeHtml(contact.businessName)}</h1>
         <p style="color: #FFFFFF; margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Traditional Nathdwara Pichwai & Sanctum Art</p>
       </div>
       <div style="padding: 28px 24px;">
@@ -311,7 +372,7 @@ KC Art, Nathdwara
         </p>
 
         <div style="background: #FFFFFF; border: 1px solid #E4DEC9; border-radius: 4px; padding: 16px; margin-bottom: 20px;">
-          <h3 style="margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8A6D3B; border-bottom: 1px solid #F0E6D2; pb-2;">Order Items</h3>
+          <h3 style="margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8A6D3B; border-bottom: 1px solid #F0E6D2; padding-bottom: 8px;">Order Items</h3>
           <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #231C10;">
             ${params.items.map((i) => `<li style="margin-bottom: 8px;"><strong>${escapeHtml(i.title)}</strong> (${escapeHtml(i.size)}, ${escapeHtml(i.frame)}) × ${i.quantity} — <strong>${escapeHtml(formatPrice(i.price * i.quantity))}</strong></li>`).join('')}
           </ul>
@@ -331,8 +392,8 @@ KC Art, Nathdwara
         </p>
 
         <div style="border-top: 1px solid #E4DEC9; padding-top: 16px; font-size: 11px; color: #8A8175; text-align: center;">
-          <p style="margin: 0;">Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301</p>
-          <p style="margin: 4px 0 0;">Customer Care & WhatsApp: +91 9079901405</p>
+          <p style="margin: 0;">${escapeHtml(contact.address)}</p>
+          <p style="margin: 4px 0 0;">Customer Care & WhatsApp: ${escapeHtml(contact.phone)}</p>
         </div>
       </div>
     </div>
@@ -347,6 +408,99 @@ KC Art, Nathdwara
   });
 }
 
+function buildOtpEmailHtml(params: {
+  businessName: string;
+  address: string;
+  phone: string;
+  customerName?: string;
+  badgeText: string;
+  heading: string;
+  introText: string;
+  otpLabel: string;
+  otp: string;
+  instructionText: string;
+  securityNote: string;
+}) {
+  const digits = params.otp.split('');
+  const digitCellsHtml = digits
+    .map(
+      (digit) => `
+        <td style="padding: 0 4px;">
+          <div style="width: 42px; height: 50px; line-height: 50px; text-align: center; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 8px; font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace; font-size: 24px; font-weight: 700; color: #0F172A;">
+            ${escapeHtml(digit)}
+          </div>
+        </td>
+      `
+    )
+    .join('');
+
+  return `
+    <div style="margin: 0; padding: 32px 16px; background-color: #F1F5F9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0F172A;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 540px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
+        <tr>
+          <td style="padding: 22px 28px 18px; border-bottom: 1px solid #E2E8F0; background-color: #FFFFFF;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td style="vertical-align: middle;">
+                  <span style="display: inline-block; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: #0F172A;">${escapeHtml(params.businessName)}</span>
+                  <span style="display: block; font-size: 11px; color: #64748B; margin-top: 2px;">Nathdwara Pichwai &amp; Sanctum Art</span>
+                </td>
+                <td align="right" style="vertical-align: middle;">
+                  <span style="display: inline-block; padding: 4px 10px; background-color: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 999px; font-size: 11px; font-weight: 600; color: #1D4ED8; letter-spacing: 0.02em;">
+                    ${escapeHtml(params.badgeText)}
+                  </span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 28px;">
+            <h1 style="margin: 0 0 10px; font-size: 20px; font-weight: 700; color: #0F172A; letter-spacing: -0.02em;">${escapeHtml(params.heading)}</h1>
+            <p style="margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: #334155;">
+              Namaste <strong>${escapeHtml(params.customerName || 'Collector')}</strong>,
+            </p>
+            <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #475569;">
+              ${escapeHtml(params.introText)}
+            </p>
+
+            <div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 22px 16px; text-align: center; margin-bottom: 22px;">
+              <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #64748B; margin-bottom: 14px;">
+                ${escapeHtml(params.otpLabel)}
+              </div>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto;">
+                <tr>
+                  ${digitCellsHtml}
+                </tr>
+              </table>
+              <div style="margin-top: 14px; font-size: 12px; color: #475569;">
+                Code: <strong style="font-family: 'SFMono-Regular', Menlo, Consolas, monospace; color: #0F172A; letter-spacing: 0.08em;">${escapeHtml(params.otp)}</strong>
+                <span style="color: #CBD5E1; padding: 0 6px;">•</span>
+                <span style="color: #64748B;">Valid for 10 minutes</span>
+              </div>
+            </div>
+
+            <p style="margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: #475569;">
+              ${escapeHtml(params.instructionText)}
+            </p>
+
+            <div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px; font-size: 12px; line-height: 1.55; color: #475569;">
+              ${escapeHtml(params.securityNote)}
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 16px 28px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center; font-size: 11px; line-height: 1.6; color: #64748B;">
+            <div style="font-weight: 600; color: #334155;">${escapeHtml(params.businessName)}</div>
+            <div>${escapeHtml(params.address)}</div>
+            <div>Customer Care &amp; WhatsApp: ${escapeHtml(params.phone)}</div>
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
+}
+
 /**
  * Sends 6-digit OTP email for Password Reset.
  */
@@ -355,12 +509,13 @@ export async function sendPasswordResetOtpEmail(params: {
   otp: string;
   customerName?: string;
 }) {
-  const subject = `Your Password Reset OTP: ${params.otp} - KC Art`;
+  const contact = await getGalleryContactInfo();
+  const subject = `Your Password Reset Code - ${contact.businessName}`;
 
   const textBody = `
 Namaste ${params.customerName || 'Collector'},
 
-You recently requested to reset the password for your KC Art account.
+You recently requested to reset the password for your ${contact.businessName} account.
 
 Your 6-digit Verification Code (OTP) is:
 ------------------------
@@ -369,41 +524,26 @@ Your 6-digit Verification Code (OTP) is:
 
 This verification code is valid for 10 minutes. Please do not share this code with anyone.
 
-If you did not request this password reset, please disregard this email or contact our Nathdwara workshop immediately at +91 9079901405.
+If you did not request this password reset, please disregard this email or contact our Nathdwara workshop immediately at ${contact.phone}.
 
 Warm regards,
-KC Art, Nathdwara
+${contact.businessName}, Nathdwara
 `.trim();
 
-  const htmlBody = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 540px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4DEC9; border-radius: 4px; overflow: hidden; color: #231C10;">
-      <div style="background: #231C10; padding: 20px; text-align: center; border-bottom: 2px solid #E4DEC9;">
-        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 20px; letter-spacing: 2px;">KC Art</h1>
-        <p style="color: #FFFFFF; margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Account Security Verification</p>
-      </div>
-      <div style="padding: 24px;">
-        <p style="font-size: 14px; margin: 0 0 12px;">Namaste ${escapeHtml(params.customerName || 'Collector')},</p>
-        <p style="font-size: 13px; line-height: 1.5; color: #4A3E2D; margin: 0 0 20px;">
-          We received a request to reset your password. Use the verification code below to complete your password update.
-        </p>
-
-        <div style="background: #FFFFFF; border: 2px dashed #E4DEC9; border-radius: 6px; padding: 18px; text-align: center; margin: 20px 0;">
-          <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #8A6D3B; font-weight: 600; display: block; margin-bottom: 6px;">Your One-Time Passcode</span>
-          <span style="font-family: monospace, Courier; font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #231C10;">${escapeHtml(params.otp)}</span>
-          <span style="display: block; font-size: 11px; color: #8A8175; margin-top: 6px;">Valid for 10 minutes</span>
-        </div>
-
-        <p style="font-size: 12px; color: #7A694F; line-height: 1.5; margin: 0 0 16px;">
-          Never share this code with anyone. Gallery staff will never ask for your verification code.
-        </p>
-
-        <div style="border-top: 1px solid #E4DEC9; padding-top: 14px; font-size: 11px; color: #8A8175; text-align: center;">
-          <p style="margin: 0;">KC Art • Nathdwara, Rajasthan 313301</p>
-          <p style="margin: 4px 0 0;">Inquiries: +91 9079901405</p>
-        </div>
-      </div>
-    </div>
-  `;
+  const htmlBody = buildOtpEmailHtml({
+    businessName: contact.businessName,
+    address: contact.address,
+    phone: contact.phone,
+    customerName: params.customerName,
+    badgeText: 'Password Reset',
+    heading: 'Reset your password',
+    introText: `We received a request to reset the password for your ${contact.businessName} account. Enter the 6-digit code below to continue.`,
+    otpLabel: 'One-Time Passcode',
+    otp: params.otp,
+    instructionText: 'Enter these 6 digits on the password reset screen to choose a new password.',
+    securityNote:
+      'Never share this code with anyone. Gallery staff will never ask for your verification code. If you did not request a reset, you can safely ignore this email.',
+  });
 
   await sendSmtpMail({
     to: params.email,
@@ -423,12 +563,13 @@ export async function sendEmailVerificationOtpEmail(params: {
   otp: string;
   customerName?: string;
 }) {
-  const subject = `Your Verification Code: ${params.otp} - KC Art`;
+  const contact = await getGalleryContactInfo();
+  const subject = `Your Verification Code - ${contact.businessName}`;
 
   const textBody = `
 Namaste ${params.customerName || 'Collector'},
 
-Welcome to KC Art, Nathdwara.
+Welcome to ${contact.businessName}, Nathdwara.
 To verify your email address and activate your collector account, please enter the one-time verification code below:
 
 Your 6-digit Verification Code (OTP) is:
@@ -441,40 +582,26 @@ This verification code is valid for 10 minutes.
 With your verified account, you can track hand-painted Pichwais, save custom commission requests, and receive insured shipment notifications.
 
 Warm regards,
-KC Art
-Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301
-Phone / WhatsApp: +91 9079901405
+${contact.businessName}
+${contact.address}
+Phone / WhatsApp: ${contact.phone}
 `.trim();
 
-  const htmlBody = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 540px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E4DEC9; border-radius: 4px; overflow: hidden; color: #231C10;">
-      <div style="background: #231C10; padding: 20px; text-align: center; border-bottom: 2px solid #E4DEC9;">
-        <h1 style="color: #E4DEC9; margin: 0; font-family: Georgia, serif; font-size: 20px; letter-spacing: 2px;">KC Art</h1>
-        <p style="color: #FFFFFF; margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Email Verification & Patron Authentication</p>
-      </div>
-      <div style="padding: 24px;">
-        <p style="font-size: 14px; margin: 0 0 12px;">Namaste ${escapeHtml(params.customerName || 'Collector')},</p>
-        <p style="font-size: 13px; line-height: 1.5; color: #4A3E2D; margin: 0 0 20px;">
-          Welcome to the sacred art tradition of Nathdwara. Please verify your email address to access your collector account, order history, and insured tracking.
-        </p>
-
-        <div style="background: #FFFFFF; border: 2px dashed #E4DEC9; border-radius: 6px; padding: 18px; text-align: center; margin: 20px 0;">
-          <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #8A6D3B; font-weight: 600; display: block; margin-bottom: 6px;">Email Verification OTP</span>
-          <span style="font-family: monospace, Courier; font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #231C10;">${escapeHtml(params.otp)}</span>
-          <span style="display: block; font-size: 11px; color: #8A8175; margin-top: 6px;">Valid for 10 minutes</span>
-        </div>
-
-        <p style="font-size: 12px; color: #7A694F; line-height: 1.5; margin: 0 0 16px;">
-          Enter this 6-digit code on the verification screen to activate your account and proceed to checkout.
-        </p>
-
-        <div style="border-top: 1px solid #E4DEC9; padding-top: 14px; font-size: 11px; color: #8A8175; text-align: center;">
-          <p style="margin: 0;">KC Art • Nathdwara, Rajasthan 313301</p>
-          <p style="margin: 4px 0 0;">Customer Care: +91 9079901405</p>
-        </div>
-      </div>
-    </div>
-  `;
+  const htmlBody = buildOtpEmailHtml({
+    businessName: contact.businessName,
+    address: contact.address,
+    phone: contact.phone,
+    customerName: params.customerName,
+    badgeText: 'Email Verification',
+    heading: 'Verify your email address',
+    introText: `Thank you for creating an account with ${contact.businessName}. Enter the 6-digit code below to confirm your email and activate your account.`,
+    otpLabel: 'Email Verification Code',
+    otp: params.otp,
+    instructionText:
+      'Enter this 6-digit code on the verification screen to activate your collector profile, saved addresses, and order tracking.',
+    securityNote:
+      'Never share this code with anyone. If you did not try to register an account, no action is needed and you can safely delete this message.',
+  });
 
   await sendSmtpMail({
     to: params.email,

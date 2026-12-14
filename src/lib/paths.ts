@@ -61,7 +61,21 @@ export const PATHS = {
   customOrder: '/custom-order',
   cart: '/cart',
   checkout: '/checkout',
-  
+  checkoutSimulator: (params?: {
+    orderId: string;
+    orderNumber: string;
+    providerOrderId: string;
+    amount: number | string;
+  }): string => {
+    if (!params) return '/checkout/simulator';
+    return `/checkout/simulator${buildQueryString({
+      orderId: params.orderId,
+      orderNumber: params.orderNumber,
+      providerOrderId: params.providerOrderId,
+      amount: params.amount,
+    })}`;
+  },
+
   orderConfirmed: (orderNumber: string): string => {
     return `/checkout/order-confirmed?orderNumber=${encodeURIComponent(orderNumber)}`;
   },
@@ -134,7 +148,13 @@ export const PATHS = {
     },
     account: {
       register: '/api/account/register',
+      sync: '/api/account/sync',
+      cart: '/api/account/cart',
+      wishlist: '/api/account/wishlist',
+      profile: '/api/account/profile',
+      address: '/api/account/address',
     },
+    activity: '/api/activity',
     contact: '/api/contact',
     customOrder: '/api/custom-order',
     newsletter: '/api/newsletter',
@@ -156,6 +176,7 @@ export const PATHS = {
       categories: '/api/admin/categories',
       order: (id: string): string => `/api/admin/orders/${encodeURIComponent(id)}`,
       coupons: '/api/admin/coupons',
+      enquiries: '/api/admin/enquiries',
       customer: (id: string): string => `/api/admin/customers/${encodeURIComponent(id)}`,
       settings: '/api/admin/settings',
     },
@@ -260,11 +281,21 @@ export function buildProductBreadcrumbs(params: {
   return items;
 }
 
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Validates that a redirect target is a relative same-origin path (blocks open redirects).
  */
 export function getSafeRedirectUrl(url: string | null | undefined, fallback: string): string {
-  if (!url) return fallback;
+  if (!url || hasControlChar(url)) return fallback;
   const trimmed = url.trim();
   if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
     return trimmed;

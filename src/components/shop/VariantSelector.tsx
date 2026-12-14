@@ -183,7 +183,7 @@ export function VariantSelector({
 
   const handleBuyNow = () => {
     if (!commitVariantToCart()) return;
-    router.push('/checkout');
+    router.push(PATHS.checkout);
   };
 
   return (

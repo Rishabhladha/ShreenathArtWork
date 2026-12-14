@@ -170,7 +170,7 @@ export default async function CustomerProfilePage() {
                     {formatPrice(ord.total)}
                   </span>
                   <Link
-                    href={`/account/orders/${ord.id}`}
+                    href={PATHS.account.orderDetail(ord.id)}
                     className="btn-secondary text-xs min-h-[40px] px-4"
                   >
                     Details

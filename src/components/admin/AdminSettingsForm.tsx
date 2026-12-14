@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { PATHS } from '@/lib/paths';
 import { Save, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export interface SiteSettingsData {
@@ -61,7 +62,7 @@ export function AdminSettingsForm({ initialSettings }: { initialSettings: SiteSe
     setError(null);
 
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await fetch(PATHS.api.admin.settings, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

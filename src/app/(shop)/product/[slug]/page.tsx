@@ -8,6 +8,7 @@ import { ProductCard } from '@/components/shop/ProductCard';
 import { ProductViewTracker } from '@/components/shop/ProductViewTracker';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { buildProductBreadcrumbs } from '@/lib/paths';
+import { toAbsoluteSiteUrl } from '@/lib/site-url';
 import { Truck, Maximize2, Home } from 'lucide-react';
 
 export const revalidate = 60;
@@ -141,15 +142,20 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
   const primaryImg = product.images[0]?.url || '/placeholder-artwork.svg';
+  const variantPrices = product.variants.map((v) => v.price);
+  const lowPricePaise = variantPrices.length > 0 ? Math.min(...variantPrices) : product.defaultPrice ?? 0;
+  const highPricePaise = variantPrices.length > 0 ? Math.max(...variantPrices) : lowPricePaise;
+  const jsonLdImages = (
+    product.images.length > 0 ? product.images.map((img) => img.url) : ['/placeholder-artwork.svg']
+  ).map((url) => toAbsoluteSiteUrl(url));
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
     description: product.description,
-    image: product.images.map((img) => img.url),
+    image: jsonLdImages,
     brand: {
       '@type': 'Brand',
       name: 'KC Art',
@@ -157,7 +163,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     offers: {
       '@type': 'AggregateOffer',
       priceCurrency: 'INR',
-      lowPrice: (defaultVariant?.price ?? 0) / 100,
+      lowPrice: lowPricePaise / 100,
+      highPrice: highPricePaise / 100,
       offerCount: product.variants.length,
       availability:
         product.variants.some((v) => v.stock > 0)

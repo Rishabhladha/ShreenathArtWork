@@ -11,9 +11,11 @@ import {
   AlertCircle,
   RefreshCw,
   Lock,
+  Clock,
 } from 'lucide-react';
 import { PATHS } from '@/lib/paths';
 import { PasswordInput } from '@/components/common/PasswordInput';
+import { OtpDigitInput } from '@/components/common/OtpDigitInput';
 
 type ResetStep = 'EMAIL' | 'OTP' | 'NEW_PASSWORD' | 'SUCCESS';
 
@@ -27,6 +29,7 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [expirySeconds, setExpirySeconds] = useState(600);
   const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,6 +39,20 @@ export default function ForgotPasswordPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [resendCooldown]);
+
+  useEffect(() => {
+    if (step !== 'OTP' || expirySeconds <= 0) return;
+    const timer = setInterval(() => {
+      setExpirySeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [step, expirySeconds]);
+
+  const formatTimer = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  };
 
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -59,12 +76,14 @@ export default function ForgotPasswordPage() {
         throw new Error(data.error || 'Failed to send verification code.');
       }
 
-      if (data.devOtp) {
+      if (process.env.NODE_ENV !== 'production' && data.devOtp) {
         setDevCodeHint(data.devOtp);
       }
 
       setStep('OTP');
       setResendCooldown(60);
+      setExpirySeconds(600);
+      setOtp('');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error sending verification code.');
     } finally {
@@ -115,6 +134,11 @@ export default function ForgotPasswordPage() {
       return;
     }
 
+    if (newPassword.length > 72) {
+      setError('Password cannot exceed 72 characters.');
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
       setError('Passwords do not match. Please re-enter.');
       return;
@@ -161,7 +185,8 @@ export default function ForgotPasswordPage() {
         </p>
       </div>
 
-      <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-lg space-y-5">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-[0_8px_30px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="p-6 sm:p-8 space-y-5">
         {error && (
           <div
             id="forgot-error"
@@ -173,7 +198,7 @@ export default function ForgotPasswordPage() {
           </div>
         )}
 
-        {devCodeHint && step === 'OTP' && (
+        {process.env.NODE_ENV !== 'production' && devCodeHint && step === 'OTP' && (
           <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-xs text-slate-900 flex items-center justify-between">
             <span>
               Dev Code: <strong className="font-mono text-sm">{devCodeHint}</strong>
@@ -239,35 +264,38 @@ export default function ForgotPasswordPage() {
                 <label htmlFor="forgot-otp" className="block text-xs font-medium text-slate-700">
                   6-Digit Code <span aria-hidden="true">*</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep('EMAIL');
-                    setError(null);
-                  }}
-                  className="min-h-[36px] px-2 text-xs text-blue-600 hover:underline focus-ring rounded-sm"
-                >
-                  Change Email
-                </button>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-medium tabular-nums ${
+                      expirySeconds > 0 ? 'text-slate-500' : 'text-red-600'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3" aria-hidden="true" />
+                    <span>{expirySeconds > 0 ? formatTimer(expirySeconds) : 'Expired'}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('EMAIL');
+                      setError(null);
+                    }}
+                    className="min-h-[32px] px-1.5 text-xs text-blue-600 hover:underline focus-ring rounded-sm"
+                  >
+                    Change Email
+                  </button>
+                </div>
               </div>
-              <input
+              <OtpDigitInput
                 id="forgot-otp"
-                name="otp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                maxLength={6}
                 value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? 'forgot-error' : 'forgot-otp-hint'}
-                placeholder="123456"
-                className="w-full min-h-[48px] text-center tracking-[0.5em] font-mono text-xl py-3 bg-white border border-slate-200 rounded-md focus:border-blue-600 focus-ring text-slate-900"
+                onChange={setOtp}
+                disabled={loading}
+                hasError={Boolean(error)}
+                describedBy={error ? 'forgot-error' : 'forgot-otp-hint'}
                 autoFocus
               />
               <p id="forgot-otp-hint" className="text-[11px] text-slate-500 text-center">
-                Code is valid for 10 minutes.
+                Code is valid for 10 minutes. Tip: paste all 6 digits directly.
               </p>
             </div>
 
@@ -316,6 +344,7 @@ export default function ForgotPasswordPage() {
                 name="newPassword"
                 autoComplete="new-password"
                 required
+                maxLength={72}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 aria-invalid={Boolean(error)}
@@ -335,6 +364,7 @@ export default function ForgotPasswordPage() {
                 name="confirmPassword"
                 autoComplete="new-password"
                 required
+                maxLength={72}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 aria-invalid={Boolean(error)}
@@ -379,6 +409,7 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

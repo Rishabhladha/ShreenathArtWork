@@ -242,7 +242,7 @@ describe('Razorpay Test Gateway Integration', () => {
         isValid: true,
         paymentId,
         orderId,
-        method: 'upi',
+        method: 'UPI',
         fee: 3540,
       });
     });
@@ -286,11 +286,13 @@ describe('Razorpay Test Gateway Integration', () => {
         isValid: true,
         paymentId,
         orderId,
+        method: 'ONLINE',
+        fee: 0,
       });
       warnSpy.mockRestore();
     });
 
-    it('verifies webhook using RAZORPAY_WEBHOOK_SECRET or falls back to RAZORPAY_KEY_SECRET', () => {
+    it('verifies webhook with RAZORPAY_WEBHOOK_SECRET and throws fail-closed when RAZORPAY_WEBHOOK_SECRET is missing', () => {
       vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_key');
       vi.stubEnv('RAZORPAY_KEY_SECRET', 'key_secret_fallback');
       vi.stubEnv('RAZORPAY_WEBHOOK_SECRET', 'whsec_test_123');
@@ -304,7 +306,9 @@ describe('Razorpay Test Gateway Integration', () => {
       expect(provider.verifyWebhook(rawBody, keySig)).toBe(false);
 
       vi.stubEnv('RAZORPAY_WEBHOOK_SECRET', '');
-      expect(provider.verifyWebhook(rawBody, keySig)).toBe(true);
+      expect(() => provider.verifyWebhook(rawBody, keySig)).toThrow(
+        /RAZORPAY_WEBHOOK_SECRET is not configured/
+      );
     });
   });
 
@@ -506,7 +510,7 @@ describe('Razorpay Test Gateway Integration', () => {
         data: {
           status: 'PAID',
           providerPaymentId: paymentId,
-          method: 'card',
+          method: 'CARD',
           fee: 4010,
         },
       });
@@ -561,7 +565,7 @@ describe('Razorpay Test Gateway Integration', () => {
         data: {
           status: 'PAID',
           providerPaymentId: 'pay_RzpWh1',
-          method: 'upi',
+          method: 'UPI',
           fee: 3200,
         },
       });
@@ -712,16 +716,18 @@ describe('Razorpay Test Gateway Integration', () => {
       vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_reuse');
       vi.stubEnv('RAZORPAY_KEY_SECRET', 'test_secret_reuse');
 
-      mockPrisma.order.findMany.mockResolvedValueOnce([
-        {
-          id: 'ord_pending_1',
-          orderNumber: 'ORD-20261213-SAME1234',
-          total: 169900,
-          items: [{ variantId: 'var_1', quantity: 1 }],
-          payments: [{ id: 'pay_old_1', provider: 'razorpay', providerOrderId: 'order_RzpSame1', amount: 169900 }],
-          couponRedemptions: [],
-        },
-      ]);
+      const pendingOrder1 = {
+        id: 'ord_pending_1',
+        orderNumber: 'ORD-20261213-SAME1234',
+        total: 169900,
+        items: [{ variantId: 'var_1', quantity: 1 }],
+        payments: [{ id: 'pay_old_1', provider: 'razorpay', providerOrderId: 'order_RzpSame1', amount: 169900 }],
+        couponRedemptions: [],
+      };
+      mockPrisma.order.findFirst.mockResolvedValueOnce(pendingOrder1);
+      mockPrisma.order.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([pendingOrder1]);
       mockPrisma.siteSettings.findFirst.mockResolvedValueOnce({
         standardShippingCharge: 19900,
         gstEnabled: true,
@@ -768,24 +774,26 @@ describe('Razorpay Test Gateway Integration', () => {
       vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_update');
       vi.stubEnv('RAZORPAY_KEY_SECRET', 'test_secret_update');
 
-      mockPrisma.order.findMany.mockResolvedValueOnce([
-        {
-          id: 'ord_pending_2',
-          orderNumber: 'ORD-20261213-SAME2234',
-          total: 169900,
-          items: [{ variantId: 'var_1', quantity: 1 }],
-          payments: [{ id: 'pay_old_2', provider: 'razorpay', providerOrderId: 'order_RzpOld2', amount: 169900 }],
-          couponRedemptions: [],
-        },
-        {
-          id: 'ord_stale_extra',
-          orderNumber: 'ORD-20261213-STALE999',
-          total: 169900,
-          items: [{ variantId: 'var_1', quantity: 1 }],
-          payments: [{ id: 'pay_stale', provider: 'razorpay', providerOrderId: 'order_RzpStale', amount: 169900 }],
-          couponRedemptions: [],
-        },
-      ]);
+      const pendingOrder2 = {
+        id: 'ord_pending_2',
+        orderNumber: 'ORD-20261213-SAME2234',
+        total: 169900,
+        items: [{ variantId: 'var_1', quantity: 1 }],
+        payments: [{ id: 'pay_old_2', provider: 'razorpay', providerOrderId: 'order_RzpOld2', amount: 169900 }],
+        couponRedemptions: [],
+      };
+      const staleExtraOrder = {
+        id: 'ord_stale_extra',
+        orderNumber: 'ORD-20261213-STALE999',
+        total: 169900,
+        items: [{ variantId: 'var_1', quantity: 1 }],
+        payments: [{ id: 'pay_stale', provider: 'razorpay', providerOrderId: 'order_RzpStale', amount: 169900 }],
+        couponRedemptions: [],
+      };
+      mockPrisma.order.findFirst.mockResolvedValueOnce(pendingOrder2);
+      mockPrisma.order.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([pendingOrder2, staleExtraOrder]);
       mockPrisma.siteSettings.findFirst.mockResolvedValueOnce({
         standardShippingCharge: 19900,
         gstEnabled: true,
@@ -952,14 +960,12 @@ describe('Razorpay Test Gateway Integration', () => {
         status: 'CREATED',
         order: { id: 'ord_mismatch', status: 'PLACED', paymentMethod: 'ONLINE', paymentStatus: 'CREATED', total: 319900 },
       });
-      mockPrisma.payment.updateMany.mockResolvedValueOnce({ count: 1 });
-      mockPrisma.orderStatusHistory.create.mockResolvedValueOnce({ id: 'hist_mm' });
 
       const mismatchRes = await webhookPOST(
         makeJsonReq('http://localhost/api/payments/webhook', rawBody, { 'x-razorpay-signature': sig })
       );
-      expect(mismatchRes.status).toBe(200);
-      expect((await mismatchRes.json()).warning).toContain('amount mismatch');
+      expect(mismatchRes.status).toBe(400);
+      expect((await mismatchRes.json()).error).toContain('mismatch');
       expect(mockPrisma.order.updateMany).not.toHaveBeenCalled();
     });
   });

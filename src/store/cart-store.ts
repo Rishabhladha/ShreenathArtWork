@@ -63,6 +63,27 @@ function recalculateCoupon(
   };
 }
 
+function sanitizeCartItems(items: CartItem[]): CartItem[] {
+  return items
+    .filter(
+      (item) =>
+        item &&
+        typeof item.variantId === 'string' &&
+        typeof item.productId === 'string' &&
+        Number.isFinite(item.maxStock) &&
+        item.maxStock > 0 &&
+        Number.isFinite(item.quantity) &&
+        item.quantity > 0 &&
+        Number.isFinite(item.price) &&
+        item.price >= 0
+    )
+    .map((item) => ({
+      ...item,
+      quantity: Math.min(Math.floor(item.quantity), Math.floor(item.maxStock)),
+      maxStock: Math.floor(item.maxStock),
+    }));
+}
+
 interface CartState {
   items: CartItem[];
   isDrawerOpen: boolean;
@@ -91,22 +112,32 @@ export const useCartStore = create<CartState>()(
       couponNotice: null,
 
       addItem: (itemData) => {
+        if (!Number.isFinite(itemData.maxStock) || itemData.maxStock <= 0 || itemData.quantity <= 0) {
+          return;
+        }
+
+        const safeMaxStock = Math.floor(itemData.maxStock);
+        const requestedQty = Math.floor(itemData.quantity);
         const id = `${itemData.productId}-${itemData.variantId}`;
         const existing = get().items.find((i) => i.id === id);
         let nextItems: CartItem[];
+        let addedDelta = 0;
 
         if (existing) {
-          const newQty = Math.min(existing.quantity + itemData.quantity, itemData.maxStock);
+          const newQty = Math.min(existing.quantity + requestedQty, safeMaxStock);
+          addedDelta = Math.max(0, newQty - existing.quantity);
           nextItems = get().items.map((i) =>
-            i.id === id ? { ...i, quantity: newQty, maxStock: itemData.maxStock } : i
+            i.id === id ? { ...i, quantity: newQty, maxStock: safeMaxStock } : i
           );
         } else {
+          addedDelta = Math.min(requestedQty, safeMaxStock);
           nextItems = [
             ...get().items,
             {
               ...itemData,
               id,
-              quantity: Math.min(itemData.quantity, itemData.maxStock),
+              maxStock: safeMaxStock,
+              quantity: addedDelta,
             },
           ];
         }
@@ -118,12 +149,14 @@ export const useCartStore = create<CartState>()(
           couponNotice: null,
         });
 
-        syncAccountCart('POST', {
-          productId: itemData.productId,
-          variantId: itemData.variantId,
-          quantity: Math.min(itemData.quantity, itemData.maxStock),
-          mode: 'add',
-        });
+        if (addedDelta > 0) {
+          syncAccountCart('POST', {
+            productId: itemData.productId,
+            variantId: itemData.variantId,
+            quantity: addedDelta,
+            mode: 'add',
+          });
+        }
       },
 
       updateQuantity: (id, quantity) => {
@@ -177,9 +210,10 @@ export const useCartStore = create<CartState>()(
       },
 
       hydrateItems: (items) => {
-        const { coupon: nextCoupon, notice } = recalculateCoupon(get().coupon, items);
+        const sanitized = sanitizeCartItems(items);
+        const { coupon: nextCoupon, notice } = recalculateCoupon(get().coupon, sanitized);
         set({
-          items,
+          items: sanitized,
           coupon: nextCoupon,
           couponNotice: notice,
         });
@@ -218,6 +252,14 @@ export const useCartStore = create<CartState>()(
       name: CART_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ items: state.items, coupon: state.coupon }),
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const sanitized = sanitizeCartItems(state.items);
+        const { coupon: nextCoupon, notice } = recalculateCoupon(state.coupon, sanitized);
+        state.items = sanitized;
+        state.coupon = nextCoupon;
+        state.couponNotice = notice;
+      },
     }
   )
 );

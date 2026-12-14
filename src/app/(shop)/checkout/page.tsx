@@ -196,7 +196,7 @@ export default function CheckoutPage() {
 
     (async () => {
       try {
-        const res = await fetch('/api/account/address');
+        const res = await fetch(PATHS.api.account.address);
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
@@ -415,7 +415,7 @@ export default function CheckoutPage() {
     setServerError(null);
 
     try {
-      const res = await fetch('/api/payments/create-order', {
+      const res = await fetch(PATHS.api.payments.createOrder, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -437,8 +437,8 @@ export default function CheckoutPage() {
         throw new Error(data.error || 'Failed to process order. Please try again.');
       }
 
-      // If COD, clear cart & draft and redirect to order confirmed
-      if (data.paymentMethod === 'COD') {
+      // If COD or 100%-discounted zero-total order, clear cart & draft and redirect to order confirmed
+      if (data.paymentMethod === 'COD' || data.zeroTotalConfirmed) {
         clearCheckoutDraft();
         clearCart();
         router.push(PATHS.orderConfirmed(data.orderNumber));
@@ -447,11 +447,13 @@ export default function CheckoutPage() {
 
       // If Online Payment (Simulated Razorpay Simulator)
       if (data.isSimulated) {
-        clearCheckoutDraft();
         router.push(
-          `/checkout/simulator?orderId=${encodeURIComponent(data.orderId)}&orderNumber=${encodeURIComponent(
-            data.orderNumber
-          )}&providerOrderId=${encodeURIComponent(data.providerOrderId)}&amount=${data.amount}`
+          PATHS.checkoutSimulator({
+            orderId: data.orderId,
+            orderNumber: data.orderNumber,
+            providerOrderId: data.providerOrderId,
+            amount: data.amount,
+          })
         );
       } else {
         // Real Razorpay SDK integration (supports both test rzp_test_* and live rzp_live_* keys)
@@ -466,8 +468,7 @@ export default function CheckoutPage() {
 
         const loadScript = () => {
           return new Promise<boolean>((resolve) => {
-            const win = window as unknown as { Razorpay?: unknown };
-            if (win.Razorpay) {
+            if (typeof (window as unknown as { Razorpay?: unknown }).Razorpay === 'function') {
               return resolve(true);
             }
 
@@ -489,15 +490,21 @@ export default function CheckoutPage() {
             script.id = 'razorpay-checkout-sdk';
             script.src = 'https://checkout.razorpay.com/v1/checkout.js';
             script.async = true;
-            script.onload = () => finish(Boolean((window as unknown as { Razorpay?: unknown }).Razorpay));
-            script.onerror = () => finish(false);
+            script.onload = () =>
+              finish(typeof (window as unknown as { Razorpay?: unknown }).Razorpay === 'function');
+            script.onerror = () => {
+              script.remove();
+              finish(false);
+            };
             document.body.appendChild(script);
           });
         };
 
         const loaded = await loadScript();
-        if (!loaded) {
-          await fetch('/api/payments/fail', {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const RazorpayConstructor = (window as unknown as { Razorpay?: any }).Razorpay;
+        if (!loaded || typeof RazorpayConstructor !== 'function') {
+          await fetch(PATHS.api.payments.fail, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ orderId: data.orderId, reason: 'Failed to load Razorpay SDK' }),
@@ -540,7 +547,7 @@ export default function CheckoutPage() {
           }) => {
             paymentHandled = true;
             try {
-              const verifyRes = await fetch('/api/payments/verify', {
+              const verifyRes = await fetch(PATHS.api.payments.verify, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -569,8 +576,9 @@ export default function CheckoutPage() {
           modal: {
             ondismiss: async () => {
               if (paymentHandled) return;
+              paymentHandled = true;
               try {
-                await fetch('/api/payments/fail', {
+                await fetch(PATHS.api.payments.fail, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
@@ -596,33 +604,18 @@ export default function CheckoutPage() {
           },
         };
 
-        interface RazorpayInstance {
+        interface RazorpayFailedResponse {
+          error?: {
+            description?: string;
+            reason?: string;
+            metadata?: { payment_id?: string };
+          };
+        }
+
+        const rzp = new RazorpayConstructor(options) as {
           open: () => void;
-          on?: (
-            event: string,
-            cb: (resp: {
-              error?: {
-                description?: string;
-                reason?: string;
-                metadata?: { payment_id?: string };
-              };
-            }) => void
-          ) => void;
-        }
-        const RazorpayConstructor = (
-          window as unknown as { Razorpay?: new (opts: typeof options) => RazorpayInstance }
-        ).Razorpay;
-
-        if (!RazorpayConstructor) {
-          await fetch('/api/payments/fail', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId: data.orderId, reason: 'Razorpay SDK unavailable' }),
-          }).catch(() => {});
-          throw new Error('Unable to initialize payment gateway. Please try again.');
-        }
-
-        const rzp = new RazorpayConstructor(options);
+          on?: (event: string, cb: (resp: RazorpayFailedResponse) => void) => void;
+        };
         if (typeof rzp.on === 'function') {
           rzp.on('payment.failed', (failedResponse) => {
             const failureReason =
@@ -639,7 +632,7 @@ export default function CheckoutPage() {
         try {
           rzp.open();
         } catch (openError) {
-          await fetch('/api/payments/fail', {
+          await fetch(PATHS.api.payments.fail, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ orderId: data.orderId, reason: 'Failed to open Razorpay modal' }),

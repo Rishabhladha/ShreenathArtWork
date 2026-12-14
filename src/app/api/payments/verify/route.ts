@@ -3,12 +3,22 @@ import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
 import { confirmOrderPayment, failOrderPayment } from '@/lib/payments/settlement';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 
 export async function POST(req: Request) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`payment-verify:${session.user.id}`, 20, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many verification attempts. Please try again in a minute.' },
+        { status: 429 }
+      );
     }
 
     const body = await req.json().catch(() => null);
@@ -153,6 +163,9 @@ export async function POST(req: Request) {
       orderId: order.id,
     });
   } catch (error) {
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid order ID format' }, { status: 400 });
+    }
     console.error('Payment verification error:', error);
     return NextResponse.json(
       { error: 'An error occurred while verifying your payment' },

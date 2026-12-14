@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { getSiteUrl } from '@/lib/site-url';
 import './globals.css';
 
 const inter = Inter({
@@ -9,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXTAUTH_URL || 'https://kcartworks.com'),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: 'KC Art | Pichwai and Devotional Paintings from Nathdwara',
     template: '%s | KC Art',
@@ -29,15 +30,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: 'https://kcartworks.com',
+    url: '/',
     siteName: 'KC Art',
     title: 'KC Art | Nathdwara Pichwai Gallery',
     description: 'Devotional paintings and framed artworks of Shreenathji directly from Nathdwara.',
+    images: [
+      {
+        url: '/pwa-icon/512',
+        width: 512,
+        height: 512,
+        alt: 'KC Art Nathdwara Pichwai Gallery',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'KC Art | Nathdwara Pichwai Gallery',
     description: 'Devotional paintings and framed artworks of Shreenathji directly from Nathdwara.',
+    images: ['/pwa-icon/512'],
   },
 };
 

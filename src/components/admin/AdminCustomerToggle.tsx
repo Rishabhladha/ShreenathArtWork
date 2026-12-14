@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { PATHS } from '@/lib/paths';
 
 export function AdminCustomerToggle({
   customerId,
@@ -15,7 +16,7 @@ export function AdminCustomerToggle({
   const handleToggle = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/customers/${customerId}`, {
+      const res = await fetch(PATHS.api.admin.customer(customerId), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !isActive }),

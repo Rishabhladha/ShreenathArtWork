@@ -17,10 +17,9 @@ try {
 
 const nextConfig: NextConfig = {
   experimental: {
-    agentUpgrade: "security",
     turbopackAdditionalRoots: additionalRoots,
     staleTimes: {
-      dynamic: 30,
+      dynamic: 0,
       static: 180,
     },
   },

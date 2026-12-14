@@ -5,6 +5,7 @@ import { requireAdminSession } from '@/lib/auth';
 import { logAuditAction } from '@/lib/audit';
 import { adminCategoryCreateSchema } from '@/lib/validators';
 import { revalidateCatalogCache } from '@/lib/settings';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 
 export async function GET() {
   const session = await requireAdminSession();
@@ -107,6 +108,12 @@ export async function DELETE(req: Request) {
 
     return NextResponse.json({ success: true, category: deleted });
   } catch (error) {
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid category ID format' }, { status: 400 });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return NextResponse.json({ error: 'Category not found' }, { status: 404 });
+    }
     console.error('Delete category error:', error);
     return NextResponse.json({ error: 'Failed to delete category' }, { status: 500 });
   }

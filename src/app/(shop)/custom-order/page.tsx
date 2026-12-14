@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { customOrderSchema } from '@/lib/validators';
+import { PATHS } from '@/lib/paths';
 import { CheckCircle2, AlertCircle, Send } from 'lucide-react';
 import { z } from 'zod';
 
@@ -63,7 +64,7 @@ function CustomOrderFormContent() {
   const onSubmit = async (data: CustomOrderFormData) => {
     setServerError(null);
     try {
-      const res = await fetch('/api/custom-order', {
+      const res = await fetch(PATHS.api.customOrder, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

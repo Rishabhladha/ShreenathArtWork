@@ -97,6 +97,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
               />
             </div>
             {category && <input type="hidden" name="category" value={category} />}
+            {status && <input type="hidden" name="status" value={status} />}
             <button type="submit" className="btn-secondary text-xs py-2 px-4 shrink-0">
               Search
             </button>
@@ -111,7 +112,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
               return (
                 <Link
                   key={c.id}
-                  href={`${PATHS.admin.products}?category=${encodeURIComponent(c.slug)}${search ? `&search=${encodeURIComponent(search)}` : ''}`}
+                  href={`${PATHS.admin.products}?category=${encodeURIComponent(c.slug)}${search ? `&search=${encodeURIComponent(search)}` : ''}${status ? `&status=${encodeURIComponent(status)}` : ''}`}
                   aria-current={active ? 'page' : undefined}
                   className={`min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md border transition-colors focus-ring ${
                     active

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/auth';
 import { uploadImage } from '@/lib/storage';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB
 
@@ -48,10 +49,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const formData = await req.formData();
-    const file = formData.get('file') as File | null;
+    const rateCheck = await checkRateLimit(`admin-upload:${session.user.id}`, 30, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many upload requests. Please try again shortly.' },
+        { status: 429 }
+      );
+    }
 
-    if (!file) {
+    const formData = await req.formData();
+    const file = formData.get('file');
+
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
 

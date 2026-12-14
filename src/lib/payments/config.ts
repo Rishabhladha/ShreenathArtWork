@@ -20,7 +20,18 @@ export function resolvePaymentMode(modeOverride?: string | null): PaymentMode {
 
   const envMode = (process.env.PAYMENT_MODE || '').trim().toLowerCase();
   if (envMode === 'razorpay') return 'razorpay';
-  if (envMode === 'simulated') return 'simulated';
+  if (envMode === 'simulated') {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      process.env.ALLOW_SIMULATED_PAYMENTS?.trim() !== 'true'
+    ) {
+      const { keyId, keySecret } = getRazorpayCredentials();
+      if (keyId && keySecret) {
+        return 'razorpay';
+      }
+    }
+    return 'simulated';
+  }
 
   if (!envMode) {
     const { keyId, keySecret } = getRazorpayCredentials();

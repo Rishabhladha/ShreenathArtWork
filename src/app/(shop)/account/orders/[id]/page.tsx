@@ -51,8 +51,6 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
     notFound();
   }
 
-  const gstEnabled = settings?.gstEnabled ?? true;
-  const gstRatePercent = settings?.gstRatePercent ?? 12;
   const businessName = settings?.businessName || 'KC Art';
   const businessAddress =
     settings?.address || 'Lal Bazar, Lakhotiya wali gali, Nathdwara, Rajasthan 313301';
@@ -358,9 +356,9 @@ export default async function CustomerOrderDetailPage({ params }: OrderDetailPag
               <span>Shipping:</span>
               <span>{formatPrice(order.shippingFee)}</span>
             </div>
-            {gstEnabled && gstRatePercent > 0 && (
+            {order.tax > 0 && (
               <div className="flex justify-between text-slate-500 text-[11px]">
-                <span>GST Included ({gstRatePercent}%):</span>
+                <span>GST Included:</span>
                 <span>{formatPrice(order.tax)}</span>
               </div>
             )}

@@ -11,7 +11,7 @@ import { PATHS, isPathActive } from '@/lib/paths';
 
 export function MobileBottomBar() {
   const mounted = useMounted();
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
 
   const cartItemCount = useCartStore((state) => state.getItemCount());
   const wishlistCount = useWishlistStore((state) => state.items.length);
@@ -25,7 +25,7 @@ export function MobileBottomBar() {
 
   const isHomeActive = isPathActive(pathname, PATHS.home, true);
   const isCatalogActive =
-    isPathActive(pathname, '/catalog') || isPathActive(pathname, '/category');
+    isPathActive(pathname, PATHS.catalog()) || isPathActive(pathname, '/product');
   const isWishlistActive = isPathActive(pathname, PATHS.account.wishlist);
   const isCartActive = isPathActive(pathname, PATHS.cart);
   const isOrdersActive = isPathActive(pathname, PATHS.account.orders);

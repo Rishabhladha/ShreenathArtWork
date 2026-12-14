@@ -15,8 +15,9 @@ function PaymentSimulatorContent() {
   const orderId = searchParams.get('orderId') || '';
   const orderNumber = searchParams.get('orderNumber') || '';
   const providerOrderId = searchParams.get('providerOrderId') || '';
-  const amountStr = searchParams.get('amount') || '0';
-  const amount = parseInt(amountStr, 10);
+  const rawAmount = searchParams.get('amount');
+  const parsedAmount = rawAmount !== null && rawAmount.trim() !== '' ? Number(rawAmount) : NaN;
+  const amount = Number.isFinite(parsedAmount) && parsedAmount >= 0 ? Math.round(parsedAmount) : 0;
 
   const [processing, setProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -31,7 +32,7 @@ function PaymentSimulatorContent() {
       const randomSuffix = Math.random().toString(36).substring(2, 10);
       const paymentId = `pay_SIM_${randomSuffix}`;
 
-      const sigRes = await fetch('/api/payments/simulate-signature', {
+      const sigRes = await fetch(PATHS.api.payments.simulateSignature, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -47,7 +48,7 @@ function PaymentSimulatorContent() {
 
       setStatusMessage('Verifying payment signature...');
 
-      const verifyRes = await fetch('/api/payments/verify', {
+      const verifyRes = await fetch(PATHS.api.payments.verify, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -63,6 +64,11 @@ function PaymentSimulatorContent() {
         throw new Error(verifyData.error || 'Signature verification failed');
       }
 
+      try {
+        sessionStorage.removeItem('kc_checkout_draft');
+      } catch {
+        // Ignore storage errors
+      }
       clearCart();
       router.push(PATHS.orderConfirmed(orderNumber));
     } catch (err: unknown) {
@@ -78,7 +84,7 @@ function PaymentSimulatorContent() {
     setError(null);
 
     try {
-      await fetch('/api/payments/fail', {
+      await fetch(PATHS.api.payments.fail, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -99,7 +105,7 @@ function PaymentSimulatorContent() {
   const handleUserCancelled = async () => {
     setProcessing(true);
     try {
-      await fetch('/api/payments/fail', {
+      await fetch(PATHS.api.payments.fail, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

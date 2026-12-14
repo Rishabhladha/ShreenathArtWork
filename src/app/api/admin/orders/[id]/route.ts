@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
 import { logAuditAction } from '@/lib/audit';
 import { orderStatusUpdateSchema } from '@/lib/validators';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -446,9 +448,30 @@ export async function PUT(req: Request, { params }: RouteProps) {
 
     // Action: Save Internal Notes
     if (action === 'save_notes') {
+      if (internalNotes !== undefined && internalNotes !== null && typeof internalNotes !== 'string') {
+        return NextResponse.json({ error: 'Internal notes must be a string.' }, { status: 400 });
+      }
+      const cleanNotes =
+        typeof internalNotes === 'string' && internalNotes.trim() ? internalNotes.trim() : null;
+      if (cleanNotes && cleanNotes.length > 2000) {
+        return NextResponse.json(
+          { error: 'Internal notes cannot exceed 2000 characters.' },
+          { status: 400 }
+        );
+      }
+
       const updated = await prisma.order.update({
         where: { id },
-        data: { internalNotes: typeof internalNotes === 'string' ? internalNotes : null },
+        data: { internalNotes: cleanNotes },
+      });
+
+      await logAuditAction({
+        adminUserId: session.user.id,
+        adminEmail: session.user.email || 'admin',
+        action: 'UPDATE_ORDER_NOTES',
+        entity: 'Order',
+        entityId: id,
+        details: { orderNumber: order.orderNumber, hasNotes: Boolean(cleanNotes) },
       });
 
       return NextResponse.json({ success: true, order: updated });
@@ -458,6 +481,12 @@ export async function PUT(req: Request, { params }: RouteProps) {
   } catch (error) {
     if (error instanceof RefundValidationError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid order ID format' }, { status: 400 });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
     console.error('Order admin update error:', error);
     return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });

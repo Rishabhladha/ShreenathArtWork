@@ -513,7 +513,9 @@ describe('M4 Hardening: Settings Auth, Pagination, Dashboard Memory & SiteSettin
         'https://wa.me/919123456789?text=Hi!%20I&#x27;m%20interested%20in%20your%20artwork.%20Could%20you%20please%20assist%20me%3F'
       );
       expect(customFooterHtml).toContain('mailto:hello@customgallery.in');
-      expect(customFooterHtml).not.toContain('https://instagram.com/customgallery');
+      expect(customFooterHtml).toMatch(
+        /<a[^>]*href="https:\/\/instagram\.com\/customgallery"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/
+      );
       expect(customFooterHtml).toMatch(
         /<a[^>]*href="https:\/\/facebook\.com\/customgallery"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/
       );

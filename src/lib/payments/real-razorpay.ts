@@ -15,8 +15,13 @@ export class RealRazorpayProvider implements PaymentProvider {
   private keySecret: string;
 
   constructor() {
-    this.keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
-    this.keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+    const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+    if (!keyId || !keySecret) {
+      throw new Error('Razorpay API keys not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.');
+    }
+    this.keyId = keyId;
+    this.keySecret = keySecret;
   }
 
   private getAuthHeader(): string {
@@ -119,24 +124,35 @@ export class RealRazorpayProvider implements PaymentProvider {
 
     const isValid = crypto.timingSafeEqual(expectedBuf, actualBuf);
     if (!isValid) {
-      return { isValid: false, paymentId, orderId };
+      return {
+        isValid: false,
+        paymentId,
+        orderId,
+      };
     }
 
     try {
       const fetched = await this.fetchPayment(paymentId);
       if (fetched.orderId && fetched.orderId !== orderId) {
-        return { isValid: false, paymentId, orderId };
+        return {
+          isValid: false,
+          paymentId,
+          orderId,
+        };
       }
       if (fetched.status === 'failed') {
-        return { isValid: false, paymentId, orderId };
+        return {
+          isValid: false,
+          paymentId,
+          orderId,
+        };
       }
-
       return {
         isValid: true,
         paymentId,
         orderId,
-        method: fetched.method,
-        fee: fetched.fee,
+        method: fetched.method ? fetched.method.toUpperCase() : 'ONLINE',
+        fee: typeof fetched.fee === 'number' ? fetched.fee : 0,
       };
     } catch (lookupError) {
       console.warn('Razorpay payment detail lookup failed after valid signature:', lookupError);
@@ -144,6 +160,8 @@ export class RealRazorpayProvider implements PaymentProvider {
         isValid: true,
         paymentId,
         orderId,
+        method: 'ONLINE',
+        fee: 0,
       };
     }
   }
@@ -152,7 +170,6 @@ export class RealRazorpayProvider implements PaymentProvider {
     if (!this.keyId || !this.keySecret) {
       throw new Error('Razorpay credentials missing.');
     }
-
     const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(id)}`, {
       headers: { Authorization: this.getAuthHeader() },
       signal: AbortSignal.timeout(15000),
@@ -179,7 +196,6 @@ export class RealRazorpayProvider implements PaymentProvider {
     if (!this.keyId || !this.keySecret) {
       throw new Error('Razorpay credentials missing.');
     }
-
     if (!Number.isInteger(amount) || amount <= 0) {
       throw new Error('Refund amount must be a positive integer in paise.');
     }
@@ -212,8 +228,11 @@ export class RealRazorpayProvider implements PaymentProvider {
   }
 
   verifyWebhook(rawBody: string, signature: string): boolean {
-    const secret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim() || this.keySecret;
-    if (!signature || typeof signature !== 'string' || !secret) return false;
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
+    if (!secret) {
+      throw new Error('RAZORPAY_WEBHOOK_SECRET is not configured.');
+    }
+    if (!signature || typeof signature !== 'string') return false;
     const expectedSignature = crypto
       .createHmac('sha256', secret)
       .update(rawBody)

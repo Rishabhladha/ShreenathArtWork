@@ -1,65 +1,122 @@
 import { z } from 'zod';
 
+function isSafeHttpOrUploadUrl(value: string, allowRelativeRoot: boolean): boolean {
+  if (!value) return true;
+  if (allowRelativeRoot) {
+    if (value.startsWith('/') && !value.startsWith('//') && !value.includes('..')) {
+      return true;
+    }
+  } else if (value.startsWith('/uploads/') && !value.includes('..')) {
+    return true;
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export const newsletterSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().trim().max(254, 'Email address is too long').email('Please enter a valid email address'),
 });
 
 export const contactSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  phone: z.string().regex(/^[0-9+ -]{10,15}$/, 'Please enter a valid phone number').optional().or(z.literal('')),
-  subject: z.string().min(3, 'Subject must be at least 3 characters'),
-  message: z.string().min(10, 'Message must be at least 10 characters'),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120, 'Name is too long'),
+  email: z.string().trim().max(254, 'Email is too long').email('Please enter a valid email address'),
+  phone: z.string().trim().regex(/^[0-9+ -]{10,15}$/, 'Please enter a valid phone number').optional().or(z.literal('')),
+  subject: z.string().trim().min(3, 'Subject must be at least 3 characters').max(200, 'Subject is too long'),
+  message: z.string().trim().min(10, 'Message must be at least 10 characters').max(5000, 'Message is too long'),
 });
 
 export const customOrderSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120, 'Name is too long'),
+  email: z.string().trim().max(254, 'Email is too long').email('Please enter a valid email address'),
   phone: z
     .string()
     .trim()
+    .max(25, 'Phone number is too long')
     .refine((val) => val.replace(/\D/g, '').length >= 10, 'Please enter a valid 10-digit phone number'),
-  medium: z.string().optional(),
-  dimensions: z.string().optional(),
-  budget: z.string().optional(),
-  description: z.string().min(15, 'Please describe your artwork request in detail (at least 15 characters)'),
-  referenceImageUrl: z.string().url().optional().or(z.literal('')),
+  medium: z.string().trim().max(120).optional(),
+  dimensions: z.string().trim().max(120).optional(),
+  budget: z.string().trim().max(120).optional(),
+  description: z.string().trim().min(15, 'Please describe your artwork request in detail (at least 15 characters)').max(5000, 'Description is too long'),
+  referenceImageUrl: z
+    .string()
+    .trim()
+    .max(2048, 'Reference image URL is too long')
+    .refine(
+      (val) => isSafeHttpOrUploadUrl(val, false),
+      'Please enter a valid http(s) URL or uploaded image path'
+    )
+    .optional()
+    .or(z.literal('')),
 });
 
 export const couponApplySchema = z.object({
-  code: z.string().trim().min(2, 'Coupon code is too short').toUpperCase(),
+  code: z.string().trim().min(2, 'Coupon code is too short').max(64, 'Coupon code is too long').toUpperCase(),
   subtotal: z.number().int().nonnegative(),
 });
 
 export const checkoutItemSchema = z.object({
-  productId: z.string().min(1, 'Product ID required'),
-  variantId: z.string().min(1, 'Variant ID required'),
+  productId: z.string().trim().min(1, 'Product ID required').max(64),
+  variantId: z.string().trim().min(1, 'Variant ID required').max(64),
   quantity: z.number().int().positive('Quantity must be greater than zero').max(99, 'Quantity exceeds maximum limit'),
 });
 
-export const checkoutItemsSchema = z.array(checkoutItemSchema).min(1, 'Cart is empty');
+export const checkoutItemsSchema = z
+  .array(checkoutItemSchema)
+  .min(1, 'Cart is empty')
+  .max(50, 'Too many items in cart');
 
 export const checkoutAddressSchema = z.object({
-  customerName: z.string().min(2, 'Full name is required'),
-  customerEmail: z.string().email('Valid email is required'),
-  customerPhone: z.string().min(10, 'Valid 10-digit mobile number required'),
-  addressLine1: z.string().min(4, 'Address line 1 is required'),
-  addressLine2: z.string().optional().nullable().or(z.literal('')),
-  landmark: z.string().optional().nullable().or(z.literal('')),
-  city: z.string().min(2, 'City is required'),
-  state: z.string().min(2, 'State is required'),
-  postalCode: z.string().min(6, 'Valid 6-digit Indian PIN code required'),
-  orderNotes: z.string().max(500).optional().nullable().or(z.literal('')),
+  customerName: z.string().trim().min(2, 'Full name is required').max(120, 'Name is too long'),
+  customerEmail: z.string().trim().max(254, 'Email is too long').email('Valid email is required'),
+  customerPhone: z
+    .string()
+    .trim()
+    .max(20, 'Phone number is too long')
+    .refine((val) => /^[0-9+\-\s()]+$/.test(val), 'Valid 10-digit mobile number required')
+    .transform((val) => val.replace(/\D/g, '').slice(-10))
+    .refine((val) => /^\d{10}$/.test(val), 'Valid 10-digit mobile number required'),
+  addressLine1: z.string().trim().min(4, 'Address line 1 is required').max(250, 'Address line 1 is too long'),
+  addressLine2: z.string().trim().max(200).optional().nullable().or(z.literal('')),
+  landmark: z.string().trim().max(150).optional().nullable().or(z.literal('')),
+  city: z.string().trim().min(2, 'City is required').max(100, 'City is too long'),
+  state: z.string().trim().min(2, 'State is required').max(100, 'State is too long'),
+  postalCode: z
+    .string()
+    .trim()
+    .max(10, 'Invalid PIN code')
+    .refine((val) => /^[0-9\s-]+$/.test(val), 'Valid 6-digit Indian PIN code required')
+    .transform((val) => val.replace(/\D/g, ''))
+    .refine((val) => /^\d{6}$/.test(val), 'Valid 6-digit Indian PIN code required'),
+  orderNotes: z.string().trim().max(500).optional().nullable().or(z.literal('')),
   paymentMethod: z.enum(['ONLINE', 'COD']),
-  couponCode: z.string().optional().nullable().or(z.literal('')),
+  couponCode: z.string().trim().max(64).toUpperCase().optional().nullable().or(z.literal('')),
   agreeToTerms: z.boolean().optional().default(true),
 });
 
 export const registerSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Valid email is required'),
-  phone: z.string().regex(/^[6-9]\d{9}$/, 'Valid 10-digit mobile number required').optional().or(z.literal('')),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120, 'Name is too long'),
+  email: z.string().trim().max(254, 'Email is too long').email('Valid email is required'),
+  phone: z
+    .string()
+    .trim()
+    .transform((val) => {
+      if (!val) return '';
+      const digits = val.replace(/\D/g, '');
+      if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+      if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+      return digits;
+    })
+    .refine(
+      (val) => val === '' || /^[6-9]\d{9}$/.test(val),
+      'Valid 10-digit mobile number required'
+    )
+    .optional()
+    .or(z.literal('')),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(72, 'Password cannot exceed 72 characters'),
 });
 
 export const profileUpdateSchema = z.object({
@@ -86,7 +143,7 @@ export const resetPasswordSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{6}$/, 'Please enter a valid 6-digit numeric verification code'),
-  newPassword: z.string().min(8, 'Password must be at least 8 characters'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(72, 'Password cannot exceed 72 characters'),
 });
 
 export const productVariantSchema = z.object({
@@ -116,7 +173,15 @@ export const productSchema = z.object({
   images: z.array(
     z.object({
       id: z.string().optional(),
-      url: z.string().min(1),
+      url: z
+        .string()
+        .trim()
+        .min(1)
+        .max(2048, 'Image URL is too long')
+        .refine(
+          (val) => isSafeHttpOrUploadUrl(val, true),
+          'Image URL must be an http(s) URL or a relative path'
+        ),
       altText: z.string(),
       displayOrder: z.number().int().default(0),
       isPrimary: z.boolean().default(false),
@@ -178,9 +243,9 @@ export const adminCategoryCreateSchema = z.object({
 
 export const orderStatusUpdateSchema = z.object({
   status: z.enum(['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED']),
-  note: z.string().optional().nullable(),
-  courierName: z.string().optional().nullable(),
-  trackingNumber: z.string().optional().nullable(),
+  note: z.string().trim().max(1000).optional().nullable(),
+  courierName: z.string().trim().max(120).optional().nullable(),
+  trackingNumber: z.string().trim().max(120).optional().nullable(),
 });
 
 export const siteSettingsSchema = z.object({

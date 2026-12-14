@@ -6,74 +6,92 @@ import { APIError } from 'better-auth/api';
 import { headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { Role } from '@prisma/client';
+import {
+  isIpOrLocalHostname,
+  normalizeOrigin,
+  resolvePort,
+} from '@/lib/site-url';
 
-const authSecret =
-  process.env.BETTER_AUTH_SECRET ||
-  process.env.NEXTAUTH_SECRET ||
-  (process.env.NODE_ENV === 'production' ? undefined : 'dev_secret_key_change_in_production');
+const DEV_FALLBACK_SECRET = 'dev_secret_key_change_in_production';
+
+export function resolveAuthSecret(): string {
+  const configured =
+    process.env.BETTER_AUTH_SECRET?.trim() ||
+    process.env.NEXTAUTH_SECRET?.trim();
+
+  if (process.env.NODE_ENV === 'production') {
+    if (!configured || configured === DEV_FALLBACK_SECRET) {
+      throw new Error(
+        'BETTER_AUTH_SECRET (or NEXTAUTH_SECRET) must be configured in production and cannot use the development fallback secret.'
+      );
+    }
+    return configured;
+  }
+
+  return configured || DEV_FALLBACK_SECRET;
+}
 
 export function normalizeAuthOrigin(raw?: string | null): string | undefined {
-  if (!raw) return undefined;
-  let value = raw.trim();
-  if (!value) return undefined;
-  if (
-    value.length >= 2 &&
-    ((value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'")))
-  ) {
-    value = value.slice(1, -1).trim();
-  }
-  if (!value) return undefined;
-  if (!/^https?:\/\//i.test(value)) {
-    const isLocal = value.startsWith('localhost') || value.startsWith('127.0.0.1');
-    value = `${isLocal ? 'http' : 'https'}://${value}`;
-  }
-  try {
-    return new URL(value).origin;
-  } catch {
-    return undefined;
-  }
+  return normalizeOrigin(raw);
 }
 
 export function resolveTrustedOrigins(request?: Request): string[] {
   const origins = new Set<string>();
 
-  const addOriginWithWwwVariants = (origin?: string) => {
+  const addOriginWithVariants = (origin?: string) => {
     if (!origin) return;
     origins.add(origin);
     try {
       const parsed = new URL(origin);
-      if (parsed.hostname.startsWith('www.')) {
-        origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}${parsed.port ? `:${parsed.port}` : ''}`);
-      } else if (
-        parsed.hostname !== 'localhost' &&
-        parsed.hostname !== '127.0.0.1' &&
-        parsed.hostname.includes('.')
-      ) {
-        origins.add(`${parsed.protocol}//www.${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}`);
+      const portSuffix = parsed.port ? `:${parsed.port}` : '';
+
+      if (parsed.hostname === 'localhost') {
+        origins.add(`${parsed.protocol}//127.0.0.1${portSuffix}`);
+      } else if (parsed.hostname === '127.0.0.1') {
+        origins.add(`${parsed.protocol}//localhost${portSuffix}`);
+      } else if (parsed.hostname.startsWith('www.')) {
+        origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}${portSuffix}`);
+      } else if (!isIpOrLocalHostname(parsed.hostname) && parsed.hostname.includes('.')) {
+        origins.add(`${parsed.protocol}//www.${parsed.hostname}${portSuffix}`);
       }
     } catch {
       // Ignore malformed origin
     }
   };
 
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.BETTER_AUTH_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.NEXTAUTH_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_BRANCH_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.BETTER_AUTH_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.NEXTAUTH_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.NEXT_PUBLIC_SITE_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_BRANCH_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL));
 
-  if (request) {
-    const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim();
-    const hostHeader = request.headers.get('host')?.split(',')[0].trim();
-    const requestHost = forwardedHost || hostHeader;
-    if (requestHost) {
-      const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
-      const isLocal = requestHost.startsWith('localhost') || requestHost.startsWith('127.0.0.1');
-      const proto = forwardedProto || (isLocal ? 'http' : 'https');
-      addOriginWithWwwVariants(normalizeAuthOrigin(`${proto}://${requestHost}`));
+  if (process.env.NODE_ENV !== 'production') {
+    addOriginWithVariants('http://localhost:3000');
+    const devPort = resolvePort(process.env.PORT, '');
+    if (devPort) {
+      addOriginWithVariants(`http://localhost:${devPort}`);
     }
+    const maybeAddLocalhostOrigin = (candidate?: string | null) => {
+      if (!candidate) return;
+      try {
+        const parsed = new URL(candidate);
+        if (
+          (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+          (parsed.hostname === 'localhost' ||
+            parsed.hostname === '127.0.0.1' ||
+            parsed.hostname === '[::1]')
+        ) {
+          addOriginWithVariants(parsed.origin);
+        }
+      } catch {
+        // Ignore malformed URL
+      }
+    };
+    maybeAddLocalhostOrigin(request?.url);
+    maybeAddLocalhostOrigin(request?.headers?.get('origin'));
   }
 
   return Array.from(origins);
@@ -82,15 +100,33 @@ export function resolveTrustedOrigins(request?: Request): string[] {
 const resolvedBaseURL =
   normalizeAuthOrigin(process.env.BETTER_AUTH_URL) ||
   normalizeAuthOrigin(process.env.NEXTAUTH_URL) ||
+  normalizeAuthOrigin(process.env.NEXT_PUBLIC_SITE_URL) ||
   normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
-  normalizeAuthOrigin(process.env.VERCEL_URL);
+  normalizeAuthOrigin(process.env.VERCEL_URL) ||
+  (process.env.NODE_ENV !== 'production'
+    ? `http://localhost:${resolvePort(process.env.PORT, '3000')}`
+    : undefined);
 
 export const auth = betterAuth({
   baseURL: resolvedBaseURL,
   trustedOrigins: (request) => resolveTrustedOrigins(request),
-  secret: authSecret,
+  secret: resolveAuthSecret(),
   rateLimit: {
     enabled: process.env.NODE_ENV !== 'test',
+    // Use customStorage (backed by MongoDB checkRateLimit) without `storage: 'database'`
+    // so Better Auth's prismaAdapter does not enforce `lastRequest`/`resetAt` schema mismatch on `RateLimit`.
+    storage: 'secondary-storage',
+    customStorage: {
+      consume: async (key, rule) => {
+        const result = await checkRateLimit(`auth:${key}`, rule.max, rule.window);
+        return {
+          allowed: result.success,
+          retryAfter: result.success
+            ? null
+            : Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000)),
+        };
+      },
+    },
     window: 60,
     max: 30,
     customRules: {
@@ -103,6 +139,7 @@ export const auth = betterAuth({
     provider: 'mongodb',
   }),
   advanced: {
+    useSecureCookies: process.env.NODE_ENV === 'production',
     database: {
       // Let MongoDB generate ObjectId values for _id fields
       generateId: false,
@@ -113,6 +150,7 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     requireEmailVerification: false,
     password: {
       hash: async (password) => bcrypt.hash(password, 10),
@@ -167,14 +205,25 @@ export const auth = betterAuth({
   plugins: [nextCookies()],
 });
 
-export const getServerAuthSession = cache(async () => {
-  return await auth.api.getSession({
+const fetchServerAuthSession = cache(async (disableCookieCache: boolean) => {
+  const session = await auth.api.getSession({
     headers: await headers(),
+    ...(disableCookieCache ? { query: { disableCookieCache: true } } : {}),
   });
+  if (!session || !session.user || session.user.isActive === false) {
+    return null;
+  }
+  return session;
 });
 
+export const getServerAuthSession = cache(
+  async (options?: { disableCookieCache?: boolean }) => {
+    return fetchServerAuthSession(options?.disableCookieCache ?? true);
+  }
+);
+
 export async function requireAdminSession() {
-  const session = await getServerAuthSession();
+  const session = await getServerAuthSession({ disableCookieCache: true });
   if (!session || !session.user) {
     return null;
   }
@@ -189,7 +238,7 @@ export async function requireAdminSession() {
 }
 
 export async function requireOwnerSession() {
-  const session = await getServerAuthSession();
+  const session = await getServerAuthSession({ disableCookieCache: true });
   if (!session || !session.user || session.user.role !== Role.OWNER) {
     return null;
   }

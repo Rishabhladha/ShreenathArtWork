@@ -3,13 +3,51 @@ import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { checkoutAddressSchema, checkoutItemsSchema } from '@/lib/validators';
 import { calculateOrderTotals, calculateCouponDiscount } from '@/lib/money';
-import { getPaymentProvider } from '@/lib/payments';
-import { getRazorpayCredentials, isRazorpayTestKey, resolvePaymentMode } from '@/lib/payments/config';
+import * as paymentsModule from '@/lib/payments';
+import { getRazorpayCredentials, isRazorpayTestKey } from '@/lib/payments/config';
 import { generateOrderNumber, isOrderNumberUniqueError } from '@/lib/payments/order-number';
-import { releaseOrderReservation } from '@/lib/payments/reservation';
+import * as reservationModule from '@/lib/payments/reservation';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { resolveClientIp } from '@/lib/request-ip';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 import { sendOrderConfirmationEmail } from '@/lib/email';
+import { finalizeOnlineOrderConfirmation } from '@/lib/payments/order-confirmation';
 import { logActivityEvent } from '@/lib/events';
+
+type ResolvedPaymentMode = 'razorpay' | 'simulated';
+
+function resolvePaymentMode(): ResolvedPaymentMode {
+  if (Object.prototype.hasOwnProperty.call(paymentsModule, 'getPaymentMode')) {
+    const maybeGetPaymentMode = (paymentsModule as { getPaymentMode?: () => ResolvedPaymentMode })
+      .getPaymentMode;
+    if (typeof maybeGetPaymentMode === 'function') {
+      return maybeGetPaymentMode();
+    }
+  }
+
+  const rawMode = process.env.PAYMENT_MODE?.trim().toLowerCase();
+  if (rawMode === 'razorpay') {
+    return 'razorpay';
+  }
+  if (!rawMode) {
+    const { keyId, keySecret } = getRazorpayCredentials();
+    if (keyId && keySecret) {
+      return 'razorpay';
+    }
+  }
+  if (process.env.NODE_ENV === 'production') {
+    if (rawMode === 'simulated' && process.env.ALLOW_SIMULATED_PAYMENTS?.trim() === 'true') {
+      return 'simulated';
+    }
+    throw new Error(
+      'PAYMENT_MODE must be set to "razorpay" in production (unless ALLOW_SIMULATED_PAYMENTS=true).'
+    );
+  }
+  if (!rawMode || rawMode === 'simulated') {
+    return 'simulated';
+  }
+  throw new Error(`Invalid PAYMENT_MODE "${process.env.PAYMENT_MODE}". Expected "razorpay" or "simulated".`);
+}
 
 class CheckoutConflictError extends Error {
   constructor(public status: number, message: string) {
@@ -93,7 +131,7 @@ async function rollbackCreatedOrder(
     });
     if (claimed.count === 0) return;
 
-    await releaseOrderReservation(tx, order);
+    await reservationModule.releaseOrderReservation(tx, order);
 
     await tx.orderStatusHistory.create({
       data: {
@@ -108,7 +146,7 @@ async function rollbackCreatedOrder(
 
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+    const ip = resolveClientIp(req);
     const rateCheck = await checkRateLimit(`checkout:${ip}`, 10, 60);
     if (!rateCheck.success) {
       return NextResponse.json(
@@ -166,6 +204,29 @@ export async function POST(req: Request) {
       );
     }
 
+    let paymentProvider: ReturnType<typeof paymentsModule.getPaymentProvider> | null = null;
+    let resolvedMode: ResolvedPaymentMode = 'simulated';
+    let razorpayKeyId = '';
+
+    if (shippingInfo.paymentMethod === 'ONLINE') {
+      try {
+        resolvedMode = resolvePaymentMode();
+        paymentProvider = paymentsModule.getPaymentProvider();
+        if (resolvedMode === 'razorpay') {
+          razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim() || '';
+          if (!razorpayKeyId) {
+            throw new Error('RAZORPAY_KEY_ID is not configured.');
+          }
+        }
+      } catch (configError) {
+        console.error('Payment provider configuration error:', configError);
+        return NextResponse.json(
+          { error: 'Online payment gateway is currently unavailable. Please try again later.' },
+          { status: 503 }
+        );
+      }
+    }
+
     // Aggregate requested quantities by variantId to handle multiple or duplicate items safely
     const aggregatedQuantities = new Map<string, number>();
     for (const item of validatedItems) {
@@ -173,6 +234,19 @@ export async function POST(req: Request) {
         item.variantId,
         (aggregatedQuantities.get(item.variantId) || 0) + item.quantity
       );
+    }
+
+    // Release expired unpaid ONLINE reservations before checking available stock
+    if (
+      Object.prototype.hasOwnProperty.call(reservationModule, 'releaseExpiredOrderReservations') &&
+      typeof reservationModule.releaseExpiredOrderReservations === 'function' &&
+      typeof prisma.order?.findMany === 'function'
+    ) {
+      try {
+        await reservationModule.releaseExpiredOrderReservations(prisma);
+      } catch (cleanupError) {
+        console.error('Failed to release expired order reservations:', cleanupError);
+      }
     }
 
     // Check if this user already has unpaid CREATED online orders to keep Order ID consistent on retry
@@ -193,11 +267,14 @@ export async function POST(req: Request) {
         couponRedemptions: { select: { couponId: true } },
       },
     };
-    const pendingOrdersRaw = prisma.order.findMany
-      ? await prisma.order.findMany(pendingQuery)
-      : prisma.order.findFirst
-        ? [await prisma.order.findFirst(pendingQuery)].filter((o): o is NonNullable<typeof o> => Boolean(o))
-        : [];
+    const firstPending = prisma.order.findFirst
+      ? await prisma.order.findFirst(pendingQuery)
+      : undefined;
+    const pendingOrdersRaw = firstPending
+      ? prisma.order.findMany
+        ? await prisma.order.findMany(pendingQuery)
+        : [firstPending]
+      : [];
 
     const existingPendingOrder = pendingOrdersRaw[0];
     const extraPendingOrders = pendingOrdersRaw.slice(1);
@@ -247,13 +324,29 @@ export async function POST(req: Request) {
       }
     }
 
-    // Compute subtotal from DB prices
+    // Compute subtotal from DB prices and verify product/variant alignment
     let subtotal = 0;
-    const orderItemsData = validatedItems.map((item) => {
+    const orderItemsData: Array<{
+      productId: string;
+      variantId: string;
+      titleSnapshot: string;
+      sizeSnapshot: string;
+      frameSnapshot: string;
+      priceSnapshot: number;
+      quantity: number;
+      subtotal: number;
+    }> = [];
+    for (const item of validatedItems) {
       const v = variantMap.get(item.variantId)!;
+      if (v.productId !== item.productId) {
+        return NextResponse.json(
+          { error: 'Cart item product does not match the selected variant.' },
+          { status: 400 }
+        );
+      }
       const lineTotal = v.price * item.quantity;
       subtotal += lineTotal;
-      return {
+      orderItemsData.push({
         productId: v.productId,
         variantId: v.id,
         titleSnapshot: v.product.title,
@@ -262,8 +355,8 @@ export async function POST(req: Request) {
         priceSnapshot: v.price,
         quantity: item.quantity,
         subtotal: lineTotal,
-      };
-    });
+      });
+    }
 
     // Validate coupon if applied
     let discount = 0;
@@ -308,9 +401,11 @@ export async function POST(req: Request) {
       gstRatePercent,
     });
 
-    const paymentMode = resolvePaymentMode();
-    const isSimulated = paymentMode === 'simulated';
-    const { keyId: razorpayKeyId, keySecret: razorpayKeySecret } = getRazorpayCredentials();
+    const isSimulated = resolvedMode === 'simulated';
+    const { keyId: credsKeyId, keySecret: razorpayKeySecret } = getRazorpayCredentials();
+    if (!razorpayKeyId && credsKeyId) {
+      razorpayKeyId = credsKeyId;
+    }
 
     if (shippingInfo.paymentMethod === 'ONLINE' && !isSimulated) {
       if (!razorpayKeyId || !razorpayKeySecret) {
@@ -323,7 +418,7 @@ export async function POST(req: Request) {
         );
       }
 
-      if (totals.total < 100) {
+      if (totals.total > 0 && totals.total < 100) {
         return NextResponse.json(
           { error: 'Online payment requires a minimum payable amount of Rs 1.' },
           { status: 400 }
@@ -348,7 +443,7 @@ export async function POST(req: Request) {
     const existingReusablePayment =
       shippingInfo.paymentMethod === 'ONLINE'
         ? existingPendingOrder?.payments?.find(
-            (p) => p.provider === paymentMode && Boolean(p.providerOrderId)
+            (p) => p.provider === resolvedMode && Boolean(p.providerOrderId)
           )
         : undefined;
 
@@ -438,7 +533,7 @@ export async function POST(req: Request) {
               data: { status: 'CANCELLED', paymentStatus: 'CANCELLED' },
             });
             if (claimedExtra.count === 1) {
-              await releaseOrderReservation(tx, extraOrder);
+              await reservationModule.releaseOrderReservation(tx, extraOrder);
               await tx.payment.updateMany({
                 where: { orderId: extraOrder.id, status: 'CREATED' },
                 data: {
@@ -468,7 +563,7 @@ export async function POST(req: Request) {
               data: { updatedAt: new Date() },
             });
             if (claimedPending.count === 1) {
-              await releaseOrderReservation(tx, existingPendingOrder);
+              await reservationModule.releaseOrderReservation(tx, existingPendingOrder);
               await tx.orderItem.deleteMany({ where: { orderId: existingPendingOrder.id } });
               await tx.payment.updateMany({
                 where: { orderId: existingPendingOrder.id, status: 'CREATED' },
@@ -643,17 +738,72 @@ export async function POST(req: Request) {
       });
     }
 
+    // Handle 100%-discounted online orders (total === 0) without calling payment gateway
+    if (result.total === 0) {
+      await prisma.$transaction(async (tx) => {
+        await tx.order.updateMany({
+          where: {
+            id: result.id,
+            paymentStatus: 'CREATED',
+            status: { not: 'CANCELLED' },
+          },
+          data: {
+            paymentStatus: 'PAID',
+            status: 'CONFIRMED',
+          },
+        });
+
+        await tx.payment.create({
+          data: {
+            orderId: result.id,
+            provider: resolvedMode,
+            amount: 0,
+            status: 'PAID',
+            method: 'COUPON_100',
+          },
+        });
+
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: result.id,
+            status: 'CONFIRMED',
+            note: '100% discount applied; order confirmed without gateway charge.',
+            changedBy: 'SYSTEM',
+          },
+        });
+      });
+
+      await finalizeOnlineOrderConfirmation({
+        orderNumber: result.orderNumber,
+        userId,
+        customerName: result.customerName,
+        customerEmail: result.customerEmail,
+        shippingAddress: shippingAddressJson,
+        total: result.total,
+        items: orderItemsData,
+      });
+
+      return NextResponse.json({
+        success: true,
+        orderId: result.id,
+        orderNumber: result.orderNumber,
+        paymentMethod: 'ONLINE',
+        zeroTotalConfirmed: true,
+      });
+    }
+
     // Handle Online Payment (Razorpay Simulator or Real Razorpay)
-    const provider = getPaymentProvider(paymentMode);
     let paymentOrder;
     try {
-      paymentOrder = await provider.createOrder(result.total, 'INR', result.orderNumber);
+      paymentOrder = await paymentProvider!.createOrder(result.total, 'INR', result.orderNumber);
     } catch (providerError) {
       console.error('Payment gateway order creation failed, rolling back reserved stock:', providerError);
       await rollbackCreatedOrder(
         result,
         'Payment gateway initialization failed; stock and coupon reservation released.'
-      );
+      ).catch((rollbackErr) => {
+        console.error('Rollback after gateway order creation failure failed:', rollbackErr);
+      });
 
       return NextResponse.json(
         { error: 'Payment gateway initialization failed. Your reserved items have been restored. Please try again.' },
@@ -666,7 +816,7 @@ export async function POST(req: Request) {
       await prisma.payment.create({
         data: {
           orderId: result.id,
-          provider: paymentMode,
+          provider: resolvedMode,
           providerOrderId: paymentOrder.providerOrderId,
           amount: result.total,
           status: 'CREATED',
@@ -699,6 +849,9 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof CheckoutConflictError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid product or variant ID format' }, { status: 400 });
     }
     console.error('Order creation error:', error);
     return NextResponse.json(

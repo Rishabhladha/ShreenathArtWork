@@ -2,12 +2,22 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { failOrderPayment } from '@/lib/payments/settlement';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { isPrismaMalformedIdError } from '@/lib/prisma-errors';
 
 export async function POST(req: Request) {
   try {
     const session = await getServerAuthSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateCheck = await checkRateLimit(`payment-fail:${session.user.id}`, 20, 60);
+    if (!rateCheck.success) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again in a minute.' },
+        { status: 429 }
+      );
     }
 
     const body = await req.json().catch(() => null);
@@ -25,10 +35,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Order ID required' }, { status: 400 });
     }
 
-    const cleanReason = typeof reason === 'string' && reason.trim() ? reason.trim() : undefined;
+    const cleanReason =
+      typeof reason === 'string' && reason.trim() ? reason.trim().slice(0, 300) : undefined;
     const cleanProviderPaymentId =
       typeof providerPaymentId === 'string' && providerPaymentId.trim()
-        ? providerPaymentId.trim()
+        ? providerPaymentId.trim().slice(0, 100)
         : null;
 
     const order = await prisma.order.findUnique({
@@ -86,6 +97,9 @@ export async function POST(req: Request) {
       message: 'Order and payment status updated to cancelled. Stock released.',
     });
   } catch (error) {
+    if (isPrismaMalformedIdError(error)) {
+      return NextResponse.json({ error: 'Invalid order ID format' }, { status: 400 });
+    }
     console.error('Payment failure update error:', error);
     return NextResponse.json({ error: 'Failed to update payment status' }, { status: 500 });
   }

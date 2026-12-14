@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ContactMessage, CustomOrderRequest, InquiryStatus } from '@prisma/client';
+import { PATHS } from '@/lib/paths';
 
 export function AdminEnquiryManager({
   messages,
@@ -19,7 +20,7 @@ export function AdminEnquiryManager({
     setSavingId(id);
     setError(null);
     try {
-      const res = await fetch('/api/admin/enquiries', {
+      const res = await fetch(PATHS.api.admin.enquiries, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type, id, status: newStatus }),
