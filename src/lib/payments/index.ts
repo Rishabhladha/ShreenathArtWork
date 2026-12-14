@@ -1,43 +1,38 @@
 import { PaymentProvider } from './provider.interface';
 import { SimulatedRazorpayProvider } from './simulated-razorpay';
 import { RealRazorpayProvider } from './real-razorpay';
+import { cleanEnvValue, getRazorpayCredentials } from './config';
 
 export type PaymentMode = 'razorpay' | 'simulated';
-
-function requireNonEmptyEnv(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) {
-    throw new Error(`${name} must be configured.`);
-  }
-  return value;
-}
 
 /**
  * Resolves and validates the active payment mode.
  * Production requires Razorpay keys (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET) when using
- * "razorpay", or explicit ALLOW_SIMULATED_PAYMENTS="true" for "simulated".
+ * "razorpay" (or auto-detects "razorpay" when both keys are present unless ALLOW_SIMULATED_PAYMENTS="true").
  * RAZORPAY_WEBHOOK_SECRET is only enforced when processing incoming webhooks.
  */
 export function getPaymentMode(): PaymentMode {
-  const rawValue = process.env.PAYMENT_MODE?.trim();
-  const normalizedMode = rawValue?.toLowerCase();
+  const rawValue = cleanEnvValue(process.env.PAYMENT_MODE);
+  const normalizedMode = rawValue.toLowerCase();
   const isProd = process.env.NODE_ENV === 'production';
+  const allowSimulated = cleanEnvValue(process.env.ALLOW_SIMULATED_PAYMENTS).toLowerCase() === 'true';
+  const { keyId, keySecret } = getRazorpayCredentials();
 
   if (isProd) {
     if (normalizedMode === 'razorpay') {
-      requireNonEmptyEnv('RAZORPAY_KEY_ID');
-      requireNonEmptyEnv('RAZORPAY_KEY_SECRET');
+      if (!keyId) {
+        throw new Error('RAZORPAY_KEY_ID must be configured.');
+      }
+      if (!keySecret) {
+        throw new Error('RAZORPAY_KEY_SECRET must be configured.');
+      }
       return 'razorpay';
     }
-    if (!normalizedMode) {
-      const keyId = process.env.RAZORPAY_KEY_ID?.trim();
-      const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
-      if (keyId && keySecret) {
-        return 'razorpay';
-      }
-    }
-    if (normalizedMode === 'simulated' && process.env.ALLOW_SIMULATED_PAYMENTS?.trim() === 'true') {
+    if (normalizedMode === 'simulated' && allowSimulated) {
       return 'simulated';
+    }
+    if ((!normalizedMode || normalizedMode === 'simulated') && keyId && keySecret) {
+      return 'razorpay';
     }
     throw new Error(
       'PAYMENT_MODE must be set to "razorpay" in production (or "simulated" with ALLOW_SIMULATED_PAYMENTS="true").'
@@ -51,8 +46,6 @@ export function getPaymentMode(): PaymentMode {
     return 'simulated';
   }
   if (!normalizedMode) {
-    const keyId = process.env.RAZORPAY_KEY_ID?.trim();
-    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
     if (keyId && keySecret) {
       return 'razorpay';
     }

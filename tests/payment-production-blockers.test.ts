@@ -81,6 +81,9 @@ describe('Payment Production Blockers (Fixes 1-4)', () => {
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('PAYMENT_MODE', 'simulated');
     vi.stubEnv('SIMULATED_RAZORPAY_SECRET', TEST_SIM_SECRET);
+    vi.stubEnv('RAZORPAY_KEY_ID', '');
+    vi.stubEnv('RAZORPAY_KEY_SECRET', '');
+    vi.stubEnv('RAZORPAY_WEBHOOK_SECRET', '');
     mockCheckRateLimit.mockResolvedValue({
       success: true,
       remaining: 9,
@@ -141,6 +144,15 @@ describe('Payment Production Blockers (Fixes 1-4)', () => {
       expect(getPaymentProvider()).toBeInstanceOf(RealRazorpayProvider);
 
       vi.stubEnv('PAYMENT_MODE', '');
+      expect(getPaymentMode()).toBe('razorpay');
+      expect(getPaymentProvider()).toBeInstanceOf(RealRazorpayProvider);
+
+      // Even if PAYMENT_MODE is left at "simulated" (with ALLOW_SIMULATED_PAYMENTS off)
+      // or keys have surrounding quotes, configured Razorpay keys take effect in production
+      vi.stubEnv('PAYMENT_MODE', 'simulated');
+      vi.stubEnv('ALLOW_SIMULATED_PAYMENTS', 'false');
+      vi.stubEnv('RAZORPAY_KEY_ID', `"${TEST_RZP_KEY_ID}"`);
+      vi.stubEnv('RAZORPAY_KEY_SECRET', `"${TEST_RZP_KEY_SECRET}"`);
       expect(getPaymentMode()).toBe('razorpay');
       expect(getPaymentProvider()).toBeInstanceOf(RealRazorpayProvider);
     });

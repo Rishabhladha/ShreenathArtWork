@@ -4,7 +4,7 @@ import { getServerAuthSession } from '@/lib/auth';
 import { checkoutAddressSchema, checkoutItemsSchema } from '@/lib/validators';
 import { calculateOrderTotals, calculateCouponDiscount } from '@/lib/money';
 import * as paymentsModule from '@/lib/payments';
-import { getRazorpayCredentials, isRazorpayTestKey } from '@/lib/payments/config';
+import { cleanEnvValue, getRazorpayCredentials, isRazorpayTestKey } from '@/lib/payments/config';
 import { generateOrderNumber, isOrderNumberUniqueError } from '@/lib/payments/order-number';
 import * as reservationModule from '@/lib/payments/reservation';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -25,25 +25,31 @@ function resolvePaymentMode(): ResolvedPaymentMode {
     }
   }
 
-  const rawMode = process.env.PAYMENT_MODE?.trim().toLowerCase();
+  const rawMode = cleanEnvValue(process.env.PAYMENT_MODE).toLowerCase();
+  const { keyId, keySecret } = getRazorpayCredentials();
+  const allowSimulated = cleanEnvValue(process.env.ALLOW_SIMULATED_PAYMENTS).toLowerCase() === 'true';
+
   if (rawMode === 'razorpay') {
     return 'razorpay';
   }
-  if (!rawMode) {
-    const { keyId, keySecret } = getRazorpayCredentials();
-    if (keyId && keySecret) {
-      return 'razorpay';
-    }
-  }
   if (process.env.NODE_ENV === 'production') {
-    if (rawMode === 'simulated' && process.env.ALLOW_SIMULATED_PAYMENTS?.trim() === 'true') {
+    if (rawMode === 'simulated' && allowSimulated) {
       return 'simulated';
+    }
+    if ((!rawMode || rawMode === 'simulated') && keyId && keySecret) {
+      return 'razorpay';
     }
     throw new Error(
       'PAYMENT_MODE must be set to "razorpay" in production (unless ALLOW_SIMULATED_PAYMENTS=true).'
     );
   }
-  if (!rawMode || rawMode === 'simulated') {
+  if (!rawMode) {
+    if (keyId && keySecret) {
+      return 'razorpay';
+    }
+    return 'simulated';
+  }
+  if (rawMode === 'simulated') {
     return 'simulated';
   }
   throw new Error(`Invalid PAYMENT_MODE "${process.env.PAYMENT_MODE}". Expected "razorpay" or "simulated".`);
@@ -213,7 +219,7 @@ export async function POST(req: Request) {
         resolvedMode = resolvePaymentMode();
         paymentProvider = paymentsModule.getPaymentProvider();
         if (resolvedMode === 'razorpay') {
-          razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim() || '';
+          razorpayKeyId = getRazorpayCredentials().keyId;
           if (!razorpayKeyId) {
             throw new Error('RAZORPAY_KEY_ID is not configured.');
           }

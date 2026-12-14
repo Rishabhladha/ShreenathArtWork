@@ -1147,19 +1147,6 @@ export default function CheckoutPage() {
                     <p className="text-xs text-slate-600 mt-1">
                       Pay via UPI (GPay, PhonePe, Paytm), Credit/Debit Card, or Netbanking.
                     </p>
-                    {paymentGatewayMode === 'razorpay_test' && (
-                      <div className="mt-2 p-2.5 bg-white border border-blue-200 rounded text-[11px] text-slate-700 space-y-1">
-                        <p className="font-semibold text-blue-900">
-                          Razorpay test gateway is active (no real money is charged).
-                        </p>
-                        <p>
-                          UPI: <code className="font-mono text-slate-900">success@razorpay</code> | Netbanking: pick any bank for demo Success/Failure
-                        </p>
-                        <p>
-                          Domestic Test Cards: Visa <code className="font-mono text-slate-900">4100 2800 0000 1007</code> | Mastercard <code className="font-mono text-slate-900">5555 5100 0008 1006</code> | RuPay <code className="font-mono text-slate-900">6527 6589 0000 1005</code> (any future expiry, CVV, and 4-6 digit OTP)
-                        </p>
-                      </div>
-                    )}
                   </div>
                 </label>
 

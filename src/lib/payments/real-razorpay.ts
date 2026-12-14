@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { cleanEnvValue, getRazorpayCredentials } from './config';
 import {
   PaymentProvider,
   CreateOrderResult,
@@ -15,8 +16,7 @@ export class RealRazorpayProvider implements PaymentProvider {
   private keySecret: string;
 
   constructor() {
-    const keyId = process.env.RAZORPAY_KEY_ID?.trim();
-    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+    const { keyId, keySecret } = getRazorpayCredentials();
     if (!keyId || !keySecret) {
       throw new Error('Razorpay API keys not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.');
     }
@@ -228,7 +228,7 @@ export class RealRazorpayProvider implements PaymentProvider {
   }
 
   verifyWebhook(rawBody: string, signature: string): boolean {
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
+    const secret = cleanEnvValue(process.env.RAZORPAY_WEBHOOK_SECRET);
     if (!secret) {
       throw new Error('RAZORPAY_WEBHOOK_SECRET is not configured.');
     }

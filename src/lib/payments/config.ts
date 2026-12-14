@@ -1,29 +1,41 @@
 export type PaymentMode = 'razorpay' | 'simulated';
 export type PublicPaymentGatewayMode = 'simulated' | 'razorpay_test' | 'razorpay_live';
 
+export function cleanEnvValue(value?: string | null): string {
+  const trimmed = (value || '').trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 export function getRazorpayCredentials() {
   return {
-    keyId: (process.env.RAZORPAY_KEY_ID || '').trim(),
-    keySecret: (process.env.RAZORPAY_KEY_SECRET || '').trim(),
-    webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim(),
+    keyId: cleanEnvValue(process.env.RAZORPAY_KEY_ID),
+    keySecret: cleanEnvValue(process.env.RAZORPAY_KEY_SECRET),
+    webhookSecret: cleanEnvValue(process.env.RAZORPAY_WEBHOOK_SECRET),
   };
 }
 
 export function isRazorpayTestKey(keyId?: string | null): boolean {
-  return (keyId || '').trim().startsWith('rzp_test_');
+  return cleanEnvValue(keyId).startsWith('rzp_test_');
 }
 
 export function resolvePaymentMode(modeOverride?: string | null): PaymentMode {
-  const normalizedOverride = (modeOverride || '').trim().toLowerCase();
+  const normalizedOverride = cleanEnvValue(modeOverride).toLowerCase();
   if (normalizedOverride === 'razorpay') return 'razorpay';
   if (normalizedOverride === 'simulated') return 'simulated';
 
-  const envMode = (process.env.PAYMENT_MODE || '').trim().toLowerCase();
+  const envMode = cleanEnvValue(process.env.PAYMENT_MODE).toLowerCase();
   if (envMode === 'razorpay') return 'razorpay';
   if (envMode === 'simulated') {
     if (
       process.env.NODE_ENV === 'production' &&
-      process.env.ALLOW_SIMULATED_PAYMENTS?.trim() !== 'true'
+      cleanEnvValue(process.env.ALLOW_SIMULATED_PAYMENTS).toLowerCase() !== 'true'
     ) {
       const { keyId, keySecret } = getRazorpayCredentials();
       if (keyId && keySecret) {
