@@ -147,7 +147,7 @@ describe('Task 2 Security, Rate-Limit, Validator & Input Hardening', () => {
     expect(csrfRes.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
     expect(csrfRes.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
 
-    // Webhook exempt from same-origin check
+    // Webhook & Razorpay redirect callback exempt from same-origin check
     const webhookReq = new NextRequest('https://kcartworks.com/api/payments/webhook', {
       method: 'POST',
       headers: {
@@ -158,6 +158,17 @@ describe('Task 2 Security, Rate-Limit, Validator & Input Hardening', () => {
     const webhookRes = await proxy(webhookReq);
     expect(webhookRes.status).toBe(200);
     expect(webhookRes.headers.get('X-Frame-Options')).toBe('DENY');
+
+    const callbackReq = new NextRequest('https://kcartworks.com/api/payments/callback?orderId=ord_1', {
+      method: 'POST',
+      headers: {
+        host: 'kcartworks.com',
+        origin: 'https://api.razorpay.com',
+        'sec-fetch-site': 'cross-site',
+      },
+    });
+    const callbackRes = await proxy(callbackReq);
+    expect(callbackRes.status).toBe(200);
 
     // Early 401 on /api/admin still carries security headers
     mockGetSession.mockResolvedValueOnce(null);

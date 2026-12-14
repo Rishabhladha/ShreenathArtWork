@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth';
 import { PATHS } from '@/lib/paths';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const CSRF_EXEMPT_API_PATHS = new Set(['/api/payments/webhook', '/api/payments/callback']);
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -16,7 +17,7 @@ const CONTENT_SECURITY_POLICY = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://api.razorpay.com https://checkout.razorpay.com",
 ].join('; ');
 
 export function applySecurityHeaders(response: NextResponse): NextResponse {
@@ -69,7 +70,7 @@ export async function proxy(request: NextRequest) {
   if (
     pathname.startsWith('/api/') &&
     MUTATING_METHODS.has(request.method.toUpperCase()) &&
-    pathname !== '/api/payments/webhook' &&
+    !CSRF_EXEMPT_API_PATHS.has(pathname) &&
     !isSameOriginApiMutation(request)
   ) {
     return applySecurityHeaders(
