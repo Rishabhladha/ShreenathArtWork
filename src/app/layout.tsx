@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { resolveSiteUrl } from '@/lib/site-url';
 import './globals.css';
 
 const inter = Inter({
@@ -8,8 +9,10 @@ const inter = Inter({
   display: 'swap',
 });
 
+const siteUrl = resolveSiteUrl();
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXTAUTH_URL || 'https://kcartworks.com'),
+  metadataBase: new URL(siteUrl),
   title: {
     default: 'KC Art | Pichwai and Devotional Paintings from Nathdwara',
     template: '%s | KC Art',
@@ -29,7 +32,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: 'https://kcartworks.com',
+    url: siteUrl,
     siteName: 'KC Art',
     title: 'KC Art | Nathdwara Pichwai Gallery',
     description: 'Devotional paintings and framed artworks of Shreenathji directly from Nathdwara.',

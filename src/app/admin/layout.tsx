@@ -24,7 +24,12 @@ export default async function AdminLayout({
 }) {
   const session = await getServerAuthSession();
 
-  if (!session || !session.user || (session.user.role !== 'OWNER' && session.user.role !== 'STAFF')) {
+  if (
+    !session ||
+    !session.user ||
+    (session.user.role !== 'OWNER' && session.user.role !== 'STAFF') ||
+    session.user.isActive === false
+  ) {
     return (
       <>
         <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_INIT_SCRIPT }} />

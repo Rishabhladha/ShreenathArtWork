@@ -1,3 +1,5 @@
+import { PATHS } from '@/lib/paths';
+
 export const CART_STORAGE_KEY = 'kcartworks_cart_v1';
 export const WISHLIST_STORAGE_KEY = 'kcartworks_wishlist_v1';
 export const AUTH_USER_STORAGE_KEY = 'kcartworks_auth_user_id';
@@ -50,7 +52,7 @@ export function syncAccountCart(
   if (typeof window === 'undefined' || typeof fetch !== 'function') return;
   if (!getActiveAuthUserId()) return;
 
-  void fetch(`/api/account/cart${query}`, {
+  void fetch(`${PATHS.api.account.cart}${query}`, {
     method,
     headers: payload !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: payload !== undefined ? JSON.stringify(payload) : undefined,
@@ -66,7 +68,7 @@ export function syncAccountWishlist(
   if (typeof window === 'undefined' || typeof fetch !== 'function') return;
   if (!getActiveAuthUserId()) return;
 
-  void fetch(`/api/account/wishlist${query}`, {
+  void fetch(`${PATHS.api.account.wishlist}${query}`, {
     method,
     headers: payload !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: payload !== undefined ? JSON.stringify(payload) : undefined,

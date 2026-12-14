@@ -195,7 +195,7 @@ export default function CheckoutPage() {
 
     (async () => {
       try {
-        const res = await fetch('/api/account/address');
+        const res = await fetch(PATHS.api.account.address);
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
@@ -384,7 +384,7 @@ export default function CheckoutPage() {
     setServerError(null);
 
     try {
-      const res = await fetch('/api/payments/create-order', {
+      const res = await fetch(PATHS.api.payments.createOrder, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -418,9 +418,12 @@ export default function CheckoutPage() {
       if (data.isSimulated) {
         clearCheckoutDraft();
         router.push(
-          `/checkout/simulator?orderId=${encodeURIComponent(data.orderId)}&orderNumber=${encodeURIComponent(
-            data.orderNumber
-          )}&providerOrderId=${encodeURIComponent(data.providerOrderId)}&amount=${data.amount}`
+          PATHS.checkoutSimulator({
+            orderId: data.orderId,
+            orderNumber: data.orderNumber,
+            providerOrderId: data.providerOrderId,
+            amount: data.amount,
+          })
         );
       } else {
         // Real Razorpay SDK integration
@@ -439,7 +442,7 @@ export default function CheckoutPage() {
 
         const loaded = await loadScript();
         if (!loaded) {
-          await fetch('/api/payments/fail', {
+          await fetch(PATHS.api.payments.fail, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ orderId: data.orderId, reason: 'Failed to load Razorpay SDK' }),
@@ -468,7 +471,7 @@ export default function CheckoutPage() {
             razorpay_signature: string;
           }) => {
             try {
-              const verifyRes = await fetch('/api/payments/verify', {
+              const verifyRes = await fetch(PATHS.api.payments.verify, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -496,7 +499,7 @@ export default function CheckoutPage() {
           },
           modal: {
             ondismiss: async () => {
-              await fetch('/api/payments/fail', {
+              await fetch(PATHS.api.payments.fail, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

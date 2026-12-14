@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
@@ -457,6 +458,12 @@ export async function PUT(req: Request, { params }: RouteProps) {
   } catch (error) {
     if (error instanceof RefundValidationError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2023' || error.code === 'P2025')
+    ) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
     console.error('Order admin update error:', error);
     return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });

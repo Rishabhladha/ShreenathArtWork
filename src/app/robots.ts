@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next';
+import { resolveSiteUrl } from '@/lib/site-url';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://kcartworks.com';
+  const baseUrl = resolveSiteUrl();
 
   return {
     rules: [

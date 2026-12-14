@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema } from '@/lib/validators';
 import { AlertCircle, UserPlus } from 'lucide-react';
 import { PasswordInput } from '@/components/common/PasswordInput';
-import { PATHS } from '@/lib/paths';
+import { PATHS, getSafeRedirectUrl } from '@/lib/paths';
 import { z } from 'zod';
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -16,7 +16,10 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || undefined;
+  const rawCallbackUrl = searchParams.get('callbackUrl');
+  const callbackUrl = rawCallbackUrl
+    ? getSafeRedirectUrl(rawCallbackUrl, '') || undefined
+    : undefined;
 
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -31,7 +34,7 @@ function RegisterContent() {
   const onSubmit = async (data: RegisterFormData) => {
     setServerError(null);
     try {
-      const res = await fetch('/api/account/register', {
+      const res = await fetch(PATHS.api.account.register, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

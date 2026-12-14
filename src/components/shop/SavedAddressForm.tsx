@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { INDIAN_STATES } from '@/lib/india-states';
+import { PATHS } from '@/lib/paths';
 import { MapPin, CheckCircle2, AlertCircle, Pencil } from 'lucide-react';
 
 export interface SavedAddressData {
@@ -61,7 +62,7 @@ export function SavedAddressForm({ initialAddress, defaultName = '' }: SavedAddr
     setSavedMessage(null);
 
     try {
-      const res = await fetch('/api/account/address', {
+      const res = await fetch(PATHS.api.account.address, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

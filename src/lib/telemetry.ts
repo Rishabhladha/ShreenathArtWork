@@ -1,3 +1,5 @@
+import { PATHS } from '@/lib/paths';
+
 export function trackActivity(eventType: string, metadata?: Record<string, unknown>) {
   if (typeof window === 'undefined') return;
   try {
@@ -12,7 +14,7 @@ export function trackActivity(eventType: string, metadata?: Record<string, unkno
       // Ignore storage access errors
     }
 
-    fetch('/api/activity', {
+    fetch(PATHS.api.activity, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

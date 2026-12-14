@@ -211,7 +211,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
                 href={createFilterUrl({ category: undefined })}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md text-xs text-blue-700 font-medium hover:bg-blue-100 transition-colors min-h-[36px] focus-ring"
               >
-                <span>{categories.find((c) => c.slug === currentCategory)?.name}</span>
+                <span>{categories.find((c) => c.slug === currentCategory)?.name || currentCategory}</span>
                 <X className="w-3.5 h-3.5" />
               </Link>
             )}

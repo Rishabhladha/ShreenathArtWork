@@ -6,14 +6,19 @@ import { PATHS } from '@/lib/paths';
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  const isAdminPage =
+    pathname === PATHS.admin.dashboard ||
+    pathname.startsWith(`${PATHS.admin.dashboard}/`);
+
   // Protect admin paths except /admin/login
-  if (pathname.startsWith(PATHS.admin.dashboard) && pathname !== PATHS.admin.login()) {
+  if (isAdminPage && pathname !== PATHS.admin.login()) {
     const session = await auth.api.getSession({
       headers: request.headers,
     });
 
     if (!session?.user) {
-      const loginUrl = new URL(PATHS.admin.login(pathname), request.url);
+      const requestedPath = `${pathname}${request.nextUrl.search}`;
+      const loginUrl = new URL(PATHS.admin.login(requestedPath), request.url);
       return NextResponse.redirect(loginUrl);
     }
 
@@ -27,7 +32,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Protect admin API paths
-  if (pathname.startsWith('/api/admin')) {
+  if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
     const session = await auth.api.getSession({
       headers: request.headers,
     });

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatPrice } from '@/lib/money';
+import { PATHS } from '@/lib/paths';
 import { Plus, Tag, AlertCircle, Trash2 } from 'lucide-react';
 
 export interface CouponItem {
@@ -37,7 +38,7 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
 
   const handleToggleActive = async (id: string, currentStatus: boolean) => {
     try {
-      const res = await fetch('/api/admin/coupons', {
+      const res = await fetch(PATHS.api.admin.coupons, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, isActive: !currentStatus }),
@@ -58,7 +59,7 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
     setError(null);
 
     try {
-      const res = await fetch(`/api/admin/coupons?id=${id}`, {
+      const res = await fetch(`${PATHS.api.admin.coupons}?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -96,7 +97,7 @@ export function AdminCouponManager({ initialCoupons }: { initialCoupons: CouponI
         isActive: true,
       };
 
-      const res = await fetch('/api/admin/coupons', {
+      const res = await fetch(PATHS.api.admin.coupons, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { logAuditAction } from '@/lib/audit';
@@ -69,6 +70,12 @@ export async function PUT(req: Request, { params }: RouteProps) {
 
     return NextResponse.json({ success: true, user });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2023' || error.code === 'P2025')
+    ) {
+      return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+    }
     console.error('Customer update error:', error);
     return NextResponse.json({ error: 'Failed to update customer' }, { status: 500 });
   }

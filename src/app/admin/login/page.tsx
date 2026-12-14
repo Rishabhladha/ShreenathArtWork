@@ -26,17 +26,20 @@ function AdminLoginForm() {
   );
   const [submitting, setSubmitting] = useState(false);
 
-  // If already authenticated as an administrator, navigate to dashboard
+  // If already authenticated as an active administrator, navigate to dashboard
   useEffect(() => {
-    if (!isPending && session?.user) {
+    if (!isPending && session?.user && session.user.isActive !== false) {
       if (session.user.role === 'OWNER' || session.user.role === 'STAFF') {
         window.location.href = callbackUrl;
       }
     }
   }, [isPending, session, callbackUrl]);
 
+  const isDisabledSession = !isPending && session?.user?.isActive === false;
+
   const isCustomerLoggedIn =
     !isPending &&
+    !isDisabledSession &&
     session?.user &&
     session.user.role !== 'OWNER' &&
     session.user.role !== 'STAFF';
@@ -83,6 +86,22 @@ function AdminLoginForm() {
         </div>
 
         <div className="p-6 sm:p-8 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg space-y-5">
+          {isDisabledSession && (
+            <div className="p-3.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 rounded-md text-xs text-red-700 dark:text-red-300 space-y-2">
+              <p className="font-semibold">
+                Your administrator account ({session?.user?.email}) has been disabled.
+              </p>
+              <button
+                type="button"
+                onClick={() => performClientSignOut({ redirectTo: PATHS.admin.login() })}
+                className="text-red-700 dark:text-red-300 underline font-medium inline-flex items-center gap-1 min-h-[36px]"
+              >
+                <LogOut className="w-3 h-3" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+
           {isCustomerLoggedIn && (
             <div className="p-3.5 bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 rounded-md text-xs text-slate-700 dark:text-neutral-300 space-y-2">
               <div className="flex items-start gap-2">

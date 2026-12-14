@@ -25,7 +25,7 @@ export function MobileBottomBar() {
 
   const isHomeActive = isPathActive(pathname, PATHS.home, true);
   const isCatalogActive =
-    isPathActive(pathname, '/catalog') || isPathActive(pathname, '/category');
+    isPathActive(pathname, PATHS.catalog()) || isPathActive(pathname, '/product');
   const isWishlistActive = isPathActive(pathname, PATHS.account.wishlist);
   const isCartActive = isPathActive(pathname, PATHS.cart);
   const isOrdersActive = isPathActive(pathname, PATHS.account.orders);

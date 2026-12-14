@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { PATHS } from '@/lib/paths';
 import { Plus, Trash2, Layers, AlertCircle } from 'lucide-react';
 
 interface CategoryItem {
@@ -40,7 +41,7 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
     setError(null);
 
     try {
-      const res = await fetch('/api/admin/categories', {
+      const res = await fetch(PATHS.api.admin.categories, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, slug, description, displayOrder }),
@@ -68,7 +69,7 @@ export function AdminCategoryManager({ initialCategories }: { initialCategories:
     setError(null);
 
     try {
-      const res = await fetch(`/api/admin/categories?id=${id}`, {
+      const res = await fetch(`${PATHS.api.admin.categories}?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
       const data = await res.json();

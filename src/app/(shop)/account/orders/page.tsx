@@ -88,7 +88,7 @@ export default async function CustomerOrdersPage() {
                     {order.status}
                   </span>
                   <Link
-                    href={`/account/orders/${order.id}`}
+                    href={PATHS.account.orderDetail(order.id)}
                     className="btn-secondary text-xs min-h-[40px] px-4 flex items-center gap-1"
                   >
                     <span>View Order</span>

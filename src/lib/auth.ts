@@ -7,6 +7,12 @@ import { headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { Role } from '@prisma/client';
+import {
+  isIpOrLocalHostname,
+  isLocalHost,
+  normalizeOrigin,
+  resolvePort,
+} from '@/lib/site-url';
 
 const authSecret =
   process.env.BETTER_AUTH_SECRET ||
@@ -14,55 +20,39 @@ const authSecret =
   (process.env.NODE_ENV === 'production' ? undefined : 'dev_secret_key_change_in_production');
 
 export function normalizeAuthOrigin(raw?: string | null): string | undefined {
-  if (!raw) return undefined;
-  let value = raw.trim();
-  if (!value) return undefined;
-  if (
-    value.length >= 2 &&
-    ((value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'")))
-  ) {
-    value = value.slice(1, -1).trim();
-  }
-  if (!value) return undefined;
-  if (!/^https?:\/\//i.test(value)) {
-    const isLocal = value.startsWith('localhost') || value.startsWith('127.0.0.1');
-    value = `${isLocal ? 'http' : 'https'}://${value}`;
-  }
-  try {
-    return new URL(value).origin;
-  } catch {
-    return undefined;
-  }
+  return normalizeOrigin(raw);
 }
 
 export function resolveTrustedOrigins(request?: Request): string[] {
   const origins = new Set<string>();
 
-  const addOriginWithWwwVariants = (origin?: string) => {
+  const addOriginWithVariants = (origin?: string) => {
     if (!origin) return;
     origins.add(origin);
     try {
       const parsed = new URL(origin);
-      if (parsed.hostname.startsWith('www.')) {
-        origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}${parsed.port ? `:${parsed.port}` : ''}`);
-      } else if (
-        parsed.hostname !== 'localhost' &&
-        parsed.hostname !== '127.0.0.1' &&
-        parsed.hostname.includes('.')
-      ) {
-        origins.add(`${parsed.protocol}//www.${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}`);
+      const portSuffix = parsed.port ? `:${parsed.port}` : '';
+
+      if (parsed.hostname === 'localhost') {
+        origins.add(`${parsed.protocol}//127.0.0.1${portSuffix}`);
+      } else if (parsed.hostname === '127.0.0.1') {
+        origins.add(`${parsed.protocol}//localhost${portSuffix}`);
+      } else if (parsed.hostname.startsWith('www.')) {
+        origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}${portSuffix}`);
+      } else if (!isIpOrLocalHostname(parsed.hostname) && parsed.hostname.includes('.')) {
+        origins.add(`${parsed.protocol}//www.${parsed.hostname}${portSuffix}`);
       }
     } catch {
       // Ignore malformed origin
     }
   };
 
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.BETTER_AUTH_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.NEXTAUTH_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_BRANCH_URL));
-  addOriginWithWwwVariants(normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.BETTER_AUTH_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.NEXTAUTH_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.NEXT_PUBLIC_SITE_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_BRANCH_URL));
+  addOriginWithVariants(normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL));
 
   if (request) {
     const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim();
@@ -70,9 +60,8 @@ export function resolveTrustedOrigins(request?: Request): string[] {
     const requestHost = forwardedHost || hostHeader;
     if (requestHost) {
       const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
-      const isLocal = requestHost.startsWith('localhost') || requestHost.startsWith('127.0.0.1');
-      const proto = forwardedProto || (isLocal ? 'http' : 'https');
-      addOriginWithWwwVariants(normalizeAuthOrigin(`${proto}://${requestHost}`));
+      const proto = forwardedProto || (isLocalHost(requestHost) ? 'http' : 'https');
+      addOriginWithVariants(normalizeAuthOrigin(`${proto}://${requestHost}`));
     }
   }
 
@@ -82,8 +71,12 @@ export function resolveTrustedOrigins(request?: Request): string[] {
 const resolvedBaseURL =
   normalizeAuthOrigin(process.env.BETTER_AUTH_URL) ||
   normalizeAuthOrigin(process.env.NEXTAUTH_URL) ||
+  normalizeAuthOrigin(process.env.NEXT_PUBLIC_SITE_URL) ||
   normalizeAuthOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
-  normalizeAuthOrigin(process.env.VERCEL_URL);
+  normalizeAuthOrigin(process.env.VERCEL_URL) ||
+  (process.env.NODE_ENV !== 'production'
+    ? `http://localhost:${resolvePort(process.env.PORT, '3000')}`
+    : undefined);
 
 export const auth = betterAuth({
   baseURL: resolvedBaseURL,

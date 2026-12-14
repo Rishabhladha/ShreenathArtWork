@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { PATHS } from '@/lib/paths';
 import { User, CheckCircle2, AlertCircle, Pencil, ShieldCheck } from 'lucide-react';
 
 export interface PersonalDetailsData {
@@ -38,7 +39,7 @@ export function PersonalDetailsForm({ initialUser }: { initialUser: PersonalDeta
     setSavedMessage(null);
 
     try {
-      const res = await fetch('/api/account/profile', {
+      const res = await fetch(PATHS.api.account.profile, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, phone }),

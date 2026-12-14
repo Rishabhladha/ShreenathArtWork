@@ -103,6 +103,12 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ success: true, coupon: updated });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2023' || error.code === 'P2025')
+    ) {
+      return NextResponse.json({ error: 'Coupon not found' }, { status: 404 });
+    }
     console.error('Update coupon error:', error);
     return NextResponse.json({ error: 'Failed to update coupon' }, { status: 500 });
   }
@@ -156,6 +162,12 @@ export async function DELETE(req: Request) {
 
     return NextResponse.json({ success: true, coupon: deleted });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2023' || error.code === 'P2025')
+    ) {
+      return NextResponse.json({ error: 'Coupon not found' }, { status: 404 });
+    }
     console.error('Delete coupon error:', error);
     return NextResponse.json({ error: 'Failed to delete coupon' }, { status: 500 });
   }

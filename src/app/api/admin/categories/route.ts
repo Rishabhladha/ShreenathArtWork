@@ -107,6 +107,12 @@ export async function DELETE(req: Request) {
 
     return NextResponse.json({ success: true, category: deleted });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2023' || error.code === 'P2025')
+    ) {
+      return NextResponse.json({ error: 'Category not found' }, { status: 404 });
+    }
     console.error('Delete category error:', error);
     return NextResponse.json({ error: 'Failed to delete category' }, { status: 500 });
   }

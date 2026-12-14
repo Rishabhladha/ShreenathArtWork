@@ -9,6 +9,7 @@ import {
   setActiveAuthUserId,
 } from '@/lib/account-session';
 import { clearClientAccountState } from '@/lib/client-logout';
+import { PATHS } from '@/lib/paths';
 import { useCartStore } from '@/store/cart-store';
 import { useWishlistStore } from '@/store/wishlist-store';
 
@@ -80,7 +81,7 @@ export function AccountSync() {
 
     (async () => {
       try {
-        const res = await fetch('/api/account/sync', {
+        const res = await fetch(PATHS.api.account.sync, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
