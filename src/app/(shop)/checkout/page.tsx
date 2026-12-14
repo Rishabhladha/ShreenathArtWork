@@ -105,6 +105,7 @@ export default function CheckoutPage() {
     gstEnabled,
     gstRatePercent,
     codEnabled,
+    paymentGatewayMode,
     fetchSettings,
   } = useSiteSettings();
 
@@ -278,6 +279,43 @@ export default function CheckoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted]);
 
+  const focusErrorBanner = () => {
+    requestAnimationFrame(() => {
+      errorBannerRef.current?.focus();
+      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  };
+
+  // Handle redirect callback errors returned from /api/payments/callback
+  useEffect(() => {
+    if (!mounted) return;
+    const params = new URLSearchParams(window.location.search);
+    const paymentError = params.get('payment_error');
+    if (!paymentError) return;
+
+    const failedOrderId = params.get('failed_order_id');
+    const failedPaymentId = params.get('failed_payment_id');
+
+    queueMicrotask(() => {
+      setServerError(paymentError);
+      focusErrorBanner();
+    });
+
+    if (failedOrderId) {
+      fetch('/api/payments/fail', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: failedOrderId,
+          reason: paymentError,
+          ...(failedPaymentId ? { providerPaymentId: failedPaymentId } : {}),
+        }),
+      }).catch(() => {});
+    }
+
+    router.replace(PATHS.checkout);
+  }, [mounted, router]);
+
   const updateField = <K extends keyof CheckoutFormState>(field: K, value: CheckoutFormState[K]) => {
     setFormData((prev) => {
       const next = { ...prev, [field]: value };
@@ -350,13 +388,6 @@ export default function CheckoutPage() {
     return Object.keys(errs).length === 0;
   };
 
-  const focusErrorBanner = () => {
-    requestAnimationFrame(() => {
-      errorBannerRef.current?.focus();
-      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -423,16 +454,43 @@ export default function CheckoutPage() {
           )}&providerOrderId=${encodeURIComponent(data.providerOrderId)}&amount=${data.amount}`
         );
       } else {
-        // Real Razorpay SDK integration
+        // Real Razorpay SDK integration (supports both test rzp_test_* and live rzp_live_* keys)
+        if (!data.keyId) {
+          await fetch('/api/payments/fail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: data.orderId, reason: 'Missing Razorpay key ID' }),
+          }).catch(() => {});
+          throw new Error('Payment gateway key is not configured.');
+        }
+
         const loadScript = () => {
           return new Promise<boolean>((resolve) => {
-            if ((window as unknown as { Razorpay: unknown }).Razorpay) {
+            const win = window as unknown as { Razorpay?: unknown };
+            if (win.Razorpay) {
               return resolve(true);
             }
+
+            const existingScript = document.getElementById('razorpay-checkout-sdk');
+            if (existingScript) {
+              existingScript.remove();
+            }
+
+            let settled = false;
+            const finish = (ok: boolean) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timeoutId);
+              resolve(ok);
+            };
+
+            const timeoutId = window.setTimeout(() => finish(false), 15000);
             const script = document.createElement('script');
+            script.id = 'razorpay-checkout-sdk';
             script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-            script.onload = () => resolve(true);
-            script.onerror = () => resolve(false);
+            script.async = true;
+            script.onload = () => finish(Boolean((window as unknown as { Razorpay?: unknown }).Razorpay));
+            script.onerror = () => finish(false);
             document.body.appendChild(script);
           });
         };
@@ -443,9 +501,17 @@ export default function CheckoutPage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ orderId: data.orderId, reason: 'Failed to load Razorpay SDK' }),
-          });
+          }).catch(() => {});
           throw new Error('Unable to load payment gateway. Please check your internet connection.');
         }
+
+        let paymentHandled = false;
+        let lastPaymentFailure: { reason: string; paymentId?: string } | null = null;
+        const cleanContact = formData.customerPhone.replace(/\D/g, '').slice(-10);
+
+        const callbackUrl = `${window.location.origin}/api/payments/callback?orderId=${encodeURIComponent(
+          data.orderId
+        )}`;
 
         const options = {
           key: data.keyId,
@@ -454,10 +520,15 @@ export default function CheckoutPage() {
           name: 'KC Art',
           description: `Devotional Artwork Order ${data.orderNumber}`,
           order_id: data.providerOrderId,
+          callback_url: callbackUrl,
+          redirect: true,
           prefill: {
-            name: formData.customerName,
-            email: formData.customerEmail,
-            contact: formData.customerPhone,
+            name: formData.customerName.trim(),
+            email: formData.customerEmail.trim(),
+            contact: cleanContact,
+          },
+          notes: {
+            order_number: data.orderNumber,
           },
           theme: {
             color: '#2563EB',
@@ -467,13 +538,14 @@ export default function CheckoutPage() {
             razorpay_order_id: string;
             razorpay_signature: string;
           }) => {
+            paymentHandled = true;
             try {
               const verifyRes = await fetch('/api/payments/verify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   orderId: data.orderId,
-                  providerOrderId: response.razorpay_order_id,
+                  providerOrderId: response.razorpay_order_id || data.providerOrderId,
                   paymentId: response.razorpay_payment_id,
                   signature: response.razorpay_signature,
                 }),
@@ -496,25 +568,84 @@ export default function CheckoutPage() {
           },
           modal: {
             ondismiss: async () => {
-              await fetch('/api/payments/fail', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  orderId: data.orderId,
-                  reason: 'cancelled',
-                }),
-              });
-              setServerError('Payment was cancelled. Your reserved items have been restored.');
-              setSubmitting(false);
-              focusErrorBanner();
+              if (paymentHandled) return;
+              try {
+                await fetch('/api/payments/fail', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    orderId: data.orderId,
+                    reason: lastPaymentFailure?.reason || 'cancelled',
+                    ...(lastPaymentFailure?.paymentId
+                      ? { providerPaymentId: lastPaymentFailure.paymentId }
+                      : {}),
+                  }),
+                });
+              } catch {
+                // Keep UI responsive even if cleanup call fails
+              } finally {
+                setServerError(
+                  lastPaymentFailure
+                    ? `Payment failed: ${lastPaymentFailure.reason}. Your reserved items have been restored.`
+                    : 'Payment was cancelled. Your reserved items have been restored.'
+                );
+                setSubmitting(false);
+                focusErrorBanner();
+              }
             },
           },
         };
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const RazorpayConstructor = (window as unknown as { Razorpay: any }).Razorpay;
+        interface RazorpayInstance {
+          open: () => void;
+          on?: (
+            event: string,
+            cb: (resp: {
+              error?: {
+                description?: string;
+                reason?: string;
+                metadata?: { payment_id?: string };
+              };
+            }) => void
+          ) => void;
+        }
+        const RazorpayConstructor = (
+          window as unknown as { Razorpay?: new (opts: typeof options) => RazorpayInstance }
+        ).Razorpay;
+
+        if (!RazorpayConstructor) {
+          await fetch('/api/payments/fail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: data.orderId, reason: 'Razorpay SDK unavailable' }),
+          }).catch(() => {});
+          throw new Error('Unable to initialize payment gateway. Please try again.');
+        }
+
         const rzp = new RazorpayConstructor(options);
-        rzp.open();
+        if (typeof rzp.on === 'function') {
+          rzp.on('payment.failed', (failedResponse) => {
+            const failureReason =
+              failedResponse?.error?.description ||
+              failedResponse?.error?.reason ||
+              'Payment declined';
+            lastPaymentFailure = {
+              reason: failureReason,
+              paymentId: failedResponse?.error?.metadata?.payment_id,
+            };
+          });
+        }
+
+        try {
+          rzp.open();
+        } catch (openError) {
+          await fetch('/api/payments/fail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: data.orderId, reason: 'Failed to open Razorpay modal' }),
+          }).catch(() => {});
+          throw openError;
+        }
       }
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : 'An error occurred during checkout');
@@ -1011,13 +1142,31 @@ export default function CheckoutPage() {
                     className="mt-1 w-4 h-4 accent-blue-600 shrink-0"
                   />
                   <div className="flex-1">
-                    <span className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-slate-900">
+                    <span className="flex flex-wrap items-center gap-2 font-semibold text-xs sm:text-sm text-slate-900">
                       <CreditCard className="w-4 h-4 text-blue-600" aria-hidden="true" />
                       <span>Online Payment (Razorpay)</span>
+                      {paymentGatewayMode === 'razorpay_test' && (
+                        <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-blue-100 text-blue-800 border border-blue-200 rounded">
+                          Test Mode
+                        </span>
+                      )}
                     </span>
                     <p className="text-xs text-slate-600 mt-1">
                       Pay via UPI (GPay, PhonePe, Paytm), Credit/Debit Card, or Netbanking.
                     </p>
+                    {paymentGatewayMode === 'razorpay_test' && (
+                      <div className="mt-2 p-2.5 bg-white border border-blue-200 rounded text-[11px] text-slate-700 space-y-1">
+                        <p className="font-semibold text-blue-900">
+                          Razorpay test gateway is active (no real money is charged).
+                        </p>
+                        <p>
+                          UPI: <code className="font-mono text-slate-900">success@razorpay</code> | Netbanking: pick any bank for demo Success/Failure
+                        </p>
+                        <p>
+                          Domestic Test Cards: Visa <code className="font-mono text-slate-900">4100 2800 0000 1007</code> | Mastercard <code className="font-mono text-slate-900">5555 5100 0008 1006</code> | RuPay <code className="font-mono text-slate-900">6527 6589 0000 1005</code> (any future expiry, CVV, and 4-6 digit OTP)
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </label>
 

@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
-import { releaseOrderReservation } from '@/lib/payments/reservation';
-import { logActivityEvent } from '@/lib/events';
+import { failOrderPayment } from '@/lib/payments/settlement';
 
 export async function POST(req: Request) {
   try {
@@ -56,53 +55,19 @@ export async function POST(req: Request) {
 
     const nextStatus = cleanReason === 'cancelled' ? 'CANCELLED' : 'FAILED';
 
-    // Atomically transition from CREATED -> CANCELLED/FAILED and release stock/coupon once
-    const didTransition = await prisma.$transaction(async (tx) => {
-      const claimed = await tx.order.updateMany({
-        where: {
-          id: order.id,
-          paymentStatus: 'CREATED',
-          status: { not: 'CANCELLED' },
-        },
-        data: {
-          paymentStatus: nextStatus,
-          status: 'CANCELLED',
-        },
-      });
-      if (claimed.count === 0) return false;
-
-      await releaseOrderReservation(tx, order);
-
-      await tx.payment.updateMany({
-        where: { orderId: order.id },
-        data: {
-          status: nextStatus,
-          failureReason: cleanReason || 'Payment cancelled by user',
-          providerPaymentId: cleanProviderPaymentId,
-        },
-      });
-
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId: order.id,
-          status: 'CANCELLED',
-          note: `Payment ${cleanReason === 'cancelled' ? 'cancelled by user' : 'failed'}: ${
-            cleanReason || 'Cancelled'
-          }`,
-          changedBy: 'CUSTOMER',
-        },
-      });
-
-      return true;
+    const didTransition = await failOrderPayment({
+      order,
+      providerPaymentId: cleanProviderPaymentId,
+      nextPaymentStatus: nextStatus,
+      failureReason: cleanReason || 'Payment cancelled by user',
+      historyNote: `Payment ${cleanReason === 'cancelled' ? 'cancelled by user' : 'failed'}: ${
+        cleanReason || 'Cancelled'
+      }`,
+      changedBy: 'CUSTOMER',
+      activityReason: cleanReason || 'User cancelled',
     });
 
-    if (didTransition) {
-      await logActivityEvent({
-        eventType: 'PAYMENT_FAILED',
-        userId: order.userId || undefined,
-        metadata: { orderNumber: order.orderNumber, reason: cleanReason || 'User cancelled' },
-      });
-    } else {
+    if (!didTransition) {
       const latest = await prisma.order.findUnique({
         where: { id: order.id },
         select: { paymentStatus: true },

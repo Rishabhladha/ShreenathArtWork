@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
+import { resolvePaymentMode } from '@/lib/payments/config';
 
 export async function POST(req: Request) {
   try {
-    if (process.env.NODE_ENV === 'production') {
+    if (process.env.NODE_ENV === 'production' || resolvePaymentMode() === 'razorpay') {
       return NextResponse.json(
-        { error: 'Simulated payment signature endpoint is disabled in production.' },
+        { error: 'Simulated payment signature endpoint is disabled.' },
         { status: 403 }
       );
     }

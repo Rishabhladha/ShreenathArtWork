@@ -17,10 +17,15 @@ export async function POST(req: Request) {
     const event = JSON.parse(rawBody);
     const eventType = event.event;
 
-    if (eventType === 'payment.captured') {
+    if (eventType === 'payment.captured' || eventType === 'order.paid') {
       const paymentEntity = event.payload?.payment?.entity;
-      const providerOrderId = paymentEntity?.order_id;
+      const providerOrderId = paymentEntity?.order_id || event.payload?.order?.entity?.id;
       const paymentId = paymentEntity?.id;
+      const paymentMethod =
+        typeof paymentEntity?.method === 'string' && paymentEntity.method.trim()
+          ? paymentEntity.method.trim()
+          : undefined;
+      const paymentFee = typeof paymentEntity?.fee === 'number' ? paymentEntity.fee : undefined;
 
       if (providerOrderId && paymentId) {
         const paymentRecord = await prisma.payment.findFirst({
@@ -29,10 +34,21 @@ export async function POST(req: Request) {
         });
 
         if (paymentRecord && paymentRecord.order.paymentStatus !== 'PAID') {
-          // If the order was already cancelled (e.g. timeout or user cancelled), do not falsely confirm without inventory
+          if (paymentRecord.order.paymentMethod === 'COD') {
+            return NextResponse.json({ status: 'ok', warning: 'Ignored online webhook for COD order' });
+          }
+
+          const amountMismatch =
+            typeof paymentEntity?.amount === 'number' &&
+            typeof paymentRecord.order.total === 'number' &&
+            paymentEntity.amount !== paymentRecord.order.total;
+
+          // If the order or payment intent was already cancelled/superseded, or amount mismatches, do not falsely confirm
           if (
+            paymentRecord.status === 'CANCELLED' ||
             paymentRecord.order.status === 'CANCELLED' ||
-            paymentRecord.order.paymentStatus === 'CANCELLED'
+            paymentRecord.order.paymentStatus === 'CANCELLED' ||
+            amountMismatch
           ) {
             await prisma.$transaction(async (tx) => {
               const claimedPayment = await tx.payment.updateMany({
@@ -43,6 +59,8 @@ export async function POST(req: Request) {
                 data: {
                   status: 'PAID',
                   providerPaymentId: paymentId,
+                  ...(paymentMethod !== undefined ? { method: paymentMethod } : {}),
+                  ...(paymentFee !== undefined ? { fee: paymentFee } : {}),
                 },
               });
               if (claimedPayment.count === 0) return;
@@ -50,13 +68,21 @@ export async function POST(req: Request) {
               await tx.orderStatusHistory.create({
                 data: {
                   orderId: paymentRecord.orderId,
-                  status: 'CANCELLED',
-                  note: `Late payment received (${paymentId}) via Webhook for cancelled order. Requires review or refund.`,
+                  status:
+                    paymentRecord.order.status === 'CANCELLED' ? 'CANCELLED' : paymentRecord.order.status,
+                  note: amountMismatch
+                    ? `Payment (${paymentId}) amount mismatch received via Webhook. Requires review or refund.`
+                    : `Late payment received (${paymentId}) via Webhook for cancelled order. Requires review or refund.`,
                   changedBy: 'WEBHOOK',
                 },
               });
             });
-            return NextResponse.json({ status: 'ok', warning: 'Payment captured for cancelled order' });
+            return NextResponse.json({
+              status: 'ok',
+              warning: amountMismatch
+                ? 'Payment amount mismatch for order'
+                : 'Payment captured for cancelled order',
+            });
           }
 
           await prisma.$transaction(async (tx) => {
@@ -81,6 +107,8 @@ export async function POST(req: Request) {
               data: {
                 status: 'PAID',
                 providerPaymentId: paymentId,
+                ...(paymentMethod !== undefined ? { method: paymentMethod } : {}),
+                ...(paymentFee !== undefined ? { fee: paymentFee } : {}),
               },
             });
 

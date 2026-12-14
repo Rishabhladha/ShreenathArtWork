@@ -7,6 +7,7 @@ import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
 import { PrintInvoiceButton } from '@/components/shop/PrintInvoiceButton';
 import { CopyReferenceButton } from '@/components/shop/CopyReferenceButton';
+import { ClearCartOnOrderConfirmed } from '@/components/shop/ClearCartOnOrderConfirmed';
 import {
   CheckCircle2,
   PackageCheck,
@@ -78,6 +79,7 @@ export default async function OrderConfirmedPage({ searchParams }: OrderConfirme
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-6">
+      <ClearCartOnOrderConfirmed />
       <div className="text-center space-y-2.5">
         <div className="w-12 h-12 bg-emerald-50 text-emerald-700 rounded-full flex items-center justify-center mx-auto border border-emerald-200">
           <CheckCircle2 className="w-6 h-6" aria-hidden="true" />

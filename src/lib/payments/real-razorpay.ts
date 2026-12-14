@@ -8,16 +8,39 @@ import {
   RefundResult,
 } from './provider.interface';
 
-// Real Razorpay Provider stub.
-// To switch to live Razorpay, set PAYMENT_MODE="razorpay" in .env
-// and provide RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.
+// Real Razorpay Provider (supports both Test Mode rzp_test_* and Live Mode rzp_live_* keys).
+// Set PAYMENT_MODE="razorpay" (or omit PAYMENT_MODE) and provide RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env.
 export class RealRazorpayProvider implements PaymentProvider {
   private keyId: string;
   private keySecret: string;
 
   constructor() {
-    this.keyId = process.env.RAZORPAY_KEY_ID || '';
-    this.keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+    this.keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+    this.keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  }
+
+  private getAuthHeader(): string {
+    return `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64')}`;
+  }
+
+  private async extractErrorMessage(res: Response): Promise<string> {
+    const errText = await res.text().catch(() => '');
+    try {
+      const parsed = JSON.parse(errText) as {
+        error?: { description?: string; code?: string; reason?: string; field?: string };
+      };
+      if (parsed?.error?.description) {
+        const parts = [
+          parsed.error.code,
+          parsed.error.description,
+          parsed.error.reason ? `(${parsed.error.reason})` : undefined,
+        ].filter(Boolean);
+        return parts.join(': ');
+      }
+    } catch {
+      // Fall back to raw response text
+    }
+    return errText || res.statusText || `HTTP ${res.status}`;
   }
 
   async createOrder(
@@ -29,19 +52,31 @@ export class RealRazorpayProvider implements PaymentProvider {
       throw new Error('Razorpay API keys not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.');
     }
 
-    const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64');
+    if (!Number.isInteger(amount) || amount < 100) {
+      throw new Error('Razorpay order amount must be an integer of at least 100 paise (Rs 1).');
+    }
+
+    const cleanReceipt = receipt.trim().slice(0, 40) || `rcpt_${Date.now()}`;
+
     const res = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${auth}`,
+        Authorization: this.getAuthHeader(),
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ amount, currency, receipt }),
+      body: JSON.stringify({
+        amount,
+        currency,
+        receipt: cleanReceipt,
+        payment_capture: 1,
+        notes: { receipt: cleanReceipt },
+      }),
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Razorpay order creation failed: ${res.status} ${errText}`);
+      const message = await this.extractErrorMessage(res);
+      throw new Error(`Razorpay order creation failed (${res.status}): ${message}`);
     }
 
     const data = await res.json();
@@ -59,7 +94,13 @@ export class RealRazorpayProvider implements PaymentProvider {
 
   async verifyPayment(payload: VerifyPaymentPayload): Promise<VerifyPaymentResult> {
     const { orderId, paymentId, signature } = payload;
-    if (!signature || typeof signature !== 'string' || !this.keySecret) {
+    if (
+      !orderId ||
+      !paymentId ||
+      !signature ||
+      typeof signature !== 'string' ||
+      !this.keySecret
+    ) {
       return { isValid: false, paymentId, orderId };
     }
 
@@ -70,32 +111,56 @@ export class RealRazorpayProvider implements PaymentProvider {
       .digest('hex');
 
     const expectedBuf = Buffer.from(expectedSignature, 'utf-8');
-    const actualBuf = Buffer.from(signature, 'utf-8');
+    const actualBuf = Buffer.from(signature.trim(), 'utf-8');
 
     if (expectedBuf.length !== actualBuf.length) {
       return { isValid: false, paymentId, orderId };
     }
 
     const isValid = crypto.timingSafeEqual(expectedBuf, actualBuf);
+    if (!isValid) {
+      return { isValid: false, paymentId, orderId };
+    }
 
-    return {
-      isValid,
-      paymentId,
-      orderId,
-    };
+    try {
+      const fetched = await this.fetchPayment(paymentId);
+      if (fetched.orderId && fetched.orderId !== orderId) {
+        return { isValid: false, paymentId, orderId };
+      }
+      if (fetched.status === 'failed') {
+        return { isValid: false, paymentId, orderId };
+      }
+
+      return {
+        isValid: true,
+        paymentId,
+        orderId,
+        method: fetched.method,
+        fee: fetched.fee,
+      };
+    } catch (lookupError) {
+      console.warn('Razorpay payment detail lookup failed after valid signature:', lookupError);
+      return {
+        isValid: true,
+        paymentId,
+        orderId,
+      };
+    }
   }
 
   async fetchPayment(id: string): Promise<FetchPaymentResult> {
     if (!this.keyId || !this.keySecret) {
       throw new Error('Razorpay credentials missing.');
     }
-    const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64');
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${id}`, {
-      headers: { Authorization: `Basic ${auth}` },
+
+    const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(id)}`, {
+      headers: { Authorization: this.getAuthHeader() },
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
-      throw new Error(`Failed to fetch payment from Razorpay: ${res.statusText}`);
+      const message = await this.extractErrorMessage(res);
+      throw new Error(`Failed to fetch payment from Razorpay (${res.status}): ${message}`);
     }
 
     const data = await res.json();
@@ -105,6 +170,7 @@ export class RealRazorpayProvider implements PaymentProvider {
       status: data.status,
       amount: data.amount,
       method: data.method,
+      fee: typeof data.fee === 'number' ? data.fee : undefined,
       createdAt: data.created_at,
     };
   }
@@ -113,16 +179,27 @@ export class RealRazorpayProvider implements PaymentProvider {
     if (!this.keyId || !this.keySecret) {
       throw new Error('Razorpay credentials missing.');
     }
-    const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64');
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}/refund`, {
-      method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount }),
-    });
+
+    if (!Number.isInteger(amount) || amount <= 0) {
+      throw new Error('Refund amount must be a positive integer in paise.');
+    }
+
+    const res = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: this.getAuthHeader(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ amount }),
+        signal: AbortSignal.timeout(15000),
+      }
+    );
 
     if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Razorpay refund failed: ${errText}`);
+      const message = await this.extractErrorMessage(res);
+      throw new Error(`Razorpay refund failed (${res.status}): ${message}`);
     }
 
     const data = await res.json();
@@ -135,7 +212,7 @@ export class RealRazorpayProvider implements PaymentProvider {
   }
 
   verifyWebhook(rawBody: string, signature: string): boolean {
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || this.keySecret;
+    const secret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim() || this.keySecret;
     if (!signature || typeof signature !== 'string' || !secret) return false;
     const expectedSignature = crypto
       .createHmac('sha256', secret)
@@ -143,7 +220,7 @@ export class RealRazorpayProvider implements PaymentProvider {
       .digest('hex');
 
     const expectedBuf = Buffer.from(expectedSignature, 'utf-8');
-    const actualBuf = Buffer.from(signature, 'utf-8');
+    const actualBuf = Buffer.from(signature.trim(), 'utf-8');
     if (expectedBuf.length !== actualBuf.length) return false;
 
     try {

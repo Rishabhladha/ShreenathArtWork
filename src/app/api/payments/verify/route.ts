@@ -2,9 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerAuthSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
-import { releaseOrderReservation } from '@/lib/payments/reservation';
-import { sendOrderConfirmationEmail } from '@/lib/email';
-import { logActivityEvent } from '@/lib/events';
+import { confirmOrderPayment, failOrderPayment } from '@/lib/payments/settlement';
 
 export async function POST(req: Request) {
   try {
@@ -68,7 +66,8 @@ export async function POST(req: Request) {
     }
 
     // Bind providerOrderId to a Payment record belonging to this order
-    if (!order.payments.some((p) => p.providerOrderId === providerOrderId)) {
+    const matchedPayment = order.payments.find((p) => p.providerOrderId === providerOrderId);
+    if (!matchedPayment) {
       return NextResponse.json(
         { error: 'Payment order ID does not match this order' },
         { status: 400 }
@@ -96,7 +95,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const provider = getPaymentProvider();
+    const provider = getPaymentProvider(matchedPayment.provider);
     const verification = await provider.verifyPayment({
       orderId: providerOrderId,
       paymentId,
@@ -104,51 +103,16 @@ export async function POST(req: Request) {
     });
 
     if (!verification.isValid) {
-      // Atomically transition from CREATED -> FAILED/CANCELLED and release stock/coupon once
-      const didRollback = await prisma.$transaction(async (tx) => {
-        const claimed = await tx.order.updateMany({
-          where: {
-            id: order.id,
-            paymentStatus: 'CREATED',
-            status: { not: 'CANCELLED' },
-          },
-          data: {
-            paymentStatus: 'FAILED',
-            status: 'CANCELLED',
-          },
-        });
-        if (claimed.count === 0) return false;
-
-        await releaseOrderReservation(tx, order);
-
-        await tx.payment.updateMany({
-          where: { orderId: order.id, providerOrderId },
-          data: {
-            status: 'FAILED',
-            failureReason: 'HMAC signature verification failed',
-            providerPaymentId: paymentId,
-          },
-        });
-
-        await tx.orderStatusHistory.create({
-          data: {
-            orderId: order.id,
-            status: 'CANCELLED',
-            note: 'Payment signature verification failed',
-            changedBy: 'GATEWAY',
-          },
-        });
-
-        return true;
+      await failOrderPayment({
+        order,
+        providerOrderId,
+        providerPaymentId: paymentId,
+        nextPaymentStatus: 'FAILED',
+        failureReason: 'HMAC signature verification failed',
+        historyNote: 'Payment signature verification failed',
+        changedBy: 'GATEWAY',
+        activityReason: 'Signature mismatch',
       });
-
-      if (didRollback) {
-        await logActivityEvent({
-          eventType: 'PAYMENT_FAILED',
-          userId: order.userId || undefined,
-          metadata: { orderNumber: order.orderNumber, reason: 'Signature mismatch' },
-        });
-      }
 
       return NextResponse.json(
         { error: 'Invalid payment signature. Payment could not be verified.' },
@@ -156,44 +120,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // Signature verified: atomically claim CREATED -> PAID/CONFIRMED in transaction
-    const didConfirm = await prisma.$transaction(async (tx) => {
-      const claimed = await tx.order.updateMany({
-        where: {
-          id: order.id,
-          paymentStatus: 'CREATED',
-          status: { not: 'CANCELLED' },
-        },
-        data: {
-          paymentStatus: 'PAID',
-          status: 'CONFIRMED',
-        },
-      });
-      if (claimed.count === 0) return false;
-
-      await tx.payment.updateMany({
-        where: { orderId: order.id, providerOrderId },
-        data: {
-          status: 'PAID',
-          providerPaymentId: paymentId,
-          method: verification.method || 'ONLINE',
-          fee: verification.fee || 0,
-        },
-      });
-
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId: order.id,
-          status: 'CONFIRMED',
-          note: `Payment verified successfully. Payment ID: ${paymentId}`,
-          changedBy: 'GATEWAY',
-        },
-      });
-
-      return true;
+    const { confirmed } = await confirmOrderPayment({
+      order,
+      providerOrderId,
+      paymentId,
+      method: verification.method,
+      fee: verification.fee,
+      changedBy: 'GATEWAY',
     });
 
-    if (!didConfirm) {
+    if (!confirmed) {
       const latest = await prisma.order.findUnique({
         where: { id: order.id },
         select: { status: true, paymentStatus: true, orderNumber: true },
@@ -210,38 +146,6 @@ export async function POST(req: Request) {
         { status: 409 }
       );
     }
-
-    await prisma.cartItem?.deleteMany?.({ where: { userId: session.user.id } }).catch(() => {});
-
-    // Send confirmation email
-    let addressSnapshot: {
-      addressLine1: string;
-      city: string;
-      state: string;
-      postalCode: string;
-    } = { addressLine1: '', city: '', state: '', postalCode: '' };
-
-    try {
-      addressSnapshot = JSON.parse(order.shippingAddress);
-    } catch {
-      // Use fallback empty
-    }
-
-    await sendOrderConfirmationEmail({
-      orderNumber: order.orderNumber,
-      customerName: order.customerName,
-      customerEmail: order.customerEmail,
-      items: order.items.map((i) => ({
-        title: i.titleSnapshot,
-        size: i.sizeSnapshot,
-        frame: i.frameSnapshot,
-        quantity: i.quantity,
-        price: i.priceSnapshot,
-      })),
-      total: order.total,
-      paymentMethod: 'Online Payment (Razorpay)',
-      shippingAddress: addressSnapshot,
-    });
 
     return NextResponse.json({
       success: true,

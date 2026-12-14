@@ -107,23 +107,24 @@ SMTP_FROM="KC Art Works <orders@kcartworks.com>"
 
 ---
 
-## 5. Switching from Payment Simulator to Real Razorpay
+## 5. Switching from Payment Simulator to Razorpay (Test or Live)
 
-The platform uses a payment provider abstraction layer (`src/lib/payments/`), with the live adapter implemented in `src/lib/payments/real-razorpay.ts`. To enable live Razorpay transactions:
+The platform uses a payment provider abstraction layer (`src/lib/payments/`), with the Razorpay adapter implemented in `src/lib/payments/real-razorpay.ts`. It works identically for both **Razorpay Test Mode** (`rzp_test_*` keys) and **Razorpay Live Mode** (`rzp_live_*` keys).
 
-1. Obtain your API keys from the [Razorpay Dashboard](https://dashboard.razorpay.com/#/access-keys).
-2. Set the following environment variables in your production environment (or on Vercel):
+1. Obtain your Test or Live API keys from the [Razorpay Dashboard](https://dashboard.razorpay.com/#/access-keys).
+2. Update your `.env` file (or Vercel Environment Variables):
    ```env
    PAYMENT_MODE="razorpay"
-   RAZORPAY_KEY_ID="rzp_live_your_key_id"
-   RAZORPAY_KEY_SECRET="your_live_key_secret"
-   RAZORPAY_WEBHOOK_SECRET="your_webhook_secret"
+   RAZORPAY_KEY_ID="rzp_test_your_key_id"
+   RAZORPAY_KEY_SECRET="your_test_key_secret"
+   RAZORPAY_WEBHOOK_SECRET=""
    ```
-3. Register your webhook URL in Razorpay Dashboard pointing to:
+   When `RAZORPAY_KEY_ID` starts with `rzp_test_`, the checkout UI automatically displays a **Test Mode** badge and launches the Razorpay Test Checkout modal (no real money is charged).
+3. Optional for local/production webhooks: register your webhook URL in Razorpay Dashboard pointing to:
    `https://yourdomain.com/api/payments/webhook`
-   with your webhook secret matching `RAZORPAY_WEBHOOK_SECRET` (or `RAZORPAY_KEY_SECRET`).
+   with events `payment.captured` / `order.paid` and your secret matching `RAZORPAY_WEBHOOK_SECRET` (or `RAZORPAY_KEY_SECRET` if `RAZORPAY_WEBHOOK_SECRET` is unset).
 
-No changes to checkout, cart, or order logic are required.
+No code changes to checkout, cart, or order logic are required when switching between test and live Razorpay keys.
 
 ---
 

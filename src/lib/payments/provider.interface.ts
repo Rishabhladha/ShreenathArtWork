@@ -22,9 +22,10 @@ export interface VerifyPaymentResult {
 export interface FetchPaymentResult {
   id: string;
   orderId: string;
-  status: 'captured' | 'failed' | 'refunded' | 'pending';
+  status: 'captured' | 'failed' | 'refunded' | 'pending' | 'authorized';
   amount: number;
   method: string;
+  fee?: number;
   createdAt: number;
 }
 

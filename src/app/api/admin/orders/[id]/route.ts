@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { getPaymentProvider } from '@/lib/payments';
@@ -356,12 +357,12 @@ export async function PUT(req: Request, { params }: RouteProps) {
       });
 
       // Step 2: Execute payment gateway refund outside DB transaction
-      let refundId = `rfnd_MANUAL_${Date.now()}`;
+      let refundId = `rfnd_MANUAL_${crypto.randomBytes(6).toString('hex')}`;
       const refundStatus = 'SUCCESS';
 
       if (step1.onlinePayment?.providerPaymentId && step1.paymentMethod === 'ONLINE') {
         try {
-          const provider = getPaymentProvider();
+          const provider = getPaymentProvider(step1.onlinePayment.provider);
           const refundResult = await provider.refund(
             step1.onlinePayment.providerPaymentId,
             step1.amountToRefund
