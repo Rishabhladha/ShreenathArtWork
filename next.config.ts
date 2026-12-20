@@ -24,10 +24,21 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    unoptimized: true,
     formats: ['image/avif', 'image/webp'],
     qualities: [75, 85, 90],
     minimumCacheTTL: 86400,
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'media.kcarts.in',
+        port: '',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.r2.dev',
+        port: '',
+      },
       {
         protocol: 'https',
         hostname: '**.public.blob.vercel-storage.com',

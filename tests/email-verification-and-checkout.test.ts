@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import bcrypt from 'bcryptjs';
+import { verifySecret } from '@/lib/crypto-password';
 
 const mockSendMail = vi.hoisted(() => vi.fn().mockResolvedValue({ messageId: 'smtp_msg_1' }));
 const mockCreateTransport = vi.hoisted(() =>
@@ -156,7 +157,7 @@ describe('Email Verification, SMTP Dispatch & Mandatory Checkout Authentication 
     expect(otpMatch).not.toBeNull();
     const sentOtp = otpMatch![1];
     expect(sentOtp).toMatch(/^\d{6}$/);
-    expect(await bcrypt.compare(sentOtp, otpCreateArg.otpHash)).toBe(true);
+    expect(await verifySecret(sentOtp, otpCreateArg.otpHash)).toBe(true);
     logSpy.mockRestore();
   });
 

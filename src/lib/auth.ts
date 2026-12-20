@@ -4,10 +4,10 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { APIError } from 'better-auth/api';
 import { headers } from 'next/headers';
-import bcrypt from 'bcryptjs';
+import { hashSecret, verifySecret } from '@/lib/crypto-password';
 import prisma from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { Role } from '@prisma/client';
+import { Role } from '@/lib/db-types';
 import {
   isIpOrLocalHostname,
   normalizeOrigin,
@@ -21,7 +21,10 @@ export function resolveAuthSecret(): string {
     process.env.BETTER_AUTH_SECRET?.trim() ||
     process.env.NEXTAUTH_SECRET?.trim();
 
-  if (process.env.NODE_ENV === 'production') {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.NEXT_PHASE !== 'phase-production-build'
+  ) {
     if (!configured || configured === DEV_FALLBACK_SECRET) {
       throw new Error(
         'BETTER_AUTH_SECRET (or NEXTAUTH_SECRET) must be configured in production and cannot use the development fallback secret.'
@@ -145,7 +148,7 @@ export const auth = betterAuth({
       generateId: false,
     },
     ipAddress: {
-      ipAddressHeaders: ['x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for'],
+      ipAddressHeaders: ['cf-connecting-ip', 'x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for'],
     },
   },
   emailAndPassword: {
@@ -153,8 +156,8 @@ export const auth = betterAuth({
     disableSignUp: true,
     requireEmailVerification: false,
     password: {
-      hash: async (password) => bcrypt.hash(password, 10),
-      verify: async ({ hash, password }) => bcrypt.compare(password, hash),
+      hash: async (password) => hashSecret(password),
+      verify: async ({ hash, password }) => verifySecret(password, hash),
     },
   },
   user: {

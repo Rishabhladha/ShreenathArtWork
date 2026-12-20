@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import bcrypt from 'bcryptjs';
+import { hashSecret, verifySecret } from '@/lib/crypto-password';
 import { logActivityEvent } from '@/lib/events';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { resetPasswordSchema } from '@/lib/validators';
@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 function getClientIp(req: Request): string {
   return (
+    req.headers.get('cf-connecting-ip')?.split(',')[0].trim() ||
     req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
     req.headers.get('x-real-ip')?.trim() ||
     req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
@@ -106,7 +107,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const isMatch = await bcrypt.compare(cleanOtp, record.otpHash);
+    const isMatch = await verifySecret(cleanOtp, record.otpHash);
     if (!isMatch) {
       return NextResponse.json(
         { error: 'Invalid verification code.' },
@@ -134,7 +135,7 @@ export async function POST(req: Request) {
     }
 
     // Hash new password
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await hashSecret(password);
 
     // Atomically mark OTP used, update/create credential password, and revoke active sessions
     await prisma.$transaction(async (tx) => {

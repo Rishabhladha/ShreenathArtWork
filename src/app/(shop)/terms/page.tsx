@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getSiteSettings } from '@/lib/settings';
 import { PATHS } from '@/lib/paths';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Terms and Conditions',

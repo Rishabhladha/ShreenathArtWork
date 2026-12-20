@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/lib/db-types';
 import prisma from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/auth';
 import { couponSchema } from '@/lib/validators';

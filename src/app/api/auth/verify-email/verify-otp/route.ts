@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
-import bcrypt from 'bcryptjs';
+import { verifySecret } from '@/lib/crypto-password';
 import { logActivityEvent } from '@/lib/events';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 function getClientIp(req: Request): string {
   return (
+    req.headers.get('cf-connecting-ip')?.split(',')[0].trim() ||
     req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
     req.headers.get('x-real-ip')?.trim() ||
     req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
@@ -111,7 +112,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const isValid = await bcrypt.compare(cleanOtp, record.otpHash);
+    const isValid = await verifySecret(cleanOtp, record.otpHash);
     if (!isValid) {
       const remaining = Math.max(0, 5 - (record.attempts + 1));
       return NextResponse.json(

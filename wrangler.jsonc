@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kc-art-works",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "r2_buckets": [
+    {
+      "binding": "R2_BUCKET",
+      "bucket_name": "kcarts"
+    }
+  ],
+  "vars": {
+    "R2_PUBLIC_URL": "https://media.kcarts.in",
+    "NEXT_PUBLIC_SITE_URL": "https://kcarts.in",
+    "BETTER_AUTH_URL": "https://kcarts.in",
+    "PAYMENT_MODE": "razorpay",
+    "ALLOW_SIMULATED_PAYMENTS": "false",
+    "ORDER_RESERVATION_TTL_MINUTES": "30"
+  }
+}

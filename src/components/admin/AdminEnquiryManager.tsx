@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ContactMessage, CustomOrderRequest, InquiryStatus } from '@prisma/client';
+import { ContactMessage, CustomOrderRequest, InquiryStatus } from '@/lib/db-types';
 import { PATHS } from '@/lib/paths';
 
 export function AdminEnquiryManager({

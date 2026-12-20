@@ -5,7 +5,7 @@ import { getSiteSettings } from '@/lib/settings';
 import { PATHS } from '@/lib/paths';
 import { MapPin, ArrowRight } from 'lucide-react';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Our Heritage and Process',

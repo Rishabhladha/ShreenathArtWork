@@ -6,7 +6,7 @@ import { ProductCard } from '@/components/shop/ProductCard';
 import { PATHS } from '@/lib/paths';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const [featuredProducts, categories] = await Promise.all([

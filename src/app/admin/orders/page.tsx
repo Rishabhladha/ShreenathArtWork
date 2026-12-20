@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import prisma from '@/lib/prisma';
-import { Prisma, OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
+import { Prisma, OrderStatus, PaymentMethod, PaymentStatus } from '@/lib/db-types';
 import { requireAdminSession } from '@/lib/auth';
 import { formatPrice } from '@/lib/money';
 import { PATHS, buildQueryString } from '@/lib/paths';

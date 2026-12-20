@@ -4,7 +4,7 @@ import { getSiteSettings } from '@/lib/settings';
 import { ContactForm } from '@/components/shop/ContactForm';
 import { Phone, Mail, MapPin, Clock, ExternalLink } from 'lucide-react';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Contact Us',

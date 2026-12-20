@@ -14,7 +14,7 @@ import {
   Search,
   Check,
 } from 'lucide-react';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/lib/db-types';
 import { PATHS } from '@/lib/paths';
 
 export const metadata: Metadata = {

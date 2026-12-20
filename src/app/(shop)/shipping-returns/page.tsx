@@ -4,7 +4,7 @@ import { getSiteSettings } from '@/lib/settings';
 import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Shipping and Safe Packaging Policy',

@@ -9,16 +9,22 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "cf:typegen": "wrangler types",
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.30",
     "@hookform/resolvers": "^7.0.1",
+    "@opennextjs/cloudflare": "^1.21.1",
     "@prisma/client": "^6.19.3",
-    "@vercel/blob": "^2.8.2",
     "bcryptjs": "^3.0.3",
     "better-auth": "^1.3.4",
     "lucide-react": "^1.66.0",
-    "next": "16.5.1",
+    "mongodb": "^7.10.1",
+    "next": "^16.5.3",
     "nodemailer": "^7.0.13",
     "prisma": "^6.19.3",
     "react": "19.3.0",
@@ -35,10 +41,11 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.176.0"
   }
 }

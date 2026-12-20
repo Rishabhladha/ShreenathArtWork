@@ -11,7 +11,7 @@ import { buildProductBreadcrumbs } from '@/lib/paths';
 import { toAbsoluteSiteUrl } from '@/lib/site-url';
 import { Truck, Maximize2, Home } from 'lucide-react';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;

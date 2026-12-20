@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@/lib/db-types';
 
 const DEFAULT_RESERVATION_TTL_MINUTES = 30;
 const parsedTtlMinutes = Number(process.env.ORDER_RESERVATION_TTL_MINUTES);

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/lib/db-types';
 import { PATHS } from '@/lib/paths';
 import { AuditDetailCell, formatAuditEntry } from '@/components/admin/AuditFormatters';
 import {

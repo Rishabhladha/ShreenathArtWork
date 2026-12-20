@@ -1,11 +1,11 @@
-import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@/lib/db-types';
 import prisma from '@/lib/prisma';
 
 const CLEANUP_INTERVAL_MS = 60_000;
 let lastCleanup = 0;
 
 function hasPrismaErrorCode(err: unknown, code: string): boolean {
-  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+  if (err instanceof PrismaClientKnownRequestError) {
     return err.code === code;
   }
   return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === code;
@@ -22,6 +22,9 @@ function scheduleExpiredCleanup(now: number, nowDate: Date) {
  * platform-verified headers before falling back to x-forwarded-for.
  */
 export function getClientIp(req: Request): string {
+  const cfIp = req.headers.get('cf-connecting-ip')?.split(',')[0].trim();
+  if (cfIp) return cfIp;
+
   const vercelIp = req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim();
   if (vercelIp) return vercelIp;
 

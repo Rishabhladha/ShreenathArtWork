@@ -21,7 +21,8 @@ const mockGetServerAuthSession = vi.hoisted(() => vi.fn());
 const mockSendOrderConfirmationEmail = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockSendEmailVerificationOtpEmail = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockLogActivityEvent = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-const mockPutBlob = vi.hoisted(() => vi.fn());
+const mockR2Put = vi.hoisted(() => vi.fn());
+const mockGetCloudflareContext = vi.hoisted(() => vi.fn());
 const mockGetSiteSettings = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/prisma', () => ({ default: mockPrisma }));
@@ -31,7 +32,9 @@ vi.mock('@/lib/email', () => ({
   sendEmailVerificationOtpEmail: mockSendEmailVerificationOtpEmail,
 }));
 vi.mock('@/lib/events', () => ({ logActivityEvent: mockLogActivityEvent }));
-vi.mock('@vercel/blob', () => ({ put: mockPutBlob }));
+vi.mock('@opennextjs/cloudflare', () => ({
+  getCloudflareContext: mockGetCloudflareContext,
+}));
 vi.mock('@/lib/settings', () => ({ getSiteSettings: mockGetSiteSettings }));
 
 import { RealRazorpayProvider } from '@/lib/payments/real-razorpay';
@@ -330,25 +333,27 @@ describe('Task 3 Commerce, Razorpay, Settings, Register & Storage Hardening', ()
     expect(mockSendEmailVerificationOtpEmail).not.toHaveBeenCalled();
   });
 
-  it('validates MIME/extension before Blob upload and fails fast in production without BLOB_READ_WRITE_TOKEN', async () => {
-    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_test');
+  it('validates MIME/extension before R2 upload and fails fast in production without R2_BUCKET binding', async () => {
+    mockGetCloudflareContext.mockResolvedValue({
+      env: { R2_BUCKET: { put: mockR2Put }, R2_PUBLIC_URL: 'https://media.kcarts.in' },
+    });
 
-    // Empty/unsupported MIME rejected BEFORE put()
+    // Empty/unsupported MIME rejected BEFORE R2 put()
     const badMimeFile = new File([new Uint8Array([1, 2, 3])], 'evil.jpg', { type: '' });
     await expect(uploadImage(badMimeFile)).rejects.toThrow(/Unsupported image MIME type/);
-    expect(mockPutBlob).not.toHaveBeenCalled();
+    expect(mockR2Put).not.toHaveBeenCalled();
 
     const badExtFile = new File([new Uint8Array([1, 2, 3])], 'evil.svg', { type: 'image/jpeg' });
     await expect(uploadImage(badExtFile)).rejects.toThrow(/Unsupported image format/);
-    expect(mockPutBlob).not.toHaveBeenCalled();
+    expect(mockR2Put).not.toHaveBeenCalled();
 
-    // Production without BLOB_READ_WRITE_TOKEN fails fast
-    vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
+    // Production without R2_BUCKET binding fails fast
+    mockGetCloudflareContext.mockRejectedValue(new Error('No CF context'));
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('ALLOW_LOCAL_UPLOADS', '');
     const validFile = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'art.jpg', {
       type: 'image/jpeg',
     });
-    await expect(uploadImage(validFile)).rejects.toThrow(/BLOB_READ_WRITE_TOKEN/);
+    await expect(uploadImage(validFile)).rejects.toThrow(/R2_BUCKET/);
   });
 });

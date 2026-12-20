@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
-import bcrypt from 'bcryptjs';
+import { hashSecret } from '@/lib/crypto-password';
 import { sendPasswordResetOtpEmail } from '@/lib/email';
 import { logActivityEvent } from '@/lib/events';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -14,6 +14,7 @@ const GENERIC_SUCCESS_MESSAGE =
 
 function getClientIp(req: Request): string {
   return (
+    req.headers.get('cf-connecting-ip')?.split(',')[0].trim() ||
     req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
     req.headers.get('x-real-ip')?.trim() ||
     req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
 
     // Generate cryptographically secure 6-digit OTP
     const otp = crypto.randomInt(100000, 1000000).toString();
-    const otpHash = await bcrypt.hash(otp, 10);
+    const otpHash = await hashSecret(otp);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     // Clean up previous OTPs for this email

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import bcrypt from 'bcryptjs';
+import { verifySecret } from '@/lib/crypto-password';
 
 const mockPrisma = vi.hoisted(() => ({
   $transaction: vi.fn(),
@@ -143,7 +144,7 @@ describe('Password Visibility, OTP Reset Hardening & Admin Nav Integrity (Real H
 
     const dispatchedOtp = mockSendPasswordResetOtpEmail.mock.calls[0][0].otp;
     expect(dispatchedOtp).toMatch(/^\d{6}$/);
-    expect(await bcrypt.compare(dispatchedOtp, createData.otpHash)).toBe(true);
+    expect(await verifySecret(dispatchedOtp, createData.otpHash)).toBe(true);
   });
 
   it('rejects expired OTP records on verify-otp and reset', async () => {
@@ -298,7 +299,7 @@ describe('Password Visibility, OTP Reset Hardening & Admin Nav Integrity (Real H
     );
     expect(resetOkRes.status).toBe(200);
     const updatedPasswordHash = mockPrisma.account.update.mock.calls[0][0].data.password;
-    expect(await bcrypt.compare('BrandNewPassword123', updatedPasswordHash)).toBe(true);
+    expect(await verifySecret('BrandNewPassword123', updatedPasswordHash)).toBe(true);
     expect(mockPrisma.session.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'usr_patron' },
     });

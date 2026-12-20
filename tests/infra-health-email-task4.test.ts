@@ -153,7 +153,7 @@ describe('Task 4 Infrastructure, Healthcheck, Email, Seed & Config Hardening', (
       'RAZORPAY_KEY_ID',
       'RAZORPAY_KEY_SECRET',
       'RAZORPAY_WEBHOOK_SECRET',
-      'BLOB_READ_WRITE_TOKEN',
+      'R2_PUBLIC_URL',
       'RESEND_API_KEY',
       'SMTP_HOST',
       'SMTP_PORT',

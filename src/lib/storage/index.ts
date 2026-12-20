@@ -1,12 +1,40 @@
-import { put } from '@vercel/blob';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
-const BLOB_FOLDER = 'artworks';
+const R2_FOLDER = 'artworks';
+const DEFAULT_R2_PUBLIC_URL = 'https://media.kcarts.in';
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+interface R2BucketLike {
+  put(
+    key: string,
+    value: ArrayBuffer | Uint8Array | string | ReadableStream,
+    options?: {
+      httpMetadata?: {
+        contentType?: string;
+        cacheControl?: string;
+      };
+    }
+  ): Promise<unknown>;
+}
+
+interface CloudflareEnvLike {
+  R2_BUCKET?: R2BucketLike;
+  R2_PUBLIC_URL?: string;
+}
+
+async function resolveR2Context(): Promise<CloudflareEnvLike | null> {
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    return (ctx?.env as CloudflareEnvLike | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function uploadImage(file: File): Promise<{ url: string }> {
   if (file.size <= 0) {
@@ -27,20 +55,27 @@ export async function uploadImage(file: File): Promise<{ url: string }> {
 
   const uniquePrefix = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
   const filename = `${uniquePrefix}-${cleanName}`;
+  const objectKey = `${R2_FOLDER}/${filename}`;
 
-  // Check if Vercel Blob token is configured
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`${BLOB_FOLDER}/${filename}`, file, {
-      access: 'public',
-      addRandomSuffix: false,
-      allowOverwrite: false,
-      contentType: file.type,
+  const cfEnv = await resolveR2Context();
+  if (cfEnv?.R2_BUCKET) {
+    const bytes = await file.arrayBuffer();
+    await cfEnv.R2_BUCKET.put(objectKey, bytes, {
+      httpMetadata: {
+        contentType: file.type,
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
     });
-    return { url: blob.url };
+    const baseUrl = (
+      cfEnv.R2_PUBLIC_URL ||
+      process.env.R2_PUBLIC_URL ||
+      DEFAULT_R2_PUBLIC_URL
+    ).replace(/\/+$/, '');
+    return { url: `${baseUrl}/${objectKey}` };
   }
 
   if (process.env.NODE_ENV === 'production' && process.env.ALLOW_LOCAL_UPLOADS !== 'true') {
-    throw new Error('BLOB_READ_WRITE_TOKEN must be configured in production for image uploads.');
+    throw new Error('R2_BUCKET binding must be configured in production for image uploads.');
   }
 
   // Local fallback: save to public/uploads

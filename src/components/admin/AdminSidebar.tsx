@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Role } from '@prisma/client';
+import { Role } from '@/lib/db-types';
 import { PATHS, isPathActive } from '@/lib/paths';
 import { ADMIN_NAV_SECTIONS } from './adminNavConfig';
 

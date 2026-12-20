@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/lib/db-types';
 import { ProductForm } from '@/components/admin/ProductForm';
 import { PATHS } from '@/lib/paths';
 import { isValidObjectId } from '@/lib/account-sync-server';

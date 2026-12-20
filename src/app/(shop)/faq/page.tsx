@@ -5,7 +5,7 @@ import { PATHS } from '@/lib/paths';
 import { FaqAccordion, type FaqItem } from '@/components/shop/FaqAccordion';
 import { MessageCircle } from 'lucide-react';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Frequently Asked Questions',

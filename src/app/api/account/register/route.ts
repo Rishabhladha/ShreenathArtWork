@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
-import { Prisma } from '@prisma/client';
+import { hashSecret } from '@/lib/crypto-password';
+import { Prisma } from '@/lib/db-types';
 import prisma from '@/lib/prisma';
 import { registerSchema } from '@/lib/validators';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -53,11 +53,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await hashSecret(password);
 
     // Generate cryptographically secure 6-digit email verification OTP
     const otp = crypto.randomInt(100000, 1000000).toString();
-    const otpHash = await bcrypt.hash(otp, 10);
+    const otpHash = await hashSecret(otp);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     const user = await prisma.$transaction(async (tx) => {

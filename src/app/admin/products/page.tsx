@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import prisma from '@/lib/prisma';
-import { Prisma, ProductStatus } from '@prisma/client';
+import { Prisma, ProductStatus } from '@/lib/db-types';
 import { requireAdminSession } from '@/lib/auth';
 import { formatPrice } from '@/lib/money';
 import { PATHS } from '@/lib/paths';
