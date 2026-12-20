@@ -38,6 +38,7 @@ yarn-error.log*
 /.open-next/
 /.wrangler/
 .dev.vars
+worker-configuration.d.ts
 
 # vercel
 .vercel
