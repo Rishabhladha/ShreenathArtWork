@@ -662,14 +662,16 @@ async function resolveRelations(
             rel.targetModel,
             normalized,
             nestedSpec,
-            Boolean(relOpts.select),
+            false,
             session
           );
         }
-        if (relOpts.select) {
-          normalized = normalized.map((n) => applySelect(n, relOpts.select as Record<string, unknown>));
-        }
-        relatedMap = new Map(normalized.map((n) => [String(n[rel.foreignField]), n]));
+        relatedMap = new Map(
+          normalized.map((n) => [
+            String(n[rel.foreignField]),
+            relOpts.select ? applySelect(n, relOpts.select as Record<string, unknown>) : n,
+          ])
+        );
       }
       for (const rec of records) {
         const fk = rec[rel.localField];
@@ -706,7 +708,7 @@ async function resolveRelations(
             rel.targetModel,
             normalized,
             nestedSpec,
-            Boolean(relOpts.select),
+            false,
             session
           );
         }
