@@ -1,3 +1,4 @@
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import {
   MongoClient,
   ObjectId,
@@ -343,17 +344,42 @@ const globalForMongo = globalThis as unknown as {
   __mongoUri?: string;
 };
 
+const requestScopedClients = new WeakMap<object, MongoClient>();
+
+function createClient(uri: string): MongoClient {
+  return new MongoClient(uri, {
+    minPoolSize: 0,
+    maxPoolSize: 2,
+    heartbeatFrequencyMS: 30000,
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000,
+  });
+}
+
 export function getMongoClient(): MongoClient {
   const uri = process.env.DATABASE_URL?.trim();
   if (!uri) {
     throw new Error('DATABASE_URL environment variable is not configured.');
   }
+
+  // On Cloudflare Workers, TCP/TLS sockets cannot be shared across request I/O contexts.
+  // Scope the MongoClient instance to the current request's ExecutionContext via WeakMap.
+  try {
+    const cfCtx = getCloudflareContext()?.ctx;
+    if (cfCtx && typeof cfCtx === 'object') {
+      let reqClient = requestScopedClients.get(cfCtx);
+      if (!reqClient) {
+        reqClient = createClient(uri);
+        requestScopedClients.set(cfCtx, reqClient);
+      }
+      return reqClient;
+    }
+  } catch {
+    // Not inside a Cloudflare Workers request context (local Node/Vitest)
+  }
+
   if (!globalForMongo.__mongoClient || globalForMongo.__mongoUri !== uri) {
-    globalForMongo.__mongoClient = new MongoClient(uri, {
-      maxPoolSize: 5,
-      serverSelectionTimeoutMS: 5000,
-      connectTimeoutMS: 5000,
-    });
+    globalForMongo.__mongoClient = createClient(uri);
     globalForMongo.__mongoUri = uri;
   }
   return globalForMongo.__mongoClient;
