@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackAdditionalRoots: additionalRoots,
     staleTimes: {
-      dynamic: 0,
+      dynamic: 30,
       static: 180,
     },
   },

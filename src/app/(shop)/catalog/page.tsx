@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
+import { withEdgeCache } from '@/lib/cache/edge-cache';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { CatalogFilterControls } from '@/components/shop/CatalogFilterControls';
 import { PRICE_PRESETS, SORT_OPTIONS } from '@/lib/catalog-constants';
@@ -99,10 +100,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     where.variants = { some: variantConditions };
   }
 
-  const categoriesPromise = prisma.category.findMany({
-    orderBy: { displayOrder: 'asc' },
-    select: { id: true, name: true, slug: true },
-  });
+  const catalogCacheKey = `catalog:${currentCategory}:${currentSearch}:${currentSort}:${currentPage}:${minPrice ?? ''}:${maxPrice ?? ''}:${inStockOnly}`;
 
   const selectFields = {
     id: true,
@@ -126,17 +124,22 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           ? [{ createdAt: 'asc' }]
           : [{ createdAt: 'desc' }];
 
-  const [totalCount, products, categories] = await Promise.all([
-    prisma.product.count({ where }),
-    prisma.product.findMany({
-      where,
-      select: selectFields,
-      orderBy,
-      skip: (currentPage - 1) * pageSize,
-      take: pageSize,
-    }),
-    categoriesPromise,
-  ]);
+  const [totalCount, products, categories] = await withEdgeCache(catalogCacheKey, 60, () =>
+    Promise.all([
+      prisma.product.count({ where }),
+      prisma.product.findMany({
+        where,
+        select: selectFields,
+        orderBy,
+        skip: (currentPage - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.category.findMany({
+        orderBy: { displayOrder: 'asc' },
+        select: { id: true, name: true, slug: true },
+      }),
+    ])
+  );
 
   const totalPages = Math.ceil(totalCount / pageSize);
   const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;

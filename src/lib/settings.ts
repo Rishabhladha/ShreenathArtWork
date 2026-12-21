@@ -1,11 +1,12 @@
 import { cache } from 'react';
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
+import { purgeEdgeCache, withEdgeCache } from '@/lib/cache/edge-cache';
 
 const SITE_SETTINGS_TAG = 'site-settings';
 
 const fetchSiteSettingsCached = unstable_cache(
-  async () => prisma.siteSettings.findFirst(),
+  async () => withEdgeCache(SITE_SETTINGS_TAG, 300, () => prisma.siteSettings.findFirst()),
   [SITE_SETTINGS_TAG],
   { revalidate: 300, tags: [SITE_SETTINGS_TAG] }
 );
@@ -35,6 +36,7 @@ export async function getSiteSettings() {
 
 export function revalidateSiteSettingsCache() {
   if (process.env.VITEST) return;
+  purgeEdgeCache([SITE_SETTINGS_TAG]);
   try {
     revalidateTag(SITE_SETTINGS_TAG, 'max');
     revalidatePath('/', 'layout');
@@ -45,6 +47,7 @@ export function revalidateSiteSettingsCache() {
 
 export function revalidateCatalogCache() {
   if (process.env.VITEST) return;
+  purgeEdgeCache(['home-storefront']);
   try {
     revalidatePath('/');
     revalidatePath('/catalog');

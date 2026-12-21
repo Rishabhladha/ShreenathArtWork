@@ -181,7 +181,7 @@ describe('Task 4 Infrastructure, Healthcheck, Email, Seed & Config Hardening', (
     expect(prismaSrc).not.toContain("if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma");
 
     const nextCfg = fs.readFileSync(path.join(root, 'next.config.ts'), 'utf8');
-    expect(nextCfg).toContain('dynamic: 0');
+    expect(nextCfg).toContain('dynamic: 30');
     expect(nextCfg).not.toContain('agentUpgrade');
 
     const eslintCfg = fs.readFileSync(path.join(root, 'eslint.config.mjs'), 'utf8');
