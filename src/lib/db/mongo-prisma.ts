@@ -663,95 +663,159 @@ async function resolveRelations(
     ([key, val]) => Boolean(val) && Boolean(meta.relations[key])
   );
 
-  for (const [relKey, relSpec] of relationEntries) {
-    const rel = meta.relations[relKey];
-    const relOpts = typeof relSpec === 'object' && relSpec !== null ? (relSpec as Record<string, unknown>) : {};
-    const targetMeta = MODELS[rel.targetModel];
-    const targetCol = db.collection(targetMeta.collection);
+  await Promise.all([
+    ...relationEntries.map(async ([relKey, relSpec]) => {
+      const rel = meta.relations[relKey];
+      const relOpts = typeof relSpec === 'object' && relSpec !== null ? (relSpec as Record<string, unknown>) : {};
+      const targetMeta = MODELS[rel.targetModel];
+      const targetCol = db.collection(targetMeta.collection);
 
-    if (rel.type === 'belongsTo') {
-      const fkValues = Array.from(
-        new Set(records.map((r) => r[rel.localField]).filter((v) => v !== null && v !== undefined))
-      );
-      let relatedMap = new Map<string, Record<string, unknown>>();
-      if (fkValues.length > 0) {
-        const dbFk = rel.foreignField === 'id' ? '_id' : rel.foreignField;
-        const coerced = fkValues.map((v) => coerceFieldValue(targetMeta, rel.foreignField, v));
-        const rawDocs = await targetCol
-          .find({ [dbFk]: { $in: coerced } }, { session })
-          .toArray();
-        let normalized = rawDocs.map((d) => normalizeDoc(d)!);
-        if (relOpts.include || relOpts.select) {
-          const nestedSpec = (relOpts.include || relOpts.select) as Record<string, unknown>;
-          normalized = await resolveRelations(
-            db,
-            rel.targetModel,
-            normalized,
-            nestedSpec,
-            false,
-            session
+      if (rel.type === 'belongsTo') {
+        const fkValues = Array.from(
+          new Set(records.map((r) => r[rel.localField]).filter((v) => v !== null && v !== undefined))
+        );
+        let relatedMap = new Map<string, Record<string, unknown>>();
+        if (fkValues.length > 0) {
+          const dbFk = rel.foreignField === 'id' ? '_id' : rel.foreignField;
+          const coerced = fkValues.map((v) => coerceFieldValue(targetMeta, rel.foreignField, v));
+          const rawDocs = await targetCol
+            .find({ [dbFk]: { $in: coerced } }, { session })
+            .toArray();
+          let normalized = rawDocs.map((d) => normalizeDoc(d)!);
+          if (relOpts.include || relOpts.select) {
+            const nestedSpec = (relOpts.include || relOpts.select) as Record<string, unknown>;
+            normalized = await resolveRelations(
+              db,
+              rel.targetModel,
+              normalized,
+              nestedSpec,
+              false,
+              session
+            );
+          }
+          relatedMap = new Map(
+            normalized.map((n) => [
+              String(n[rel.foreignField]),
+              relOpts.select ? applySelect(n, relOpts.select as Record<string, unknown>) : n,
+            ])
           );
         }
-        relatedMap = new Map(
-          normalized.map((n) => [
-            String(n[rel.foreignField]),
-            relOpts.select ? applySelect(n, relOpts.select as Record<string, unknown>) : n,
-          ])
+        for (const rec of records) {
+          const fk = rec[rel.localField];
+          rec[relKey] = fk != null ? relatedMap.get(String(fk)) ?? null : null;
+        }
+      } else if (rel.type === 'hasMany') {
+        const localValues = Array.from(
+          new Set(records.map((r) => r[rel.localField]).filter((v) => v !== null && v !== undefined))
         );
-      }
-      for (const rec of records) {
-        const fk = rec[rel.localField];
-        rec[relKey] = fk != null ? relatedMap.get(String(fk)) ?? null : null;
-      }
-    } else if (rel.type === 'hasMany') {
-      const localValues = Array.from(
-        new Set(records.map((r) => r[rel.localField]).filter((v) => v !== null && v !== undefined))
-      );
-      const grouped = new Map<string, Record<string, unknown>[]>();
-      if (localValues.length > 0) {
-        const dbFk = rel.foreignField === 'id' ? '_id' : rel.foreignField;
-        const coerced = localValues.map((v) => coerceFieldValue(targetMeta, rel.foreignField, v));
-        const extraWhere = await buildMongoFilter(
-          db,
-          rel.targetModel,
-          relOpts.where as Record<string, unknown> | undefined,
-          session
-        );
-        const queryFilter: Filter<Document> =
-          Object.keys(extraWhere).length > 0
-            ? { $and: [{ [dbFk]: { $in: coerced } }, extraWhere] }
-            : { [dbFk]: { $in: coerced } };
-
-        const cursor = targetCol.find(queryFilter, { session });
-        const sort = buildMongoSort(relOpts.orderBy);
-        if (sort) cursor.sort(sort);
-        const rawDocs = await cursor.toArray();
-        let normalized = rawDocs.map((d) => normalizeDoc(d)!);
-        if (relOpts.include || relOpts.select) {
-          const nestedSpec = (relOpts.include || relOpts.select) as Record<string, unknown>;
-          normalized = await resolveRelations(
+        const grouped = new Map<string, Record<string, unknown>[]>();
+        if (localValues.length > 0) {
+          const dbFk = rel.foreignField === 'id' ? '_id' : rel.foreignField;
+          const coerced = localValues.map((v) => coerceFieldValue(targetMeta, rel.foreignField, v));
+          const extraWhere = await buildMongoFilter(
             db,
             rel.targetModel,
-            normalized,
-            nestedSpec,
-            false,
+            relOpts.where as Record<string, unknown> | undefined,
             session
           );
+          const queryFilter: Filter<Document> =
+            Object.keys(extraWhere).length > 0
+              ? { $and: [{ [dbFk]: { $in: coerced } }, extraWhere] }
+              : { [dbFk]: { $in: coerced } };
+
+          const cursor = targetCol.find(queryFilter, { session });
+          const sort = buildMongoSort(relOpts.orderBy);
+          if (sort) cursor.sort(sort);
+          const rawDocs = await cursor.toArray();
+          let normalized = rawDocs.map((d) => normalizeDoc(d)!);
+          if (relOpts.include || relOpts.select) {
+            const nestedSpec = (relOpts.include || relOpts.select) as Record<string, unknown>;
+            normalized = await resolveRelations(
+              db,
+              rel.targetModel,
+              normalized,
+              nestedSpec,
+              false,
+              session
+            );
+          }
+          for (const item of normalized) {
+            const key = String(item[rel.foreignField]);
+            const arr = grouped.get(key) ?? [];
+            arr.push(relOpts.select ? applySelect(item, relOpts.select as Record<string, unknown>) : item);
+            grouped.set(key, arr);
+          }
         }
-        for (const item of normalized) {
-          const key = String(item[rel.foreignField]);
-          const arr = grouped.get(key) ?? [];
-          arr.push(relOpts.select ? applySelect(item, relOpts.select as Record<string, unknown>) : item);
-          grouped.set(key, arr);
+        for (const rec of records) {
+          const lv = rec[rel.localField];
+          const items = lv != null ? grouped.get(String(lv)) ?? [] : [];
+          rec[relKey] = typeof relOpts.take === 'number' ? items.slice(0, relOpts.take) : items;
         }
       }
+    }),
+    (async () => {
+      const countSpec = includeOrSelect._count;
+      if (!countSpec || typeof countSpec !== 'object') return;
+      const selectCounts = (countSpec as { select?: Record<string, unknown> }).select;
+      if (!selectCounts || typeof selectCounts !== 'object') return;
+
       for (const rec of records) {
-        const lv = rec[rel.localField];
-        const items = lv != null ? grouped.get(String(lv)) ?? [] : [];
-        rec[relKey] = typeof relOpts.take === 'number' ? items.slice(0, relOpts.take) : items;
+        if (!rec._count || typeof rec._count !== 'object') {
+          rec._count = {};
+        }
       }
-    }
-  }
+
+      await Promise.all(
+        Object.entries(selectCounts).map(async ([relKey, relCountOpt]) => {
+          if (!relCountOpt) return;
+          const rel = meta.relations[relKey];
+          if (!rel) return;
+
+          const targetMeta = MODELS[rel.targetModel];
+          const targetCol = db.collection(targetMeta.collection);
+          const localValues = Array.from(
+            new Set(records.map((r) => r[rel.localField]).filter((v) => v !== null && v !== undefined))
+          );
+
+          const countsByKey = new Map<string, number>();
+          if (localValues.length > 0) {
+            const dbFk = rel.foreignField === 'id' ? '_id' : rel.foreignField;
+            const coerced = localValues.map((v) => coerceFieldValue(targetMeta, rel.foreignField, v));
+            const whereOpt =
+              typeof relCountOpt === 'object' && relCountOpt !== null
+                ? ((relCountOpt as { where?: Record<string, unknown> }).where)
+                : undefined;
+            const extraWhere = await buildMongoFilter(db, rel.targetModel, whereOpt, session);
+            const matchFilter: Filter<Document> =
+              Object.keys(extraWhere).length > 0
+                ? { $and: [{ [dbFk]: { $in: coerced } }, extraWhere] }
+                : { [dbFk]: { $in: coerced } };
+
+            const rows = await targetCol
+              .aggregate(
+                [
+                  { $match: matchFilter },
+                  { $group: { _id: `$${dbFk}`, count: { $sum: 1 } } },
+                ],
+                { session }
+              )
+              .toArray();
+
+            for (const row of rows) {
+              const k = row._id instanceof ObjectId ? row._id.toHexString() : String(row._id);
+              countsByKey.set(k, typeof row.count === 'number' ? row.count : 0);
+            }
+          }
+
+          for (const rec of records) {
+            const lv = rec[rel.localField];
+            (rec._count as Record<string, number>)[relKey] =
+              lv != null ? countsByKey.get(String(lv)) ?? 0 : 0;
+          }
+        })
+      );
+    })(),
+  ]);
 
   if (isSelect) {
     return records.map((r) => applySelect(r, includeOrSelect));
