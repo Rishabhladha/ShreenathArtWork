@@ -23,6 +23,13 @@
       "bucket_name": "kcarts"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kcarts-db",
+      "database_id": "8647eb65-356c-4d09-91ea-90ad2d72ed9d"
+    }
+  ],
   "vars": {
     "R2_PUBLIC_URL": "https://media.kcarts.in",
     "NEXT_PUBLIC_SITE_URL": "https://kcarts.in",

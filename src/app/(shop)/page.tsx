@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import prisma from '@/lib/prisma';
-import { withEdgeCache } from '@/lib/cache/edge-cache';
 import { ProductCard } from '@/components/shop/ProductCard';
 import { PATHS } from '@/lib/paths';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -10,48 +9,46 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [featuredProducts, categories] = await withEdgeCache('home-storefront', 60, () =>
-    Promise.all([
-      prisma.product.findMany({
-        where: { featured: true, status: 'ACTIVE' },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          defaultPrice: true,
-          category: { select: { name: true } },
-          images: { orderBy: { displayOrder: 'asc' }, take: 1, select: { url: true } },
-          variants: {
-            orderBy: { price: 'asc' },
-            select: { price: true, mrp: true, stock: true, isDefault: true },
+  const [featuredProducts, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: { featured: true, status: 'ACTIVE' },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        defaultPrice: true,
+        category: { select: { name: true } },
+        images: { orderBy: { displayOrder: 'asc' }, take: 1, select: { url: true } },
+        variants: {
+          orderBy: { price: 'asc' },
+          select: { price: true, mrp: true, stock: true, isDefault: true },
+        },
+      },
+      take: 6,
+    }),
+    prisma.category.findMany({
+      where: { isActive: true },
+      orderBy: { displayOrder: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        image: true,
+        _count: {
+          select: {
+            products: { where: { status: 'ACTIVE' } },
           },
         },
-        take: 6,
-      }),
-      prisma.category.findMany({
-        where: { isActive: true },
-        orderBy: { displayOrder: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          image: true,
-          _count: {
-            select: {
-              products: { where: { status: 'ACTIVE' } },
-            },
-          },
-          products: {
-            where: { status: 'ACTIVE' },
-            take: 1,
-            select: {
-              images: { orderBy: { displayOrder: 'asc' }, take: 1, select: { url: true } },
-            },
+        products: {
+          where: { status: 'ACTIVE' },
+          take: 1,
+          select: {
+            images: { orderBy: { displayOrder: 'asc' }, take: 1, select: { url: true } },
           },
         },
-      }),
-    ])
-  );
+      },
+    }),
+  ]);
 
   return (
     <div className="space-y-8 sm:space-y-10 pb-14">
